@@ -1,18 +1,41 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
-import { createScene, type Failure, type MaterialMode } from "./scene.ts";
+import { createScene, type Comparison, type Failure, type MaterialMode } from "./scene.ts";
 import { labels, Tool, type Common } from "./shared.tsx";
 
-export function ModelPane({ src, lang, onSelect, room, proposal, companion, selection }: Common) {
+function choices<T extends string>(active: T, choose: (value: T) => void, options: [T, string][]) {
+  return options.map(([value, label]) => (
+    <Tool key={value} label={label} active={active === value} onClick={() => choose(value)}>
+      {label}
+    </Tool>
+  ));
+}
+
+export function ModelPane({
+  src,
+  lang,
+  onSelect,
+  room,
+  proposal,
+  companion,
+  selection,
+  readOnly,
+}: Common & { readOnly: boolean }) {
   const t = labels(lang);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<ReturnType<typeof createScene> | null>(null);
   const select = useRef(onSelect);
   select.current = onSelect;
   const [mode, setMode] = useState<MaterialMode>("white");
+  // The read-only project viewer already has its own layer controls.
+  const [view, setView] = useState<Comparison>("after");
+  const comparison = !readOnly && proposal ? view : undefined;
   const [problem, setProblem] = useState<Failure | null>(null);
   const [retry, setRetry] = useState(0);
   const retryScene = () => setRetry((id) => id + 1);
+  useLayoutEffect(() => {
+    setView("after");
+  }, [proposal]);
   useLayoutEffect(() => {
     setProblem(null);
     try {
@@ -34,11 +57,11 @@ export function ModelPane({ src, lang, onSelect, room, proposal, companion, sele
   }, [src, retry]);
   useLayoutEffect(() => {
     try {
-      scene.current?.update({ room, proposal, companion, selection, mode });
+      scene.current?.update({ room, proposal, companion, selection, mode, comparison });
     } catch {
       setProblem("webgl");
     }
-  }, [room, proposal, companion, mode, selection, retry, src]);
+  }, [room, proposal, companion, mode, selection, comparison, retry, src]);
   const unavailable = problem && problem !== "texture";
   const texturedError = problem === "texture" && mode === "texture";
   return (
@@ -61,27 +84,28 @@ export function ModelPane({ src, lang, onSelect, room, proposal, companion, sele
       ) : (
         <>
           <div className="pe-modes">
-            {(["white", "wire", "texture"] as const).map((value) => {
-              const label = {
-                white: t("白模", "Solid"),
-                wire: t("线框", "Wire"),
-                texture: t("纹理", "Texture"),
-              }[value];
-              return (
-                <Tool
-                  key={value}
-                  label={label}
-                  onClick={() => setMode(value)}
-                  active={mode === value}
-                >
-                  {label}
-                </Tool>
-              );
-            })}
+            {choices(mode, setMode, [
+              ["white", t("白模", "Solid")],
+              ["wire", t("线框", "Wire")],
+              ["texture", t("纹理", "Texture")],
+            ])}
             <Tool label={t("重置视角", "Reset view")} onClick={() => scene.current?.fit()}>
               <RotateCcw />
             </Tool>
           </div>
+          {comparison && (
+            <div
+              className="pe-modes pe-compare-model"
+              role="group"
+              aria-label={t("三维规整对照", "3D fit comparison")}
+            >
+              {choices(comparison, setView, [
+                ["before", t("原稿", "Original")],
+                ["after", t("修正后", "After fit")],
+                ["overlay", t("叠加", "Overlay")],
+              ])}
+            </div>
+          )}
           {texturedError && (
             <span className="pe-empty">
               {t("纹理不可用，已切回白模", "Texture unavailable. Showing solid.")}

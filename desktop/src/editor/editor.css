@@ -713,6 +713,13 @@
   border: 1px solid #ffffff26;
   border-radius: 7px;
 }
+.pe-compare-model {
+  inset: auto auto 8px 50%;
+  transform: translateX(-50%);
+}
+.pe-compare-model ~ .pe-empty {
+  bottom: 42px;
+}
 .pe-modes .pe-tool {
   padding: 0 8px;
   min-height: 24px;

@@ -2,12 +2,14 @@ import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { Point3 } from "../geometry/index.ts";
 import type { Selection } from "./editing.ts";
-import type { Room } from "./projections.ts";
+import { surfaces, type Room } from "./projections.ts";
 
 export type MaterialMode = "white" | "wire" | "texture";
+export type Comparison = "before" | "after" | "overlay";
 type SceneData = {
   room: Room;
   proposal?: Room;
+  comparison?: Comparison;
   companion?: Room;
   mode: MaterialMode;
   selection: Selection | null;
@@ -72,7 +74,7 @@ function release(group: T.Group) {
 
 export function buildModel(
   group: T.Group,
-  { room, proposal, companion, mode, selection }: SceneData,
+  { room, proposal, companion, mode, selection, comparison = "overlay" }: SceneData,
   texture: T.Texture | undefined,
   extent: number,
 ) {
@@ -80,7 +82,7 @@ export function buildModel(
   const radius = extent * 0.019;
   const sphere = new T.SphereGeometry(radius, 12, 10);
   const marker = new T.BoxGeometry(radius * 1.4, radius * 1.4, radius * 1.4);
-  const pickedColor = proposal?.moved ? 0x64f5db : highlight;
+  const pickedColor = proposal?.moved && comparison === "overlay" ? 0x64f5db : highlight;
   const outlines = new T.LineBasicMaterial({ color: pickedColor, depthTest: false });
   const dash = new T.LineDashedMaterial({
     color: highlight,
@@ -177,9 +179,11 @@ export function buildModel(
       }
     });
   }
-  diagram(room, "active");
+  // The overlay contains only changed edges. Rebuild the complete shell from
+  // its ring for the after view, leaving camera framing based on the original.
+  diagram(proposal && comparison === "after" ? surfaces(proposal.ring) : room, "active");
   if (companion) diagram(companion, "companion");
-  if (proposal) diagram(proposal, "proposal");
+  if (proposal && comparison === "overlay") diagram(proposal, "proposal");
   return picks;
 }
 

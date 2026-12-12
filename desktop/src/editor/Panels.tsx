@@ -243,7 +243,7 @@ export function PreviewPane({
         {tab === "plan" && <Plan {...common} axis={axis} bearing={aligned ? bearing : undefined} />}
         {openedModel && (
           <div className="pe-three-slot" hidden={tab !== "model"}>
-            <ModelPane {...common} />
+            <ModelPane {...common} readOnly={readOnly} />
           </div>
         )}
         {tab === "loupe" && (
