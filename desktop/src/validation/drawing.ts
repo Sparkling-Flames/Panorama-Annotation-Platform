@@ -1,5 +1,15 @@
-import type { Drawing, Endpoint, FitOptions, Pair, Preview, Ring, Snapshot, UV } from "../model.ts";
-import { ENGINE_VERSION, validateRing } from "../geometry/index.ts";
+import { missingClosure } from "../spaces.ts";
+import type { Space } from "../contracts.ts";
+import { CLOSURE_EVIDENCE } from "../model.ts";
+import type { Drawing, Endpoint, FitOptions, Preview, Ring, Snapshot, UV } from "../model.ts";
+import {
+  ENGINE_VERSION,
+  fit,
+  delta,
+  isVirtual,
+  protectedPair,
+  validateRing,
+} from "../geometry/index.ts";
 import { check, counter, id, incompatible, shape } from "./fields.ts";
 
 function uv(value: UV, path: string) {
@@ -7,7 +17,13 @@ function uv(value: UV, path: string) {
   check(Number.isFinite(value.v) && value.v >= 0 && value.v <= 1, path + ".v");
 }
 
-function endpoint(value: Endpoint, assist: boolean, used: Set<string>, path: string) {
+function endpoint(
+  value: Endpoint,
+  assist: boolean,
+  used: Set<string>,
+  path: string,
+  derived: boolean,
+) {
   shape(value, "id u v source original", path);
   check(id(value.id) && !used.has(value.id), path + ".id");
   used.add(value.id);
@@ -15,7 +31,10 @@ function endpoint(value: Endpoint, assist: boolean, used: Set<string>, path: str
   shape(value.original, "u v", path + ".original");
   uv(value.original, path + ".original");
   check(
-    value.source === "click" || value.source === "manual" || (assist && value.source === "assist"),
+    value.source === "click" ||
+      value.source === "manual" ||
+      (assist && value.source === "assist") ||
+      (derived && value.source === "consensus"),
     path + ".source",
   );
   if (value.source === "click")
@@ -27,8 +46,15 @@ function endpoint(value: Endpoint, assist: boolean, used: Set<string>, path: str
 }
 
 // A partial answer may contain unresolved geometry, but never invalid records.
-export function checkRing(ring: Ring, assist: boolean, complete: boolean, path: string) {
-  shape(ring, "id closed pairs", path);
+export function checkRing(
+  ring: Ring,
+  assist: boolean,
+  complete: boolean,
+  path: string,
+  space?: Space,
+  derived = false,
+) {
+  shape(ring, "id closed pairs closure", path);
   check(id(ring.id) && typeof ring.closed === "boolean" && Array.isArray(ring.pairs), path);
   const used = new Set([ring.id]);
   for (const [i, p] of ring.pairs.entries()) {
@@ -42,28 +68,46 @@ export function checkRing(ring: Ring, assist: boolean, complete: boolean, path: 
       p.baseline === undefined || (Number.isFinite(p.baseline) && p.baseline > 0),
       at + ".baseline",
     );
-    endpoint(p.top, assist, used, at + ".top");
-    endpoint(p.bottom, assist, used, at + ".bottom");
+    endpoint(p.top, assist, used, at + ".top", derived);
+    endpoint(p.bottom, assist, used, at + ".bottom", derived);
   }
   if (ring.closed)
     check(ring.pairs.length >= 3 && !ring.pairs.some((p) => p.gapAfter), path + ".closed");
+  const c = ring.closure;
+  if (c !== undefined) {
+    shape(c, "groupId from to evidence", path + ".closure");
+    check(
+      space &&
+        c.groupId === space.groupId &&
+        CLOSURE_EVIDENCE.includes(c.evidence) &&
+        ring.pairs.some((_, i) => isVirtual(ring, i)),
+      path + ".closure",
+      "封口须连接本空间相邻的两个角 / Select adjacent corners for the threshold",
+    );
+  }
   if (complete) {
+    check(
+      !missingClosure(ring, space),
+      path + ".closure",
+      "请选择相邻两角，确认可见或推测的封口 / Confirm a visible or inferred threshold between adjacent corners",
+    );
     const first = validateRing(ring)[0];
     if (first) throw new Error(`${first.zh} / ${first.en} (${path} ${first.ids.join(", ")})`);
   }
 }
 
-function checkSelection(options: FitOptions, pairs: Pair[], path: string) {
+function checkSelection(options: FitOptions, ring: Ring, path: string) {
+  const pairs = ring.pairs;
   shape(options, "axis edges", path);
   if (options.axis !== undefined)
     check(
-      pairs.some((p) => p.id === options.axis),
+      pairs.some((p, i) => p.id === options.axis && !isVirtual(ring, i)),
       path + ".axis",
     );
   if (options.edges === undefined) return;
   check(Array.isArray(options.edges) && options.edges.length, path + ".edges");
   const selected = new Set(options.edges);
-  const mask = pairs.map((p) => selected.has(p.id));
+  const mask = pairs.map((p, i) => selected.has(p.id) && !isVirtual(ring, i));
   const runs = mask.filter((on, i) => on && !mask[(i + pairs.length - 1) % pairs.length]);
   check(mask.filter(Boolean).length === options.edges.length && runs.length <= 1, path + ".edges");
   return mask.map((on, i) => on || mask[(i + pairs.length - 1) % pairs.length]);
@@ -74,11 +118,15 @@ function sameUV(a: UV, b: UV) {
 }
 
 // Check that a preview still identifies the same observations. Never infer
-// acceptance from a coordinate match, or recompute a historical fit.
+// acceptance from a coordinate match or substitute a new result for the recorded fit.
 function compareRings(input: Ring, output: Ring, path: string, exact = false, movable?: boolean[]) {
   check(
     input.id === output.id &&
       input.closed === output.closed &&
+      input.closure?.groupId === output.closure?.groupId &&
+      input.closure?.from === output.closure?.from &&
+      input.closure?.to === output.closure?.to &&
+      input.closure?.evidence === output.closure?.evidence &&
       input.pairs.length === output.pairs.length,
     path,
   );
@@ -89,7 +137,7 @@ function compareRings(input: Ring, output: Ring, path: string, exact = false, mo
       const a = p[side],
         b = q[side];
       check(a.id === b.id && sameUV(a.original, b.original), path);
-      if (exact || p.locked || movable?.[i] === false)
+      if (exact || protectedPair(input, p.id) || movable?.[i] === false)
         check(sameUV(a, b) && a.source === b.source, path);
       else if (!sameUV(a, b)) check(b.source === "assist", path + ".source");
     }
@@ -102,6 +150,7 @@ export function checkPreviews(
   assist: boolean,
   path: string,
   sequence?: number,
+  space?: Space,
 ) {
   check(Array.isArray(previews) && (assist || !previews.length), path);
   const seen = new Map<string, Preview>();
@@ -120,11 +169,31 @@ export function checkPreviews(
     );
     previous = p.sequence;
     check(Number.isFinite(p.angle), at + ".angle");
-    checkRing(p.input, assist, true, at + ".input");
-    checkRing(p.output, assist, true, at + ".output");
+    checkRing(p.input, assist, true, at + ".input", space);
+    checkRing(p.output, assist, true, at + ".output", space);
     check(p.input.id === ring.id, at + ".input.id");
-    const movable = checkSelection(p.options, p.input.pairs, at + ".options");
+    const movable = checkSelection(p.options, p.input, at + ".options");
     compareRings(p.input, p.output, at + ".output", false, movable);
+    // Verify the recorded proposal against its own input, never against the edited final.
+    const expected = fit(p.input, p.options);
+    check(
+      expected.ok && Math.abs(expected.angle - p.angle) < 1e-9,
+      at + ".angle",
+      "规整方向与原稿不符 / Inconsistent fit direction",
+    );
+    check(
+      expected.ring.pairs.every((pair, i) =>
+        (["top", "bottom"] as const).every((side) => {
+          const observed = p.output.pairs[i][side],
+            point = pair[side];
+          return (
+            Math.abs(delta(point.u, observed.u)) < 1e-9 && Math.abs(point.v - observed.v) < 1e-9
+          );
+        }),
+      ),
+      at + ".output",
+      "规整结果与所选墙段不符 / Inconsistent fit output",
+    );
     const actions = p.actions;
     check(Array.isArray(actions) && actions[0] === "shown", at + ".actions");
     if (actions.length === 1) {
@@ -174,18 +243,18 @@ export function checkOrigins(ring: Ring, previews: Preview[]) {
   }
 }
 
-export function checkDrawing(d: Drawing, assist: boolean) {
+export function checkDrawing(d: Drawing, assist: boolean, space?: Space) {
   shape(d, "ring sequence past future previews", "drawing");
   check(counter(d.sequence), "drawing.sequence");
-  checkRing(d.ring, assist, false, "drawing.ring");
-  const seen = checkPreviews(d.previews, d.ring, assist, "drawing.previews", d.sequence);
+  checkRing(d.ring, assist, false, "drawing.ring", space);
+  const seen = checkPreviews(d.previews, d.ring, assist, "drawing.previews", d.sequence, space);
   for (const key of ["past", "future"] as const) {
     const list: Snapshot[] = d[key];
     check(Array.isArray(list), "drawing." + key);
     for (const [i, s] of list.entries()) {
       const path = "drawing." + key + "[" + i + "]";
       shape(s, "ring assistId", path);
-      checkRing(s.ring, assist, false, path + ".ring");
+      checkRing(s.ring, assist, false, path + ".ring", space);
       check(s.ring.id === d.ring.id, path + ".ring.id");
       if (s.assistId !== undefined) {
         const preview = seen.get(s.assistId);

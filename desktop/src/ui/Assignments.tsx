@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Eye, PackageOpen, SlidersHorizontal } from "lucide-react";
+import { targetLabel } from "../spaces.ts";
 import type { Project } from "../contracts.ts";
 import type { Row } from "../project/index.ts";
 import { Modal, Thumbnail, type Text } from "./common.tsx";
@@ -163,8 +164,8 @@ export function Assignments({
                       <Thumbnail id={j.media.id} />
                       <div className="clip" title={assets.get(j.media.id)?.name}>
                         {assets.get(j.media.id)?.name}
-                        <small className="clip" title={j.target}>
-                          {j.target} · {j.media.id.slice(0, 6)}
+                        <small className="clip" title={targetLabel(j)}>
+                          {targetLabel(j)} · {j.media.id.slice(0, 6)}
                         </small>
                       </div>
                     </div>
@@ -268,7 +269,7 @@ export function Assignments({
         >
           <div className="stack">
             <h3>
-              {detail.manifest.participantId} · {detail.task.target}
+              {detail.manifest.participantId} · {targetLabel(detail.task)}
             </h3>
             <p>{detail.task.instruction}</p>
             <dl className="assignment-ids">

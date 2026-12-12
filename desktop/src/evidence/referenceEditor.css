@@ -1,0 +1,27 @@
+.reference-editor {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+}
+.reference-editor > header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border);
+  background: white;
+}
+.reference-editor > header strong {
+  white-space: nowrap;
+}
+.reference-editor > header b {
+  max-width: 30%;
+}
+.reference-editor > header span {
+  font-size: 13px;
+}
+.reference-editor .reference-warning {
+  color: var(--warn);
+}

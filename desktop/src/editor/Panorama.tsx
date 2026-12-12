@@ -55,6 +55,7 @@ const Layer = memo(function Layer({ room, w, h, selected, ghost }: LayerProps) {
         </g>
       ))}
       {room.ring.pairs.map((p, i) => {
+        if (room.moved && !room.moved.has(p.id)) return null;
         const tag = tags[i];
         const picked = selected?.id === p.id && selected.part !== "wall";
         const column = unfold([p.top, p.bottom]);
@@ -128,7 +129,7 @@ const Layer = memo(function Layer({ room, w, h, selected, ghost }: LayerProps) {
   );
 });
 
-type ImageProps = Pick<Common, "room" | "proposal" | "selection" | "src"> & {
+type ImageProps = Pick<Common, "room" | "proposal" | "selection" | "src" | "anchors"> & {
   frame: Frame;
   onLoad: () => void;
   onError: () => void;
@@ -157,6 +158,7 @@ function usePhoto(src: string, lang: Common["lang"]) {
 }
 const PanoramaImage = memo(function PanoramaImage({
   room,
+  anchors,
   proposal,
   selection,
   src,
@@ -188,6 +190,30 @@ const PanoramaImage = memo(function PanoramaImage({
             />
           </g>
         ))}
+        {anchors?.map(({ key, label, anchor }, j) => {
+          const point = toScreen(frame, anchor);
+          if (point.x < left || point.x > right) return null;
+          // Move only the label at an image boundary. The anchor itself stays on its ray.
+          const radius = Math.max(13, key.length * 4 + 5);
+          const dx = Math.min(right - radius - 2, Math.max(left + radius + 2, point.x)) - point.x;
+          const dy = point.y < Math.max(y, 0) + 35 ? 22 : -22;
+          return (
+            <g
+              key={key}
+              data-space={key}
+              className={j ? "pe-anchor pe-other" : "pe-anchor"}
+              transform={"translate(" + pixels(point.x) + " " + pixels(point.y) + ")"}
+            >
+              <title>{key + " · " + label}</title>
+              <line x2={dx} y2={dy} />
+              <circle r="4" />
+              <rect x={dx - radius} y={dy - 11} width={radius * 2} height="21" rx="6" />
+              <text x={dx} y={dy + 4} textAnchor="middle">
+                {key}
+              </text>
+            </g>
+          );
+        })}
         {[0, -1, 1].map((i) => (
           <g key={i} transform={"translate(" + (x + i * w) + " " + y + ")"}>
             <Layer room={room} w={w} h={h} selected={selection} />
@@ -351,6 +377,7 @@ export function Panorama(props: CanvasProps) {
       >
         <PanoramaImage
           room={display}
+          anchors={props.anchors}
           src={props.src}
           proposal={props.proposal}
           selection={props.selection}

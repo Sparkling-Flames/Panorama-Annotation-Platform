@@ -10,6 +10,7 @@ import type {
 import { FORMAT } from "../contracts.ts";
 import { participantCode } from "../validation/fields.ts";
 import { requirements, validPolicy } from "../validation/manifest.ts";
+import { checkPlan, spaceKey } from "../spaces.ts";
 import { rows } from "./rows.ts";
 
 // Explicit boundary: the internal name (or any future private metadata) never leaves the project.
@@ -26,7 +27,28 @@ function policyOf(input: Policy): Policy {
   return { purpose, assist, target: target.trim(), instruction };
 }
 
-export function matchesInitialPolicy(task: Job, policy: Policy) {
+export function matchesInitialPolicy(
+  task: Job,
+  policy: Policy & Pick<IssuePlan, "spaces">,
+  group?: Job[],
+) {
+  const { spaces } = policy;
+  if (spaces) {
+    if (
+      !group ||
+      group.length !== spaces.targets.length ||
+      !group.every(({ space }, i) => {
+        const t = spaces.targets[i];
+        return (
+          space?.kind === spaces.kind &&
+          t.label === space.label &&
+          t.anchor.u === space.anchor.u &&
+          t.anchor.v === space.anchor.v
+        );
+      })
+    )
+      return false;
+  } else if (task.space) return false;
   return (
     !task.source &&
     task.purpose === policy.purpose &&
@@ -65,13 +87,22 @@ export function issue(project: Project, plan: IssuePlan): Manifest[] {
     throw new Error("请选择参与者和图片 / Assign images to participants");
   }
   const assets = new Map(project.assets.map((asset) => [asset.id, asset]));
-  const priorTasks = new Map<string, string>();
+  const { spaces } = plan;
+  if (spaces) checkPlan(spaces);
+  type Target = Pick<Job, "taskId" | "space">;
+  const priorTasks = new Map<string, Target[]>();
   const assigned = new Map<string, Set<string>>();
   for (const manifest of project.packages) {
     const people = assigned.get(manifest.participantId) ?? new Set<string>();
-    for (const task of manifest.tasks) {
-      if (!matchesInitialPolicy(task, policy)) continue;
-      priorTasks.set(task.media.id, task.taskId);
+    const group = manifest.tasks;
+    for (const task of spaces ? group.slice(0, 1) : group) {
+      if (!matchesInitialPolicy(task, { ...policy, spaces }, group)) continue;
+      priorTasks.set(
+        task.media.id,
+        (spaces ? group : [task]).map(({ taskId, space }) =>
+          space ? { taskId, space } : { taskId },
+        ),
+      );
       people.add(task.media.id);
     }
     assigned.set(manifest.participantId, people);
@@ -81,14 +112,15 @@ export function issue(project: Project, plan: IssuePlan): Manifest[] {
     version: crypto.randomUUID(),
   };
   const batchId = crypto.randomUUID();
-  const grouped = new Map<string, Map<string, Job>>();
+  const grouped = new Map<string, Map<string, Job[]>>();
+  let sharedImage: string | undefined;
   for (const { participantId, assetIds } of plan.allocations) {
     if (!participantCode(participantId)) {
       throw new Error("参与者代号无效 / Invalid participant code");
     }
     if (!Array.isArray(assetIds) || !assetIds.length)
       throw new Error("请分配图片 / Assign an image");
-    const tasks = grouped.get(participantId) ?? new Map<string, Job>();
+    const tasks = grouped.get(participantId) ?? new Map<string, Job[]>();
     for (const id of assetIds) {
       if (tasks.has(id)) continue;
       const asset = assets.get(id);
@@ -98,14 +130,36 @@ export function issue(project: Project, plan: IssuePlan): Manifest[] {
           `${participantId} 已获分配同一任务，请重发原包 / Already assigned. Resend the original package`,
         );
       }
-      const taskId = priorTasks.get(id) ?? crypto.randomUUID();
-      priorTasks.set(id, taskId);
-      tasks.set(id, { ...policy, media: publicMedia(asset), taskId, id: crypto.randomUUID() });
+      if (spaces) {
+        sharedImage ??= id;
+        if (id !== sharedImage)
+          throw new Error("多空间须选择同一张图 / Select a single image for all spaces");
+      }
+      let targets = priorTasks.get(id);
+      if (!targets) {
+        const groupId = crypto.randomUUID();
+        targets = spaces
+          ? spaces.targets.map(({ label, anchor }, i) => ({
+              taskId: crypto.randomUUID(),
+              space: { groupId, kind: spaces.kind, key: spaceKey(i), label, anchor: { ...anchor } },
+            }))
+          : [{ taskId: crypto.randomUUID() }];
+        priorTasks.set(id, targets);
+      }
+      tasks.set(
+        id,
+        targets.map((t) => ({
+          ...policy,
+          ...t,
+          media: publicMedia(asset),
+          id: crypto.randomUUID(),
+        })),
+      );
     }
     grouped.set(participantId, tasks);
   }
   return Array.from(grouped, ([person, tasks]) =>
-    pack(project.id, person, batchId, notice, [...tasks.values()]),
+    pack(project.id, person, batchId, notice, [...tasks.values()].flat()),
   );
 }
 
@@ -122,6 +176,7 @@ export function feedback(project: Project, plan: FeedbackPlan): Manifest {
     id: crypto.randomUUID(),
     taskId: crypto.randomUUID(),
     ...policyOf(row.task),
+    ...(row.task.space ? { space: row.task.space } : {}),
     media: publicMedia(row.task.media),
     source: {
       assignmentId: row.task.id,

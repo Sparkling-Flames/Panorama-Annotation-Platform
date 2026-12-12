@@ -1,5 +1,6 @@
+import type { Decision } from "./project/decisions.ts";
 import pkg from "../package.json" with { type: "json" };
-import type { Drawing, Preview, Ring } from "./model.ts";
+import type { Drawing, Preview, Ring, UV } from "./model.ts";
 
 // The bundler inlines only the version. Node tools read it from the same manifest.
 declare const __APP_VERSION__: string;
@@ -38,7 +39,19 @@ export type Source = {
   ring: Ring;
   feedback: string;
 };
+export type Space = {
+  kind: "doorway" | "candidate";
+  groupId: string;
+  key: string;
+  label: string;
+  anchor: UV;
+};
+export type SpacePlan = {
+  kind: Space["kind"];
+  targets: Pick<Space, "label" | "anchor">[];
+};
 export type Job = Policy & {
+  space?: Space;
   id: string;
   taskId: string;
   media: Media;
@@ -63,7 +76,8 @@ export type Effort = {
   sessions: { activeMs: number; interrupted: boolean; anomaly: boolean }[];
 };
 export type Submission = {
-  actual: "specified" | "unclear" | "unsuitable";
+  actual: "specified" | "other" | "unclear" | "unsuitable";
+  actualSpaceKey?: string;
   outcome: "complete" | "partial" | "unable";
   note: string;
 };
@@ -86,6 +100,9 @@ export type Draft = Submission & {
   effort: Effort;
 };
 export type ResponseItem = {
+  space?: Space;
+  policy?: Policy;
+  source?: Pick<Source, "assignmentId" | "revisionId" | "recordId">;
   assignmentId: string;
   taskId: string;
   assetId: string;
@@ -114,6 +131,7 @@ export type Work = {
 };
 export type Asset = Media & { name: string };
 export type IssuePlan = Policy & {
+  spaces?: SpacePlan;
   allocations: { participantId: string; assetIds: string[] }[];
   notice: string;
 };
@@ -130,6 +148,7 @@ export type Project = {
   assets: Asset[];
   packages: Manifest[];
   received: Receipt[];
+  reviews?: Decision[];
   reported: Record<string, ResponseItem["state"]>;
   disabled: string[];
   choices: {

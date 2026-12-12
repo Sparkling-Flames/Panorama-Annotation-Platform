@@ -1,6 +1,8 @@
-import type { Draft, Submission, Work, WorkItem } from "../contracts.ts";
+import { completeSide, missingClosure, targetLabel as assignmentLabel } from "../spaces.ts";
+import type { Draft, Job, Submission, Work, WorkItem, Space } from "../contracts.ts";
 import type { Lang } from "../model.ts";
 import { stateOf } from "../core/work.ts";
+import { closureText } from "../editor/shared.tsx";
 import { pending } from "../core/history.ts";
 import { validateRing } from "../geometry/index.ts";
 import { AlertTriangle, Check, CircleCheck, Download, Pencil, TimerReset } from "lucide-react";
@@ -22,7 +24,7 @@ function completionLabel(value: Submission["outcome"], t: Text) {
     unable: t("无法绘制", "Unable to draw"),
   }[value];
 }
-function targetLabel(value: Submission["actual"], t: Text) {
+function targetLabel(value: Exclude<Submission["actual"], "other">, t: Text) {
   return {
     specified: t("指定的空间", "Specified room"),
     unclear: t("目标不明确", "Target is unclear"),
@@ -30,15 +32,19 @@ function targetLabel(value: Submission["actual"], t: Text) {
   }[value];
 }
 export function versionLabel(answer: Submission, version: number, t: Text) {
-  return ["v" + version, completionLabel(answer.outcome, t), targetLabel(answer.actual, t)].join(
-    " · ",
-  );
+  const actual =
+    answer.actual === "other"
+      ? t("自报空间 ", "Reported space ") + answer.actualSpaceKey
+      : targetLabel(answer.actual, t);
+  return ["v" + version, completionLabel(answer.outcome, t), actual].join(" · ");
 }
 type DialogBase = { t: Text; onClose: () => void };
 export function FinishDialog({
   t,
   lang,
   target,
+  space,
+  group = [],
   version,
   draft,
   update,
@@ -47,6 +53,8 @@ export function FinishDialog({
 }: DialogBase & {
   lang: Lang;
   target: string;
+  space?: Space;
+  group?: Job[];
   version: number;
   draft: Draft;
   update: (change: Partial<Draft>) => void;
@@ -72,11 +80,26 @@ export function FinishDialog({
         </p>
       </Modal>
     );
-  const issues = validateRing(draft.drawing.ring);
+  const doorway = space?.kind === "doorway";
+  const { ring } = draft.drawing;
+  const issues = validateRing(ring).map((issue) => issue[lang]);
+  if (missingClosure(ring, space))
+    issues.unshift(
+      t(
+        "请在「门槛封口」选相邻两角和依据，再点「设为封口」。有遮挡时选最合理的位置，标为推测。",
+        "Select two adjacent corners and the evidence, then click Mark opening. If obscured, mark your best estimate as Inferred.",
+      ),
+    );
+  const needsWork = draft.outcome === "complete" && issues.length > 0;
   const required = draft.outcome !== "complete" || draft.actual !== "specified";
   const canFinish =
-    (!required || draft.note.trim()) && (draft.outcome !== "complete" || !issues.length);
+    (!required || draft.note.trim()) && (draft.outcome === "complete" ? !issues.length : !doorway);
   const first = !draft.parentId;
+  const alternatives = space
+    ? group.filter(
+        (j) => !j.source && j.space?.groupId === space.groupId && j.space.key !== space.key,
+      )
+    : [];
   return (
     <Modal
       t={t}
@@ -101,58 +124,86 @@ export function FinishDialog({
       <div className="stack sheet-form">
         <div className="review-version">
           <b>{target}</b>
-          <span>{versionLabel(draft, version, t)}</span>
+          <span>
+            {needsWork
+              ? "v" + version + t(" · 待补齐", " · In progress")
+              : versionLabel(draft, version, t)}
+          </span>
         </div>
         <div className="inline">
           <b>
-            {draft.drawing.ring.pairs.length} {t("个墙角", "corners")}
+            {ring.pairs.length} {t("个墙角", "corners")}
           </b>
           <span className="muted">
-            {draft.drawing.ring.closed
-              ? t("轮廓已闭合", "Closed outline")
-              : t("轮廓未闭合", "Open outline")}
+            {ring.closed ? t("轮廓已闭合", "Closed outline") : t("轮廓未闭合", "Open outline")}
           </span>
+          {ring.closure && (
+            <strong>
+              {doorway ? t("门槛封口 ", "Threshold ") : t("范围封口 ", "Boundary ")}
+              {closureText(ring, t)}
+            </strong>
+          )}
         </div>
         <label className="form-field">
           {t("实际目标", "Actual target")}
           <select
             className="field"
-            value={draft.actual}
-            onChange={(e) => update({ actual: e.target.value as Draft["actual"] })}
+            value={draft.actual === "other" ? "other-" + draft.actualSpaceKey : draft.actual}
+            onChange={(e) => {
+              const value = e.target.value;
+              update(
+                value.startsWith("other-")
+                  ? { actual: "other", actualSpaceKey: value.slice(6) }
+                  : { actual: value as Draft["actual"], actualSpaceKey: undefined },
+              );
+            }}
           >
-            {(["specified", "unclear", "unsuitable"] as const).map((value) => (
+            <option value="specified">{targetLabel("specified", t)}</option>
+            {alternatives.map((j) => (
+              <option key={j.id} value={"other-" + j.space!.key}>
+                {t("实际画了 ", "Drew ") + assignmentLabel(j)}
+              </option>
+            ))}
+            {(["unclear", "unsuitable"] as const).map((value) => (
               <option key={value} value={value}>
                 {targetLabel(value, t)}
               </option>
             ))}
           </select>
         </label>
-        <fieldset className="outcomes">
-          <legend>{t("完成程度", "Completion")}</legend>
-          {(["complete", "partial", "unable"] as const).map((value) => (
-            <label className="check" key={value}>
-              <input
-                type="radio"
-                name="outcome"
-                value={value}
-                checked={draft.outcome === value}
-                onChange={() => update({ outcome: value })}
-              />
-              {completionLabel(value, t)}
-            </label>
-          ))}
-        </fieldset>
-        {issues.length > 0 && draft.outcome === "complete" && (
+        {!doorway && (
+          <fieldset className="outcomes">
+            <legend>{t("完成程度", "Completion")}</legend>
+            {(["complete", "partial", "unable"] as const).map((value) => (
+              <label className="check" key={value}>
+                <input
+                  type="radio"
+                  name="outcome"
+                  value={value}
+                  checked={draft.outcome === value}
+                  onChange={() => update({ outcome: value })}
+                />
+                {completionLabel(value, t)}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {needsWork && (
           <div className="tip warn">
             <b>{t("还不能按完整作答定稿", "Cannot finalize as complete yet")}</b>
             {issues.slice(0, 3).map((x, i) => (
-              <div key={i}>{x[lang]}</div>
+              <div key={i}>{x}</div>
             ))}
             <div>
-              {t(
-                "可返回修改，或选「部分」并说明原因。",
-                "Edit the outline, or select Partial and explain why.",
-              )}
+              {doorway
+                ? t(
+                    "每个房间须单独闭合。可保留草稿，稍后继续。",
+                    "Close each room separately. You can keep a draft and resume later.",
+                  )
+                : t(
+                    "可返回修改，或选「部分」并说明原因。",
+                    "Edit the outline, or select Partial and explain why.",
+                  )}
             </div>
           </div>
         )}
@@ -242,6 +293,12 @@ export function TaskList({
             )}
           </div>
         )}
+        {tasks[0].space?.kind === "doorway" && tasks.length === 2 && (
+          <b className="door-progress">
+            {t("两室独立闭合", "Independently completed rooms")} ·{" "}
+            {tasks.filter((j) => completeSide(work.items[j.id].revisions.at(-1))).length} / 2
+          </b>
+        )}
         <div className="task-scroll">
           {tasks.map((j, i) => {
             const item = work.items[j.id];
@@ -261,8 +318,8 @@ export function TaskList({
               >
                 <span>{String(i + 1).padStart(2, "0")}</span>
                 <Thumbnail id={j.media.id} />
-                <b className="clip" title={j.target}>
-                  {j.target}
+                <b className="clip" title={assignmentLabel(j)}>
+                  {assignmentLabel(j)}
                 </b>
                 <span className="task-state">
                   <span>{progress(item, t)}</span>

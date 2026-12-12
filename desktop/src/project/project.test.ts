@@ -5,6 +5,8 @@ import type { Asset, IssuePlan, Job, Manifest, Project, Result, Revision } from 
 import type { Endpoint, Ring } from "../model.ts";
 import { ENGINE_VERSION, fit } from "../geometry/index.ts";
 import { validateManifest, validateResult } from "../validation/index.ts";
+import { requirements, spaceContext } from "../validation/manifest.ts";
+import { consent, createWork, current, finish, resultFor, saveDraft } from "../core/work.ts";
 import { exportData, feedback, issue, progressCSV, receive, resolve, rows } from "./index.ts";
 
 const assetA = "39eeee1c-6d9b-4a19-a348-7e3c15602e20";
@@ -93,6 +95,7 @@ function result(m: Manifest, ...groups: Revision[][]): Result {
         assignmentId: task.id,
         taskId: task.taskId,
         assetId: task.media.id,
+        ...spaceContext(task),
         state: groups[i]?.length ? "final" : "pending",
         revisions: groups[i] ?? [],
         ...(task.source ? { feedbackOpenedAt: at } : {}),
@@ -432,4 +435,212 @@ test("RV1, WR6, EX5 JSON distinguishes batches, conditions, original clicks, pre
   assert.equal(csv.trim().split(/\r?\n/).length, 5);
   assert.match(csv, /'=SUM\(2,2\)/);
   assert.doesNotMatch(csv, /本机|preview1/);
+});
+
+const doorway: IssuePlan = {
+  ...plan,
+  allocations: ["W01", "W02"].map((participantId) => ({ participantId, assetIds: [assetA] })),
+  spaces: {
+    kind: "doorway",
+    targets: [
+      { label: "浴室", anchor: { u: 0.99, v: 0.5 } },
+      { label: "走廊", anchor: { u: 0.37, v: 0.52 } },
+    ],
+  },
+};
+
+test("WR4 spaces-1 binds each returned policy and the exact feedback source to the issued manifest", () => {
+  const p = blank();
+  const [issued] = (p.packages = issue(p, { ...doorway, purpose: "trial" }));
+  function respond(packet: Manifest) {
+    const w = consent(createWork(validateManifest(packet)));
+    const draft = current(w).draft!;
+    const task = packet.tasks[0];
+    const ring = task.source?.ring ?? revision(task, "trial").ring;
+    ring.closure = {
+      groupId: task.space!.groupId,
+      from: "corner0",
+      to: "corner1",
+      evidence: "inferred",
+    };
+    const saved = saveDraft(w, w.selected, {
+      ...draft,
+      drawing: { ...draft.drawing, ring },
+      note: "门槛遮挡，按墙脚延长线封口",
+    });
+    return resultFor(finish(saved));
+  }
+  for (const change of [
+    { purpose: "formal" },
+    { assist: false },
+    { target: "其他房间" },
+    { instruction: "不同说明" },
+  ]) {
+    const altered = structuredClone(issued);
+    for (const j of altered.tasks) Object.assign(j, change);
+    altered.requires = requirements(altered.tasks);
+    const file = respond(altered);
+    assert.throws(() => validateResult(file, issued), /policy/);
+  }
+  const received = receive(p, validateResult(respond(issued), issued)).project;
+  const rework = feedback(received, { recordId: received.received[0].recordId, feedback: "补画" });
+  validateResult(respond(rework), rework);
+  for (const key of ["assignmentId", "revisionId", "recordId"] as const) {
+    const altered = structuredClone(rework);
+    altered.tasks[0].source![key] = "different";
+    const file = respond(altered);
+    assert.throws(() => validateResult(file, rework), /source/);
+  }
+});
+
+test("Spaces · issue stable, complete groups on one image across packages and batches", () => {
+  const p = blank();
+  const [first, second] = (p.packages = issue(p, doorway));
+  assert.equal(first.tasks.length, 2);
+  assert.ok(first.requires.includes("spaces-1"));
+  const [a, b] = first.tasks;
+  assert.deepEqual(
+    first.tasks.map((t) => t.space?.key),
+    ["A", "B"],
+  );
+  assert.notEqual(a.taskId, b.taskId);
+  assert.equal(a.space!.groupId, b.space!.groupId);
+  const [later] = issue(p, {
+    ...doorway,
+    allocations: [{ participantId: "W03", assetIds: [assetA] }],
+  });
+  for (const other of [second, later]) {
+    assert.deepEqual(
+      other.tasks.map((t) => t.taskId),
+      [a.taskId, b.taskId],
+    );
+    assert.deepEqual(other.tasks[1].space, b.space);
+    assert.notEqual(other.tasks[0].id, a.id);
+  }
+  validateManifest(first);
+  assert.throws(() => validateManifest({ ...first, tasks: [a] }));
+  assert.throws(() => validateManifest({ ...first, tasks: [a, { ...b, space: a.space }] }));
+  assert.throws(() => issue(p, { ...doorway, allocations: plan.allocations }));
+  const [candidate] = issue(p, {
+    ...doorway,
+    spaces: {
+      kind: "candidate",
+      targets: [...doorway.spaces!.targets, { label: "前厅", anchor: { u: 0.2, v: 0.6 } }],
+    },
+  });
+  assert.deepEqual(
+    validateManifest(candidate).tasks.map((t) => t.space?.key),
+    ["A", "B", "C"],
+  );
+  assert.notEqual(candidate.tasks[0].space!.groupId, a.space!.groupId);
+});
+
+test("Spaces · bind threshold to its side, reject duplicate footprints, return only one side for rework", () => {
+  const p = blank();
+  const [m] = (p.packages = issue(p, doorway));
+  const [a, b] = m.tasks;
+  const left = revision(a, "left");
+  assert.throws(() => result(m, [left]), /封口|threshold/i);
+  for (const outcome of ["partial", "unable"] as const) {
+    assert.throws(() => result(m, [{ ...left, outcome, note: "门槛遮挡" }]), /闭合|closed/i);
+  }
+  left.ring.closure = {
+    groupId: a.space!.groupId,
+    from: "corner0",
+    to: "corner1",
+    evidence: "visible",
+  };
+  const invalid = structuredClone(left);
+  Object.assign(invalid.ring.closure!, { evidence: "uncertain" });
+  assert.throws(() => result(m, [invalid]), /封口|closure/i);
+  const right = revision(b, "right");
+  right.ring.pairs.reverse();
+  right.ring.closure = { ...left.ring.closure, from: "corner1", to: "corner0" };
+  assert.throws(() => result(m, [left], [right]), /重复|同一轮廓|identical/i);
+  const file = result(m, [left]);
+  const next = receive(p, file).project;
+  assert.throws(() => receive(next, result(m, [], [right])), /重复|同一轮廓|identical/i);
+  const rework = feedback(next, { recordId: next.received[0].recordId, feedback: "核对浴室" });
+  assert.deepEqual(
+    validateManifest(rework).tasks.map((t) => t.space),
+    [a.space],
+  );
+  const unfinished = structuredClone(rework);
+  unfinished.tasks[0].source!.ring.closed = false;
+  assert.throws(() => validateManifest(unfinished), /闭合|close/i);
+  file.items[0].space = b.space;
+  assert.throws(() => validateResult(file, m));
+  left.ring.closure.groupId = "wrong";
+  assert.throws(() => result(m, [left]));
+});
+
+test("DR2: splitting a straight wall cannot turn a repeated footprint into a second room", () => {
+  const [m] = issue(blank(), doorway);
+  const [a, b] = m.tasks;
+  function draw(job: Job, floor: number[][]) {
+    const answer = revision(job, "side" + job.space!.key);
+    answer.ring.pairs = floor.map(([x, z], i) => {
+      const u = 0.5 + Math.atan2(x, -z) / (2 * Math.PI);
+      const bottom = 0.5 + Math.atan2(1, Math.hypot(x, z)) / Math.PI;
+      const point = (id: string, v: number): Endpoint => ({
+        id: id + i,
+        u,
+        v,
+        source: "click",
+        original: { u, v },
+      });
+      return { id: "p" + i, top: point("t", 1 - bottom), bottom: point("b", bottom) };
+    });
+    answer.ring.closure = {
+      groupId: job.space!.groupId,
+      from: "p0",
+      to: "p1",
+      evidence: "visible",
+    };
+    return answer;
+  }
+  const left = draw(a, [
+    [-1, 0],
+    [1, 0],
+    [1, -2],
+    [-1, -2],
+  ]);
+  const right = draw(b, [
+    [-1, 0],
+    [1, 0],
+    [1, -2],
+    [0, -2],
+    [-1, -2],
+  ]);
+  const original = structuredClone([left, right]);
+  assert.throws(() => result(m, [left], [right]), /同一轮廓|identical/i);
+  assert.deepEqual([left, right], original);
+  // Start on the split point itself and trace the room in reverse.
+  right.ring.pairs.reverse();
+  right.ring.pairs.push(right.ring.pairs.shift()!);
+  right.ring.closure = { ...right.ring.closure!, from: "p1", to: "p0" };
+  assert.throws(() => result(m, [left], [right]), /同一轮廓|identical/i);
+  const notch = draw(b, [
+    [-1, 0],
+    [1, 0],
+    [1, -2],
+    [0, -2 + 1e-7],
+    [-1, -2],
+  ]);
+  assert.doesNotThrow(() => result(m, [left], [notch]));
+  // A small angle on a long wall can still exceed the positional tolerance.
+  const wide = draw(a, [
+    [-1, 0],
+    [1, 0],
+    [32, -2],
+    [-32, -2],
+  ]);
+  const shallow = draw(b, [
+    [-1, 0],
+    [1, 0],
+    [32, -2],
+    [0, -2 + 1.5e-8],
+    [-32, -2],
+  ]);
+  assert.doesNotThrow(() => result(m, [wide], [shallow]));
 });

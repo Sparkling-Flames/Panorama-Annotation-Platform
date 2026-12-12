@@ -62,6 +62,11 @@
   display: block;
   flex: 0 1 auto;
 }
+.rv-closure {
+  border-left: 1px dashed #a1b2d0;
+  padding-left: 8px;
+  color: var(--accent);
+}
 .rv-context svg,
 .rv-indicator svg {
   width: 14px;

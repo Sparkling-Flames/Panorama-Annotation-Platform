@@ -1,0 +1,299 @@
+.ev-map {
+  --edge: #65c8ff;
+  --sample: #ffc66f;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 40px minmax(0, 1fr) clamp(156px, 34%, 255px);
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  container: evidence / size;
+}
+.em-bar,
+.em-subhead,
+.em-caption,
+.ev-map button,
+.em-caption span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.em-bar,
+.em-subhead {
+  background: #f8faff;
+  border-bottom: 1px solid var(--border);
+  padding-inline: 9px;
+}
+.em-bar strong {
+  font-size: 13px;
+  margin-right: 6px;
+}
+.em-spacer {
+  flex: 1;
+}
+.ev-map button {
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 5px;
+  min-height: 26px;
+  padding: 0 7px;
+  flex: none;
+}
+.ev-map button .lucide {
+  width: 15px;
+  height: 15px;
+}
+.ev-map button:has(> svg:only-child) {
+  padding-inline: 5px;
+}
+.ev-map button:hover:enabled {
+  background: #e9eef8;
+}
+.ev-map button[aria-pressed="true"] {
+  border-color: #c8d8ff;
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+.em-pano,
+.em-detail {
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  background: #0d1628;
+}
+.em-pano svg,
+.em-detail svg,
+.em-plan svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.em-pano svg {
+  cursor: grab;
+  touch-action: none;
+}
+.em-pano svg:active {
+  cursor: grabbing;
+}
+.em-pano image,
+.em-detail image,
+.em-lines {
+  pointer-events: none;
+}
+.em-pano span[role="alert"] {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: white;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #841e27;
+}
+.em-lines path {
+  stroke: var(--edge);
+  stroke-width: 2.3px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+.em-lines .em-sample {
+  stroke: #ffd392;
+  opacity: 0.7;
+  stroke-width: 1.35px;
+}
+.em-mark,
+.em-observation {
+  cursor: pointer;
+}
+.em-mark {
+  --mark: var(--edge);
+  --badge: #11284a;
+}
+.em-mark[data-dropped="true"] {
+  --mark: #ffbe74;
+  --badge: #603a14;
+}
+.em-mark[data-slot="A"] {
+  --mark: #78ffdd;
+  --badge: #00564a;
+}
+.em-mark[data-slot="B"] {
+  --mark: #ffe495;
+  --badge: #804400;
+}
+.em-mark:hover,
+.em-mark:focus-visible {
+  --mark: #fff;
+  --badge: #284fd0;
+  outline: none;
+}
+.em-mark .em-vertical,
+.em-mark .em-leader,
+.em-mark rect {
+  stroke: var(--mark);
+  stroke-width: 1.25px;
+}
+.em-mark .em-vertical {
+  stroke-width: 2px;
+  filter: drop-shadow(0 0 1px #06132a);
+}
+.em-mark[data-dropped="true"] .em-vertical {
+  stroke-dasharray: 4 4;
+}
+.em-mark[data-slot] .em-vertical,
+.em-mark:hover .em-vertical {
+  stroke-width: 3.5px;
+}
+.em-mark .em-end,
+.em-observation {
+  fill: var(--mark, var(--sample));
+  stroke: #142240;
+  stroke-width: 1.6px;
+}
+.em-mark[data-dropped="true"] .em-end {
+  fill: var(--badge);
+  stroke: var(--mark);
+  stroke-width: 2px;
+}
+.em-mark rect {
+  fill: var(--badge);
+}
+.em-mark text {
+  fill: white;
+  font-size: 11px;
+  font-weight: 650;
+  text-anchor: middle;
+}
+.em-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+  min-height: 0;
+}
+.em-plan,
+.em-lenses {
+  display: grid;
+  grid-template-rows: 34px minmax(0, 1fr);
+  min-height: 0;
+}
+.em-plan {
+  background-color: #172743;
+  background-image: radial-gradient(#8cadd53b 0.8px, transparent 0.8px);
+  background-size: 12px 12px;
+  border-right: 1px solid var(--border);
+}
+.em-plan .em-subhead {
+  justify-content: space-between;
+}
+.em-plan .em-subhead span {
+  color: var(--muted);
+}
+.em-plan polygon {
+  fill: #4d90ed36;
+}
+.em-plan svg > line {
+  stroke: var(--edge);
+  stroke-width: 2;
+}
+.em-plan svg > line[data-virtual] {
+  stroke: var(--sample);
+  stroke-dasharray: 5 4;
+}
+.em-plan svg > line[data-active="true"],
+.em-lines path[data-active="true"] {
+  stroke: #ffef91;
+  stroke-width: 4px;
+}
+.em-camera {
+  fill: white;
+  stroke: #0c1a34;
+}
+.em-plan text {
+  paint-order: stroke;
+  stroke: #14223b;
+  stroke-width: 3px;
+}
+.em-plan [data-slot] text {
+  fill: var(--mark);
+  font-size: 13px;
+}
+.em-lenses {
+  grid-template-rows: 34px minmax(0, 1fr) 25px;
+}
+.em-lenses > p {
+  margin: auto;
+}
+.em-patches {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+}
+.em-detail span {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 11px;
+  color: white;
+  background: #0b1934cf;
+  pointer-events: none;
+}
+.em-median {
+  fill: transparent;
+  stroke: var(--edge);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 1px #081427);
+  pointer-events: none;
+}
+.em-observation[data-active="true"],
+.em-observation:focus-visible {
+  fill: white;
+  stroke: var(--accent);
+  stroke-width: 3px;
+  r: 6px;
+  outline: none;
+}
+.em-caption {
+  gap: 12px;
+  color: var(--muted);
+  padding: 0 10px;
+  font-size: 11px;
+}
+.em-caption i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--sample);
+  border: 1px solid #664219;
+}
+.em-caption .em-center-key i {
+  border: 2px solid #2671c9;
+  border-radius: 0;
+  background: white;
+  transform: rotate(45deg);
+}
+@container evidence (width < 610px) {
+  .em-bar,
+  .em-subhead {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .ev-map button {
+    padding-inline: 4px;
+  }
+  .em-caption span:last-child {
+    display: none;
+  }
+}

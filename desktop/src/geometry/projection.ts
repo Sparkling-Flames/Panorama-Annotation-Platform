@@ -57,6 +57,25 @@ export function hasEdge(ring: Ring, i: number) {
   return pairs.length >= 3 && (closed || pairs.some((p) => p.gapAfter));
 }
 
+// A closure is an edge for polygon topology, never a physical wall.
+export function isVirtual(ring: Ring, i: number): boolean {
+  const { pairs, closure } = ring;
+  return (
+    !!closure &&
+    hasEdge(ring, i) &&
+    pairs[i].id === closure.from &&
+    pairs[(i + 1) % pairs.length].id === closure.to
+  );
+}
+
+export function protectedPair(ring: Ring, id: string): boolean {
+  return (
+    ring.closure?.from === id ||
+    ring.closure?.to === id ||
+    !!ring.pairs.find((p) => p.id === id)?.locked
+  );
+}
+
 export function distance(a: Plan, b: Plan) {
   return Math.hypot(a.x - b.x, a.z - b.z);
 }

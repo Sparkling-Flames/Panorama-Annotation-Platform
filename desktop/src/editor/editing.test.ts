@@ -1,6 +1,9 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import type { Ring } from "../model.ts";
+import { commit, undo } from "../core/history.ts";
+import { hasEdge, isVirtual, protectedPair } from "../geometry/index.ts";
+import { surfaces } from "./projections.ts";
 import {
   addPair,
   closeRing,
@@ -12,6 +15,7 @@ import {
   movePair,
   nudge,
   reposition,
+  setClosure,
   setStart,
   toggleGap,
   toggleLock,
@@ -23,6 +27,114 @@ const add = (r: Ring, u: number, gap = false) =>
 const triangle = add(add(add(blank, 0.99), 0.2), 0.6);
 const ids = (r: Ring) => r.pairs.map((p) => p.id);
 const connected = (r: Ring) => r.pairs.filter((p) => !p.gapAfter).length;
+
+test("DR3/ED4: reversing a triangle keeps the opening, its walls and any existing gap", () => {
+  const [a, b, c] = ids(triangle);
+  const r = setClosure(closeRing(triangle), edgeRef(triangle, a)!, "door", "inferred");
+  const reversed = movePair(r, a, 1);
+  assert.deepEqual(ids(reversed), [b, a, c]);
+  assert.deepEqual(reversed.closure, { groupId: "door", from: b, to: a, evidence: "inferred" });
+  assert.ok(reversed.closed && isVirtual(reversed, 0));
+  assert.deepEqual(
+    surfaces(reversed).walls.map((wall) => wall.id),
+    [a, c],
+  );
+  assert.deepEqual(movePair(reversed, b, 1), r);
+
+  // B–C was missing. After swapping B and C the opening B–A wraps the seam.
+  const partial = movePair(toggleGap(r, b), b, 1);
+  assert.deepEqual(ids(partial), [a, c, b]);
+  assert.ok(!partial.closed && isVirtual(partial, 2));
+  assert.equal(hasEdge(partial, 1), false);
+  assert.deepEqual(
+    surfaces(partial).walls.map((wall) => wall.id),
+    [a],
+  );
+});
+
+test("DR3/ED4: reversing the opening in a quadrilateral leaves new neighbors unconnected", () => {
+  const r = closeRing(add(triangle, 0.8));
+  const [a, b, c, d] = ids(r);
+  const next = movePair(setClosure(r, edgeRef(r, a)!, "door", "visible"), b, -1);
+  assert.deepEqual(ids(next), [b, a, c, d]);
+  assert.ok(!next.closed && isVirtual(next, 0));
+  assert.deepEqual(
+    surfaces(next).walls.map((wall) => wall.id),
+    [c],
+  );
+});
+
+test("DR3/ED4: breaking a virtual edge leaves no dangling references or invented walls; undo restores it", () => {
+  const r = closeRing(add(triangle, 0.8));
+  const [a, b, c, d] = ids(r);
+  r.closure = { groupId: "door", from: d, to: a, evidence: "visible" };
+  const original = { ring: r, sequence: 0, past: [], future: [], previews: [] };
+  assert.ok(isVirtual(setStart(r, c), 1));
+  assert.ok(protectedPair(r, a) && protectedPair(r, d) && !protectedPair(r, b));
+  assert.ok(protectedPair(toggleLock(r, [b]), b));
+  const split = insertPair(r, edgeRef(r, d)!, { u: 0.85, v: 0.25 }, { u: 0.85, v: 0.75 });
+  // Swapping A and B breaks D~A. The surviving walls are B–A (reversed) and C–D.
+  const swapped = movePair(r, a, 1);
+  assert.equal(swapped.closure, undefined);
+  assert.equal(swapped.closed, false);
+  assert.deepEqual(ids(swapped), [b, a, c, d]);
+  assert.deepEqual(
+    surfaces(swapped).walls.map((w) => w.id),
+    [b, c],
+  );
+  assert.deepEqual(undo(commit(original, swapped)).ring, r);
+  for (const next of [deletePair(r, a), deletePair(r, d), split, openRing(r), toggleGap(r, d)]) {
+    assert.equal(next.closure, undefined);
+    assert.equal(next.closed, false);
+    for (const p of next.pairs) {
+      if (!p.gapAfter) assert.deepEqual(edgeRef(next, p.id), edgeRef(r, p.id));
+    }
+    assert.deepEqual(undo(commit(original, next)).ring, r);
+  }
+  assert.equal(split.pairs[3].gapAfter, true);
+  assert.equal(split.pairs[4].gapAfter, true);
+});
+
+test("DR3: a last-to-first closure leaves an internal gap open; a two-corner closure survives appending", () => {
+  const ab = add(add(blank, 0.1), 0.26);
+  const [a, b] = ids(ab);
+  const first = setClosure(ab, edgeRef(ab, a)!, "door", "inferred");
+  assert.equal(first.closed, false);
+  assert.deepEqual(first.closure, { groupId: "door", from: a, to: b, evidence: "inferred" });
+  assert.ok(isVirtual(add(first, 0.6), 0));
+  const broken = add(add(ab, 0.55, true), 0.8);
+  const last = broken.pairs[3].id;
+  const room = setClosure(broken, edgeRef(broken, last)!, "door", "inferred");
+  assert.equal(room.closed, false);
+  assert.ok(isVirtual(room, 3));
+  assert.equal(room.pairs[1].gapAfter, true);
+  assert.equal(surfaces(room).faces.length, 0);
+  assert.equal(surfaces(room).walls.length, 2);
+  const fixed = setClosure(room, edgeRef(room, last)!, "door", "visible");
+  assert.equal(fixed.closure?.evidence, "visible");
+  assert.equal(toggleGap(fixed, b).closed, true);
+  assert.equal(setClosure(fixed, { ring: "other", first: a, second: b }, "door", "visible"), fixed);
+  const replacement = setClosure(fixed, edgeRef(fixed, a)!, "door", "inferred");
+  assert.equal(replacement.pairs[3].gapAfter, true);
+  assert.equal(replacement.pairs[1].gapAfter, true);
+  assert.ok(isVirtual(replacement, 0));
+});
+
+test("DR3/ED4: changing the start of an open ring preserves an implicit last gap and its virtual edge", () => {
+  const r = add(triangle, 0.8);
+  const [a, b, c, d] = ids(r);
+  r.closure = { groupId: "door", from: a, to: b, evidence: "visible" };
+  delete r.pairs[3].gapAfter;
+  assert.equal(hasEdge(r, 3), false);
+  const shifted = setStart(r, b);
+  assert.ok(isVirtual(shifted, 3));
+  assert.equal(hasEdge(shifted, 2), false);
+  assert.equal(hasEdge(toggleGap(r, c), 3), false);
+  assert.equal(toggleGap(r, d).closed, true);
+  const split = insertPair(r, edgeRef(r, d)!, { u: 0.89, v: 0.2 }, { u: 0.89, v: 0.7 });
+  assert.equal(hasEdge(split, 3), false);
+  assert.equal(hasEdge(split, 4), false);
+});
 
 test("ED1/ED2/ED3 one ordered pair per edit, explicitly closed only; the seam is not an ordering key", () => {
   assert.deepEqual(

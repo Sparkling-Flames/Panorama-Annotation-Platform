@@ -15,7 +15,7 @@ import {
   Keyboard,
 } from "lucide-react";
 import type { Ring } from "../model.ts";
-import { hasEdge, type Issue } from "../geometry/index.ts";
+import { hasEdge, isVirtual, protectedPair, type Issue } from "../geometry/index.ts";
 import {
   deletePair,
   edgeRef,
@@ -25,6 +25,7 @@ import {
   toggleLock,
   type Edge,
 } from "./editing.ts";
+import { edgeName } from "./fitComparison.ts";
 import { labels, Tool, type Common } from "./shared.tsx";
 
 type InspectorProps = Common & {
@@ -50,6 +51,10 @@ export function Issues({
         const indices = issue.ids
           .map((id) => ring.pairs.findIndex((p) => p.id === id) + 1)
           .filter(Boolean);
+        const location =
+          issue.code === "intersection"
+            ? indices.map((n) => edgeName(ring, n - 1)).join(" × ")
+            : indices.join("–");
         return (
           <button
             type="button"
@@ -59,7 +64,7 @@ export function Issues({
                 onSelect({ id: issue.ids[0], part: indices.length > 1 ? "wall" : "bottom" });
             }}
           >
-            {indices.length > 0 && <b>{indices.join("–")} </b>}
+            {location && <b>{location} </b>}
             {issue[lang]}
           </button>
         );
@@ -121,24 +126,29 @@ export function Inspector({
   const selected = selection.part === "top" ? p.top : p.bottom;
   const edge = edgeRef(ring, id);
   const connected = hasEdge(ring, i);
-  const lastGap = !!p.gapAfter && n >= 3 && pairs.filter((q) => q.gapAfter).length === 1;
+  const virtual = isVirtual(ring, i);
+  const boundaryEnd = ring.closure?.from === id || ring.closure?.to === id;
+  const lastGap = !connected && n >= 3 && pairs.filter((_, j) => !hasEdge(ring, j)).length === 1;
   const gapLabel = connected
     ? t("断开墙段", "Split wall")
     : lastGap
       ? t("补齐并闭合", "Join & close")
       : t("连接墙段", "Connect");
   const lock = !!p.locked,
-    wallLocked = lock && !!pairs[(i + 1) % n].locked;
-  const pointLock = t(lock ? "解锁转角" : "锁定转角", lock ? "Unlock corner" : "Lock corner");
+    wallLocked = protectedPair(ring, id) && protectedPair(ring, pairs[(i + 1) % n].id);
+  const pointLock = boundaryEnd
+    ? t("封口端点固定", "Fixed boundary corner")
+    : t(lock ? "解锁转角" : "锁定转角", lock ? "Unlock corner" : "Lock corner");
   const wallLock = t(
     wallLocked ? "解锁墙段" : "锁定墙段",
     wallLocked ? "Unlock wall" : "Lock wall",
   );
-  const wallName = i + 1 + "–" + (((i + 1) % n) + 1);
+  const wallName = edgeName(ring, i);
   const source = {
     manual: t("手动调整", "Manual edit"),
     click: t("原始点击", "Click"),
     assist: t("规整", "Assisted"),
+    consensus: t("共识推算", "Derived from consensus"),
   }[selected.source];
   return (
     <div className="pe-inspect-inner">
@@ -146,7 +156,7 @@ export function Inspector({
         <Crosshair className="pe-indicator" />
         <strong>
           {selection.part === "wall"
-            ? t("墙段 ", "Wall ") + wallName
+            ? (virtual ? t("虚拟封口 ", "Opening ") : t("墙段 ", "Wall ")) + wallName
             : t("转角 ", "Corner ") + (i + 1)}
         </strong>
         <span className="pe-grow" />
@@ -156,11 +166,11 @@ export function Inspector({
               <Tool
                 label={pointLock}
                 hint={t("规整时固定", "Fixed during alignment")}
-                active={lock}
-                disabled={busy}
+                active={lock || boundaryEnd}
+                disabled={busy || boundaryEnd}
                 onClick={() => edit(toggleLock(ring, [id]))}
               >
-                {lock ? <LockKeyhole /> : <LockKeyholeOpen />}
+                {lock || boundaryEnd ? <LockKeyhole /> : <LockKeyholeOpen />}
               </Tool>
             )}
             <Tool
@@ -200,7 +210,10 @@ export function Inspector({
         {wall && edge ? (
           <>
             <Tool
-              label={t("墙段起点 ", "Wall start ") + (i + 1)}
+              label={
+                (virtual ? t("封口起点 ", "Opening start ") : t("墙段起点 ", "Wall start ")) +
+                (i + 1)
+              }
               disabled={busy}
               onClick={() => onSelect({ id, part: "bottom" })}
             >
@@ -209,7 +222,10 @@ export function Inspector({
             </Tool>
             <ArrowRight />
             <Tool
-              label={t("墙段终点 ", "Wall end ") + (((i + 1) % n) + 1)}
+              label={
+                (virtual ? t("封口终点 ", "Opening end ") : t("墙段终点 ", "Wall end ")) +
+                (((i + 1) % n) + 1)
+              }
               disabled={busy}
               onClick={() => onSelect({ id: edge.second, part: "bottom" })}
             >
@@ -247,15 +263,18 @@ export function Inspector({
             <CirclePlus />
             {t("插入", "Insert")}
           </Tool>
-          <Tool label={gapLabel} disabled={busy} onClick={() => edit(toggleGap(ring, id))}>
-            {connected ? <Scissors /> : lastGap ? <Link /> : <Unplug />}
-            {connected
-              ? t("断开", "Split")
-              : lastGap
-                ? t("补齐并闭合", "Join & close")
-                : t("连接", "Join")}
-          </Tool>
-          {assist && connected && (
+          {!virtual && (
+            <Tool label={gapLabel} disabled={busy} onClick={() => edit(toggleGap(ring, id))}>
+              {connected ? <Scissors /> : lastGap ? <Link /> : <Unplug />}
+              {connected
+                ? t("断开", "Split")
+                : lastGap
+                  ? t("补齐并闭合", "Join & close")
+                  : t("连接", "Join")}
+            </Tool>
+          )}
+          {virtual && <span>{t("虚拟封口", "Opening")}</span>}
+          {assist && connected && !virtual && (
             <Tool
               label={wallLock}
               disabled={busy}
@@ -272,7 +291,9 @@ export function Inspector({
         <p className="pe-caption">
           {source} ·{" "}
           {readOnly
-            ? t("首次点击 ", "Original ") +
+            ? (selected.source === "consensus"
+                ? t("推算位置 ", "Estimate ")
+                : t("首次点击 ", "Original ")) +
               Math.round(selected.original.u * width) +
               ", " +
               Math.round(selected.original.v * height) +

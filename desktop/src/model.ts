@@ -3,7 +3,7 @@ export type UV = { u: number; v: number };
 export type Endpoint = UV & {
   id: string;
   original: UV;
-  source: "click" | "manual" | "assist";
+  source: "click" | "manual" | "assist" | "consensus";
 };
 // gapAfter and baseline belong to the edge to the next pair, in ring order.
 export type Pair = {
@@ -14,7 +14,14 @@ export type Pair = {
   gapAfter?: boolean;
   baseline?: number;
 };
-export type Ring = { id: string; closed: boolean; pairs: Pair[] };
+export const CLOSURE_EVIDENCE = ["visible", "inferred"] as const;
+export type Closure = {
+  groupId: string;
+  from: string;
+  to: string;
+  evidence: (typeof CLOSURE_EVIDENCE)[number];
+};
+export type Ring = { id: string; closed: boolean; pairs: Pair[]; closure?: Closure };
 export type FitOptions = { edges?: string[]; axis?: string };
 export type Snapshot = { ring: Ring; assistId?: string };
 export type PreviewAction =

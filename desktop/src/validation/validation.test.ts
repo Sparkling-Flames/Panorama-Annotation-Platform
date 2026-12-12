@@ -273,6 +273,7 @@ test("MA1/4: a live preview may be resumed only with the same draft. Finals must
   invalid(() => validateDraft({ ...draft, drawing: wrong }, other));
   for (const preview of [
     { ...restored.previews[0], options: { axis: "missing" } },
+    { ...restored.previews[0], angle: restored.previews[0].angle + Math.PI / 4 },
     { ...restored.previews[0], actions: ["shown", "dismissed", "accepted"] },
     { ...restored.previews[0], actions: ["shown", "accepted", "redone"] },
     { ...restored.previews[0], output: { ...ring, pairs: [...ring.pairs].reverse() } },

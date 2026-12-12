@@ -1,4 +1,4 @@
-import type { Receipt, Revision } from "../contracts.ts";
+import type { Job, Receipt, Revision } from "../contracts.ts";
 import type { Preview, PreviewAction } from "../model.ts";
 import type { Text } from "../ui/common.tsx";
 
@@ -29,8 +29,12 @@ export function receiptLabel(r: Receipt, t: Text) {
   return kind(r.revision, t) + " · " + id;
 }
 
-export function target(rev: Revision, t: Text) {
+export function target(rev: Revision, t: Text, group?: Job[]) {
   if (rev.actual === "specified") return t("按指定目标", "As assigned");
+  if (rev.actual === "other") {
+    const space = group?.find((j) => j.space?.key === rev.actualSpaceKey)?.space;
+    return t("实际画了 ", "Drew ") + rev.actualSpaceKey + (space ? " · " + space.label : "");
+  }
   if (rev.actual === "unclear") return t("目标不明", "Unclear target");
   return t("结构不适用", "Unsuitable geometry");
 }

@@ -10,6 +10,8 @@ import type {
   WorkItem,
 } from "../contracts.ts";
 import { validateDraft, validateResult, validateRevision } from "../validation/index.ts";
+import { spaceContext } from "../validation/manifest.ts";
+import { checkRooms } from "../spaces.ts";
 import { discard } from "./history.ts";
 
 const now = () => new Date().toISOString();
@@ -19,6 +21,7 @@ function initial(job: Job, previous?: Revision): Draft {
     id: crypto.randomUUID(),
     parentId: previous?.id ?? null,
     actual: previous?.actual ?? "specified",
+    ...(previous?.actual === "other" ? { actualSpaceKey: previous.actualSpaceKey } : {}),
     outcome: previous?.outcome ?? "complete",
     note: previous?.note ?? "",
     drawing: {
@@ -104,7 +107,7 @@ export function cancelRevision(work: Work) {
 }
 export function saveDraft(work: Work, id: string, value: unknown): Work {
   const job = getJob(work, id);
-  const draft = validateDraft(value, job);
+  const draft = validateDraft(value, job, work.manifest.tasks);
   const stored = current(work).draft;
   if (
     id !== work.selected ||
@@ -129,6 +132,7 @@ export function finish(work: Work) {
     createdAt: now(),
     ...(job.source ? { sourceRevisionId: job.source.revisionId } : {}),
     actual: draft.actual,
+    ...(draft.actual === "other" ? { actualSpaceKey: draft.actualSpaceKey } : {}),
     outcome: draft.outcome,
     note: draft.note.trim(),
     ring: draft.drawing.ring,
@@ -137,13 +141,23 @@ export function finish(work: Work) {
     interaction: INTERACTION,
     effort: draft.effort,
   };
-  validateRevision(revision, job);
+  validateRevision(revision, job, work.manifest.tasks);
+  checkRooms(work.manifest, (id) => (id === job.id ? revision : work.items[id].revisions.at(-1)));
   return replace(work, { draft: null, skipped: false, revisions: [...item.revisions, revision] });
 }
 export function stateOf(item: WorkItem): ResponseItem["state"] {
   if (item.revisions.length) return item.draft ? "revising" : "final";
   return item.skipped ? "skipped" : item.draft ? "draft" : "pending";
 }
+// Opening a task creates an empty local draft; skipping a task keeps any work.
+function reportedState(item: WorkItem): ResponseItem["state"] {
+  const d = item.draft;
+  if (!d || item.revisions.length) return stateOf(item);
+  if (d.drawing.sequence || d.note.trim() || d.outcome !== "complete" || d.actual !== "specified")
+    return "draft";
+  return item.skipped ? "skipped" : "pending";
+}
+
 export function resultFor(work: Work): Result {
   const { projectId, packageId, batchId, participantId, tasks } = work.manifest;
   return validateResult(
@@ -162,8 +176,9 @@ export function resultFor(work: Work): Result {
           assignmentId: j.id,
           taskId: j.taskId,
           assetId: j.media.id,
+          ...spaceContext(j),
           ...(item.feedbackOpenedAt ? { feedbackOpenedAt: item.feedbackOpenedAt } : {}),
-          state: stateOf(item),
+          state: reportedState(item),
           revisions: item.revisions,
         };
       }),

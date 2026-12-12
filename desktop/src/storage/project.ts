@@ -22,7 +22,9 @@ import {
   writePackage,
 } from "../media/index.ts";
 import { exportData, feedback, issue, progressCSV, receive, resolve } from "../project/index.ts";
+import { checkDecisions, decide, exportReviews, type ReviewPlan } from "../project/decisions.ts";
 import { checkLinks } from "../project/receive.ts";
+import { checkSelectedRooms, rows } from "../project/rows.ts";
 import { check, id, shape, text, timestamp } from "../validation/fields.ts";
 import { validateManifest, validateResult, validateRevision } from "../validation/index.ts";
 import { checkMediaFields, mediaFile } from "../validation/manifest.ts";
@@ -45,7 +47,7 @@ function message(err: unknown) {
 function validateSnapshot(store: Store<Project>) {
   const p = shape<Project>(
     store.state,
-    "id name assets packages received reported disabled choices",
+    "id name assets packages received reported disabled choices reviews",
     "project",
   );
   check(id(p.id) && text(p.name), "project.id");
@@ -75,16 +77,29 @@ function validateSnapshot(store: Store<Project>) {
   check(sizes.size === assets.size, "media");
   const packages = new Set<string>();
   const jobs = new Map<string, { task: Job; manifest: Manifest }>();
+  const targets = new Map<string, Omit<Job, "id">>();
+  const groups = new Map<string, string[]>();
   for (const manifest of p.packages) {
     validateManifest(manifest);
     check(manifest.projectId === p.id && !packages.has(manifest.packageId), "packageId");
     packages.add(manifest.packageId);
+    const first = manifest.tasks[0];
+    if (first.space && !first.source) {
+      const ids = manifest.tasks.map((t) => t.taskId);
+      const prior = groups.get(first.space.groupId);
+      check(!prior || isDeepStrictEqual(prior, ids), "space.groupId");
+      groups.set(first.space.groupId, ids);
+    }
     for (const task of manifest.tasks) {
       check(
         !jobs.has(task.id) && isDeepStrictEqual(assets.get(task.media.id), task.media),
         "task.media",
       );
-      jobs.set(task.id, { task, manifest });
+      const { id: assignmentId, ...definition } = task;
+      const previous = targets.get(task.taskId);
+      check(!previous || isDeepStrictEqual(previous, definition), "task.taskId");
+      targets.set(task.taskId, definition);
+      jobs.set(assignmentId, { task, manifest });
     }
   }
   check(p.reported && typeof p.reported === "object" && !Array.isArray(p.reported), "reported");
@@ -115,7 +130,7 @@ function validateSnapshot(store: Store<Project>) {
       receipt.consent.version === job.manifest.notice.version && timestamp(receipt.consent.at),
       "receipt.consent",
     );
-    validateRevision(receipt.revision, job.task);
+    validateRevision(receipt.revision, job.task, job.manifest.tasks);
     records.set(receipt.recordId, receipt);
   }
   checkLinks(p.received);
@@ -130,12 +145,14 @@ function validateSnapshot(store: Store<Project>) {
         original.manifest.participantId === manifest.participantId &&
         original.task.media.id === task.media.id &&
         original.task.assist === task.assist &&
+        isDeepStrictEqual(original.task.space, task.space) &&
         record.revision.id === src.revisionId &&
         record.revision.assignmentId === src.assignmentId &&
         isDeepStrictEqual(src.ring, record.revision.ring),
       "task.source",
     );
   }
+  checkDecisions(p);
   for (const c of p.choices) {
     shape(c, "assignmentId recordId reason at knownRecordIds", "choice");
     const belongs = (recordId: string) =>
@@ -152,6 +169,7 @@ function validateSnapshot(store: Store<Project>) {
       "choice.knownRecordIds",
     );
   }
+  checkSelectedRooms(rows(p));
 }
 
 export class ProjectFile {
@@ -327,27 +345,33 @@ export class ProjectFile {
   }
 
   disable(assignmentId: string, disabled: boolean) {
-    check(
-      typeof disabled === "boolean" &&
-        this.state.packages.some((m) => m.tasks.some((t) => t.id === assignmentId)),
-      "assignmentId",
-    );
+    const manifest = this.state.packages.find((m) => m.tasks.some((t) => t.id === assignmentId));
+    check(typeof disabled === "boolean" && manifest, "assignmentId");
     const ids = new Set(this.state.disabled);
     if (disabled) ids.add(assignmentId);
     else ids.delete(assignmentId);
-    this.store.commit({ ...this.state, disabled: [...ids] });
+    const next = { ...this.state, disabled: [...ids] };
+    if (!disabled) checkSelectedRooms(rows(next), manifest.packageId);
+    this.store.commit(next);
   }
 
   resolve(assignmentId: string, recordId: string, reason: string) {
     this.store.commit(resolve(this.state, assignmentId, recordId, reason));
   }
 
-  export(path: string, kind: "csv" | "json", batchId?: string) {
+  saveReview(request: ReviewPlan) {
+    const review = decide(this.state, request);
+    this.store.commit({ ...this.state, reviews: [...(this.state.reviews ?? []), review] });
+    return review.id;
+  }
+
+  export(path: string, kind: "csv" | "json" | "reviews", batchId?: string) {
     check(
       absolute(path).toLowerCase() !== this.path.toLowerCase() && !/\.panoproj$/i.test(path),
       "path",
       "不能覆盖项目文件 / Cannot overwrite a project",
     );
+    if (kind === "reviews") return atomicWrite(path, JSON.stringify(exportReviews(this.state)));
     check(kind === "json" || kind === "csv", "kind");
     const data =
       kind === "json"

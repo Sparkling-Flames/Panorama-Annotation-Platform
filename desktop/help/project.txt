@@ -12,13 +12,15 @@ PanoLayout  ·  项目端  |  Windows x64
 2. 点“导入全景”，选择已拼接、调平、全幅 2:1 的 JPEG 或 PNG。
    导入生成项目内独立副本。先确认图片有分发权限，并检查画面中的人脸、
    地址等敏感信息。方向和元数据处理无法替代画面脱敏。
-3. 首版每项按一个房间、一圈轮廓作答。若目标存在歧义，请在说明中明确范围。
-   建议先用少量图片和独立代号试标，再发正式任务。
+3. 普通房间选单一空间。需要比较不同的围合范围时用“候选范围”。相机位于两室交界时，
+   选“门洞分房”，让同一人分别画两圈。先用独立代号试标，再发正式任务。
 
 二、按人制包
 ------------
 在“分配任务”中填写代号，选图和顺序，设定试标或正式、目标、说明与告知。
-普通首答从空白起画。“纯手工”不提供规整，“可选规整”允许本人主动预览和选择。
+普通首答从空白起画。“纯手工”不提供规整，“可选曼哈顿”允许本人主动预览和选择。
+多空间每次选一张图。给每个目标起名，在全景上点一个位置标记，说明应围合的范围。
+标记只标识目标，答卷从空白起画。加人时沿用相同目标与条件，便于对照同一空间。
 核对每人张数、每图人数、预计大小、既往发放提示和实际交回方式。
 选择“生成个人任务包”，把生成的各 .panotask 分别交给对应人员。
 遗失时可原样重发。变更目标或条件时另行发包，旧包的既有记录保留。
@@ -33,9 +35,27 @@ PanoLayout  ·  项目端  |  Windows x64
 需要返工时选定具体版本，填写可让本人阅读的说明，再“生成返工包”。
 将新 .panotask 发给本人。回收后可对照来源，首答保留。
 从“导出数据”保存个人答卷 JSON 和进度 CSV。活动用时是操作估计，
-不应用来直接认定工时或质量。多人结构共识和两房门槛封口留待后续版本。
+不应用来直接认定工时或质量。门洞答卷可在单份复核中“联看两室”，封口用虚线表示。
+每侧定稿须有完整闭环与一条可见或推测的封口。两种依据都记录，按同一规则复核。
+两侧处在同一相机坐标系，保留各自的封口。标注按相机高度归一化，不报告物理墙厚。
 
-四、备份与兼容
+四、多人复核
+------------
+1. 点“多人复核”，切换全景和目标。默认每人只取首次接触的有效首稿。试标、正式、
+   辅助条件和不同空间分别比较。少于 3 位只看个人。左栏列出未纳入项及原因。
+2. 在“复核条件”查看指定、自报和专家认定的目标。可以在本组内改判或标为未分类。
+   同人同目标有多份候选时，勾选其中一份。重复接触或接触未知须另列并说明理由。
+3. 点两个角或选 A、B 编号，检查各角支持、同现和实体直连。点计数筛出对应的人，
+   再点代号看该人画法。中间另有角、只画一端、虚拟封口和待核对应分别查看。
+   角数达到半数即入选。点“落选角”和局部放大区，核查短墙附近的原始点。
+4. “标记此段”保留查证结果。“调整对应”可拆分和移入另一角组，可随时看原始分组。
+   “记录裁决”填写代号和依据。可暂留未决，或选算法、调整后候选、个人稿作参考。
+   编辑参考只改副本。版本下拉框可切回任一裁决。“版本依据”显示当时与当前的差异。
+5. “导出复核”将项目中所有已存版本写入 JSON。包括算法记录、角组、直接连接、
+   纳入与排除、失败原因、标记墙段和专家决定。个人完整版本请另从“导出数据”取出。
+   这些文件均留在研究者一侧。
+
+五、备份与兼容
 --------------
 用“备份项目”另存 .panoproj，并在另一位置用“打开项目”核对备份。
 也可关闭项目后完整复制 .panoproj。保留原始发放包和收到的结果文件。
@@ -52,6 +72,10 @@ Extract the entire ZIP and run PanoProject.exe. Select EN. Create a local
 participant codes. Set the room, notice and optional fit policy before issuing.
 Send only the PanoLabel ZIP and the matching .panotask to each participant.
 Keep your project private. Import .panoresult files into the original project.
+For a doorway, assign one image with two targets and request a threshold in each.
+Use candidate scopes for alternatives. In Group review, compare first submissions
+by target. Inspect corner support and direct walls separately. Mark segments and
+save an open decision or an independent reference. Export saved reviews as JSON.
 Review individual versions, check conflicts and issue targeted feedback if needed.
 Export individual records as JSON and progress as CSV. Use the backup command
 or close the project before copying it. Test the backup before switching versions.

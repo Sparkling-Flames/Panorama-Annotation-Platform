@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import type { Receipt } from "../contracts.ts";
+import type { Receipt, Space } from "../contracts.ts";
 import type { Preview, Ring, UV } from "../model.ts";
+import { closureText } from "../editor/shared.tsx";
+import { degrees, edgeName } from "../editor/fitComparison.ts";
 import type { Row } from "../project/index.ts";
 import { Modal, type Text } from "../ui/common.tsx";
 import { actionName, duration, kind, status, target } from "./labels.ts";
@@ -17,6 +19,11 @@ type Props = {
   inspect: (previewId: string) => void;
 };
 type Tab = "response" | "points" | "fits";
+
+export function spaceName(space: Space, t: Text) {
+  const kind = space.kind === "doorway" ? t("门洞", "Doorway") : t("候选范围", "Candidate");
+  return [kind, space.key, space.label].join(" · ");
+}
 
 export function Details(props: Props) {
   const { t, current, stageTitle, record, close, inspect } = props;
@@ -44,7 +51,7 @@ export function Details(props: Props) {
   );
 }
 
-function Summary({ t, record, row, reason }: Props) {
+function Summary({ t, record, row, reason, current, stageTitle }: Props) {
   const { revision: rev } = record;
   const { task, manifest } = row;
   const { sessions } = rev.effort;
@@ -65,7 +72,19 @@ function Summary({ t, record, row, reason }: Props) {
         <dt>{t("任务目标", "Assigned target")}</dt>
         <dd>{task.target}</dd>
         <dt>{t("自报目标", "Reported target")}</dt>
-        <dd>{target(rev, t)}</dd>
+        <dd>{target(rev, t, manifest.tasks)}</dd>
+        {task.space && (
+          <>
+            <dt>{t("指定空间", "Space")}</dt>
+            <dd>{spaceName(task.space, t)}</dd>
+            <dt>{t("定位点", "Anchor")} (u, v)</dt>
+            <dd>{coordinate(task.space.anchor)}</dd>
+            <dt>{t("空间组", "Space group")}</dt>
+            <dd>{task.space.groupId}</dd>
+            <dt>{t("虚拟封口", "Virtual closure")}</dt>
+            <dd>{stageTitle + " · " + (closureText(current, t) ?? t("未标记", "Unmarked"))}</dd>
+          </>
+        )}
         <dt>{t("完成程度", "Completion")}</dt>
         <dd>{status(rev, t)}</dd>
         <dt>{t("估计活跃时长", "Est. active time")}</dt>
@@ -153,6 +172,7 @@ function Coordinates({ t, current, title }: { t: Text; current: Ring; title: str
     click: t("原始点击", "Click"),
     manual: t("手动调整", "Manual edit"),
     assist: t("规整", "Fit"),
+    consensus: t("集体轮廓", "Consensus"),
   };
   return (
     <div>
@@ -219,19 +239,28 @@ function Timeline({
   return (
     <div className="rv-timeline">
       {previews.map((p, i) => {
-        const number = (id: string) => p.input.pairs.findIndex((q) => q.id === id) + 1;
+        const edge = (id: string) =>
+          edgeName(
+            p.input,
+            p.input.pairs.findIndex((q) => q.id === id),
+          );
         const axis = p.options.axis
-          ? t("基准墙起点 ", "Reference start ") + number(p.options.axis)
+          ? t("基准墙 ", "Reference wall ") + edge(p.options.axis)
           : t("自动方向", "Automatic axes");
         const range = p.options.edges
-          ? t("起点 ", "Starts ") + p.options.edges.map(number).join(", ")
+          ? t("局部 ", "Range ") + p.options.edges.map(edge).join(", ")
           : t("整圈适用墙", "All eligible walls");
+        const heading = degrees(p.angle);
         return (
           <article key={p.id}>
             <b>{String(i + 1).padStart(2, "0")}</b>
             <div>
               <strong>{p.actions.map((a) => actionName(a, t)).join(" → ")}</strong>
-              <p>{[range, axis, ((p.angle * 180) / Math.PI).toFixed(2) + "°"].join(" · ")}</p>
+              <p>
+                {[range, axis, heading.toFixed(2) + "° ⊥ " + (heading + 90).toFixed(2) + "°"].join(
+                  " · ",
+                )}
+              </p>
               <small>{p.engine + " · " + p.id}</small>
             </div>
             <button className="btn small" onClick={() => inspect(p.id)}>

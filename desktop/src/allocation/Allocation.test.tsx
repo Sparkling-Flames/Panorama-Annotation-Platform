@@ -197,3 +197,23 @@ test("EX1–2 跨批次列出已回传和实际查看反馈，切换语言保留
     allocations: [{ participantId: "R", assetIds: ["two"] }],
   });
 });
+
+test("DR1–2 门洞定位保留原图坐标，换图不能沿用其他房间的锚点", () => {
+  const { onSubmit } = start(project, [a.id]);
+  fill("参与者代号", "甲, 乙");
+  fireEvent.click(button("门洞分房"));
+  expect(generate().disabled).toBe(true);
+  const pano = screen.getByLabelText("在原图定位空间 A");
+  vi.spyOn(pano, "getBoundingClientRect").mockReturnValue(new DOMRect(5, 10, 400, 200));
+  fireEvent.click(pano, { clientX: 401, clientY: 110 });
+  fireEvent.click(screen.getByLabelText("在原图定位空间 B"), { clientX: 105, clientY: 100 });
+  fireEvent.click(generate());
+  const plan = onSubmit.mock.calls[0][0];
+  expect(plan.spaces?.targets.map((t) => t.anchor)).toEqual([
+    { u: 0.99, v: 0.5 },
+    { u: 0.25, v: 0.45 },
+  ]);
+  expect(issue(project, plan).map((m) => validateManifest(m).tasks.length)).toEqual([2, 2]);
+  fill("空间原图", b.id);
+  expect(generate().disabled).toBe(true);
+});

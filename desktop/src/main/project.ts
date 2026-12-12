@@ -38,6 +38,15 @@ start("project", (win) => {
           if (folder) return io.call({ action, data, folder });
           return;
         }
+        case "reviews": {
+          const dest = await save(
+            t("导出多人复核", "Export structural reviews"),
+            "PanoReviews",
+            "json",
+          );
+          if (dest) return io.call({ action, paths: [dest] });
+          return;
+        }
         case "backup":
         case "csv":
         case "json": {
@@ -55,6 +64,8 @@ start("project", (win) => {
           return;
         }
         case "close":
+        case "compare":
+        case "saveReview":
         case "resolve":
         case "disable":
           return io.call({ action, data });

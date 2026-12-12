@@ -59,6 +59,42 @@ export function cornerLabels(pairs: Pair[], w: number, h: number) {
   return placed;
 }
 
+// Prefer the outward quadrant, moving text only when a nearby corner or label blocks it.
+type Pixel = { x: number; y: number };
+export function planLabels(points: (Pixel | null)[], width: number, height: number) {
+  const placed: Pixel[] = [];
+  return points.map((p) => {
+    if (!p) return { x: 0, y: 0 };
+    const dx = p.x < width / 2 ? -14 : 14;
+    const dy = p.y < height / 2 ? -11 : 11;
+    const candidates = [
+      [dx, dy],
+      [-dx, dy],
+      [dx, -dy],
+      [-dx, -dy],
+      [0, -17],
+      [0, 17],
+      [-21, 0],
+      [21, 0],
+    ];
+    const [x, y] =
+      candidates.find(([a, b]) => {
+        const cx = p.x + a,
+          cy = p.y + b;
+        return (
+          cx >= 9 &&
+          cx <= width - 9 &&
+          cy >= 8 &&
+          cy <= height - 8 &&
+          points.every((q) => !q || Math.abs(q.x - cx) >= 13 || Math.abs(q.y - cy) >= 13) &&
+          placed.every((q) => Math.abs(q.x - cx) >= 18 || Math.abs(q.y - cy) >= 16)
+        );
+      }) ?? candidates[0];
+    placed.push({ x: p.x + x, y: p.y + y });
+    return { x, y: y + 4 }; // SVG text uses the baseline.
+  });
+}
+
 export function focus(size: Size, uv: UV, zoom: number): View {
   const half = Math.min(0.5, size.height / (Math.min(size.width, 2 * size.height) * zoom));
   return { u: wrap(uv.u), v: clamp(uv.v, half, 1 - half), zoom };

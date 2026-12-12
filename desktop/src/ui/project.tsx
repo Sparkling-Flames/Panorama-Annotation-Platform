@@ -11,12 +11,15 @@ import {
   Images,
   Inbox,
   PackageCheck,
+  Users,
   X,
 } from "lucide-react";
 import type { Asset, IssuePlan, Project } from "../contracts.ts";
 import type { ImportReport } from "../storage/project.ts";
-import { rows } from "../project/index.ts";
+import { rows, type Row } from "../project/index.ts";
 import { Allocation } from "../allocation/Allocation.tsx";
+import { companionOf } from "../spaces.ts";
+import { Study } from "../evidence/Study.tsx";
 import { Review } from "../review/Review.tsx";
 import { Frame, useShell } from "./common.tsx";
 import { Welcome } from "./Welcome.tsx";
@@ -37,11 +40,15 @@ function ProjectApp() {
   const [issues, setIssues] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
   const [reviewId, setReviewId] = useState("");
+  const [evidence, setEvidence] = useState<{ row: Row; record?: string }>();
+  const [study, setStudy] = useState(false);
   const [filters, setFilters] = useState(emptyFilters);
   const project = session?.project;
   const records = useMemo(() => (project ? rows(project) : []), [project]);
   const stats = countAssignments(records);
-  const here = records.find((r) => r.task.id === reviewId);
+  const here = study ? evidence?.row : records.find((r) => r.task.id === reviewId);
+  const companion = here && companionOf(here.manifest, here.task);
+  const sibling = companion && records.find((r) => r.task.id === companion.id);
   const close = () => setSheet(null);
   function exec<T = string>(
     label: string,
@@ -189,7 +196,7 @@ function ProjectApp() {
         </div>
       }
       actions={
-        here ? null : (
+        here || study ? null : (
           <>
             <button
               className="btn quiet"
@@ -218,108 +225,147 @@ function ProjectApp() {
         )
       }
     >
+      {study && (
+        <div className="review-space" style={here ? { display: "none" } : undefined}>
+          <Study
+            project={project}
+            rows={records}
+            lang={lang}
+            t={t}
+            exit={() => setStudy(false)}
+            open={(row, record) => setEvidence({ row, record })}
+            download={() =>
+              exec(t("正在导出复核版本", "Exporting reviews"), "reviews", undefined, saved)
+            }
+            save={(plan, done) =>
+              exec<string>(t("正在保存复核", "Saving review"), "saveReview", plan, (id) => {
+                done(id);
+                info(t("复核已另存，输入版本已固定。", "Review saved with its input versions."));
+              })
+            }
+          />
+        </div>
+      )}
       {here ? (
         <div className="review-space">
           <Review
             key={here.task.id}
             row={here}
+            initialRecordId={evidence?.record}
+            inStudy={study}
+            companionSpace={study ? undefined : companion?.space}
+            companion={study ? undefined : sibling?.selected?.revision.ring}
             lang={lang}
             assetName={project.assets.find((a) => a.id === here.task.media.id)?.name ?? ""}
-            onBack={() => setReviewId("")}
+            onBack={() => (study ? setEvidence(undefined) : setReviewId(""))}
             onFeedback={sendFeedback}
             onResolve={resolve}
           />
         </div>
       ) : (
-        <div className="project-desk">
-          <aside className="project-summary">
-            <h3>{t("项目工作区", "Workspace")}</h3>
-            <nav className="project-tabs">
-              <button aria-pressed={panel === "images"} onClick={() => setPanel("images")}>
-                <Images />
-                {t("全景素材", "Images")} <b>{project.assets.length}</b>
-              </button>
-              <button
-                aria-pressed={panel === "assignments"}
-                onClick={() => setPanel("assignments")}
-              >
-                <PackageCheck />
-                {t("发放与回收", "Assignments")} <b>{records.length}</b>
-              </button>
-            </nav>
-            <div className="summary-metrics">
-              <h3>{t("定稿回收进度", "Return progress")}</h3>
-              <div className="return-count">
-                <b>{stats.received}</b> / {stats.total}
-                <span>{t("已收 / 分配", "Received / assigned")}</span>
-              </div>
-              <progress
-                aria-label={t("定稿回收进度", "Return progress")}
-                aria-valuetext={stats.total ? undefined : t("暂无分配", "No assignments")}
-                value={stats.received}
-                max={stats.total || 1}
-              />
-              <span>
-                <Clock3 /> {t("未收定稿", "Outstanding")} <b>{stats.pending}</b>
-              </span>
-              <span className={stats.conflicts ? "danger" : ""}>
-                <CircleAlert /> {t("待处理", "Conflicts")} <b>{stats.conflicts}</b>
-              </span>
-              <span>
-                <CornerUpLeft /> {t("返工", "Feedback")} <b>{stats.returned}</b>
-              </span>
-            </div>
-            <div className="project-path" title={session.path}>
-              <h3>
-                <HardDrive size={15} />
-                {t("本机文件", "Local file")}
-              </h3>
-              <span dir="ltr">{session.path}</span>
-            </div>
-          </aside>
-          <div className="project-main">
-            {issues.length > 0 && (
-              <div className="file-report">
-                <div>
-                  {issues.map((text, i) => (
-                    <div key={i}>{text}</div>
-                  ))}
-                </div>
-                <button
-                  className="icon-btn"
-                  aria-label={t("关闭文件清单", "Dismiss files")}
-                  onClick={() => setIssues([])}
-                >
-                  <X />
+        !study && (
+          <div className="project-desk">
+            <aside className="project-summary">
+              <h3>{t("项目工作区", "Workspace")}</h3>
+              <nav className="project-tabs">
+                <button aria-pressed={panel === "images"} onClick={() => setPanel("images")}>
+                  <Images />
+                  {t("全景素材", "Images")} <b>{project.assets.length}</b>
                 </button>
+                <button
+                  aria-pressed={panel === "assignments"}
+                  onClick={() => setPanel("assignments")}
+                >
+                  <PackageCheck />
+                  {t("发放与回收", "Assignments")} <b>{records.length}</b>
+                </button>
+                <button
+                  disabled={!records.some((r) => !r.task.source)}
+                  onClick={() => setStudy(true)}
+                >
+                  <Users />
+                  {t("多人复核", "Group review")}
+                </button>
+              </nav>
+              <div className="summary-metrics">
+                <h3>{t("定稿回收进度", "Return progress")}</h3>
+                <div className="return-count">
+                  <b>{stats.received}</b> / {stats.total}
+                  <span>{t("已收 / 分配", "Received / assigned")}</span>
+                </div>
+                <progress
+                  aria-label={t("定稿回收进度", "Return progress")}
+                  aria-valuetext={stats.total ? undefined : t("暂无分配", "No assignments")}
+                  value={stats.received}
+                  max={stats.total || 1}
+                />
+                <span>
+                  <Clock3 /> {t("未收定稿", "Outstanding")} <b>{stats.pending}</b>
+                </span>
+                <span className={stats.conflicts ? "danger" : ""}>
+                  <CircleAlert /> {t("待处理", "Conflicts")} <b>{stats.conflicts}</b>
+                </span>
+                <span>
+                  <CornerUpLeft /> {t("返工", "Feedback")} <b>{stats.returned}</b>
+                </span>
               </div>
-            )}
-            {panel === "images" ? (
-              <ProjectLibrary
-                t={t}
-                rows={records}
-                assets={project.assets}
-                selected={chosen}
-                change={setChosen}
-                add={add}
-                issue={() => setSheet("allocate")}
-              />
-            ) : (
-              <Assignments
-                rows={records}
-                project={project}
-                filters={filters}
-                onFilter={setFilters}
-                t={t}
-                review={setReviewId}
-                resend={(id) => exec(t("重新导出原包", "Recreating package"), "resend", id, saved)}
-                toggle={(assignmentId, disabled) =>
-                  exec(t("更新分配状态", "Updating status"), "disable", { assignmentId, disabled })
-                }
-              />
-            )}
+              <div className="project-path" title={session.path}>
+                <h3>
+                  <HardDrive size={15} />
+                  {t("本机文件", "Local file")}
+                </h3>
+                <span dir="ltr">{session.path.split(/[\\/]/).at(-1)}</span>
+              </div>
+            </aside>
+            <div className="project-main">
+              {issues.length > 0 && (
+                <div className="file-report">
+                  <div>
+                    {issues.map((text, i) => (
+                      <div key={i}>{text}</div>
+                    ))}
+                  </div>
+                  <button
+                    className="icon-btn"
+                    aria-label={t("关闭文件清单", "Dismiss files")}
+                    onClick={() => setIssues([])}
+                  >
+                    <X />
+                  </button>
+                </div>
+              )}
+              {panel === "images" ? (
+                <ProjectLibrary
+                  t={t}
+                  rows={records}
+                  assets={project.assets}
+                  selected={chosen}
+                  change={setChosen}
+                  add={add}
+                  issue={() => setSheet("allocate")}
+                />
+              ) : (
+                <Assignments
+                  rows={records}
+                  project={project}
+                  filters={filters}
+                  onFilter={setFilters}
+                  t={t}
+                  review={setReviewId}
+                  resend={(id) =>
+                    exec(t("重新导出原包", "Recreating package"), "resend", id, saved)
+                  }
+                  toggle={(assignmentId, disabled) =>
+                    exec(t("更新分配状态", "Updating status"), "disable", {
+                      assignmentId,
+                      disabled,
+                    })
+                  }
+                />
+              )}
+            </div>
           </div>
-        </div>
+        )
       )}
       {sheet === "allocate" && (
         <Allocation

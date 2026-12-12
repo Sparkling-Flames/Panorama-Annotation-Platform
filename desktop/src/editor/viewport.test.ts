@@ -1,9 +1,30 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { layout, pan, toWorld, toScreen, zoom, unfold, FULL } from "./viewport.ts";
+import { layout, pan, planLabels, toWorld, toScreen, zoom, unfold, FULL } from "./viewport.ts";
 
 const size = { width: 800, height: 500 };
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-8, a + " is not " + b);
+
+test("ED4/RV4 neighbouring plan labels stay separate on a short wall near the right side", () => {
+  for (const points of [
+    [
+      { x: 222, y: 113 },
+      { x: 229, y: 115 },
+    ],
+    [
+      { x: 208, y: 104 },
+      { x: 214, y: 105 },
+    ],
+  ]) {
+    const offsets = planLabels(points, 320, 225);
+    const [a, b] = offsets.map((d, i) => ({ x: points[i].x + d.x, y: points[i].y + d.y }));
+    assert.ok(Math.abs(a.x - b.x) >= 18 || Math.abs(a.y - b.y) >= 16);
+    for (const label of [a, b])
+      assert.ok(
+        points.every((p) => Math.abs(p.x - label.x) >= 13 || Math.abs(p.y - (label.y - 4)) >= 13),
+      );
+  }
+});
 
 test("ED1 fit the full image without accepting letterboxed clicks, wrap horizontally", () => {
   const box = layout(size, FULL);

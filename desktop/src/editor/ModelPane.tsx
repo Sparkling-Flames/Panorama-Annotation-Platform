@@ -3,7 +3,7 @@ import { RotateCcw } from "lucide-react";
 import { createScene, type Failure, type MaterialMode } from "./scene.ts";
 import { labels, Tool, type Common } from "./shared.tsx";
 
-export function ModelPane({ src, lang, onSelect, room, proposal, selection }: Common) {
+export function ModelPane({ src, lang, onSelect, room, proposal, companion, selection }: Common) {
   const t = labels(lang);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<ReturnType<typeof createScene> | null>(null);
@@ -34,11 +34,11 @@ export function ModelPane({ src, lang, onSelect, room, proposal, selection }: Co
   }, [src, retry]);
   useLayoutEffect(() => {
     try {
-      scene.current?.update({ room, proposal, selection, mode });
+      scene.current?.update({ room, proposal, companion, selection, mode });
     } catch {
       setProblem("webgl");
     }
-  }, [room, proposal, mode, selection, retry, src]);
+  }, [room, proposal, companion, mode, selection, retry, src]);
   const unavailable = problem && problem !== "texture";
   const texturedError = problem === "texture" && mode === "texture";
   return (
@@ -87,7 +87,7 @@ export function ModelPane({ src, lang, onSelect, room, proposal, selection }: Co
               {t("纹理不可用，已切回白模", "Texture unavailable. Showing solid.")}
             </span>
           )}
-          {!room.walls.length && !texturedError && (
+          {!room.walls.length && !room.closure && !companion && !texturedError && (
             <span className="pe-empty">
               {t("连接两个墙角后查看墙面", "Connect two corners to preview walls")}
             </span>

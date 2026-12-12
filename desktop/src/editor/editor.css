@@ -69,9 +69,12 @@
   color: var(--danger);
 }
 .pe-assist-button {
-  color: var(--accent);
-  background: #f6f8ff;
-  border-color: #c4d2fe;
+  color: #173fbb;
+  background: #e3ecff;
+  border-color: #aec2fa;
+}
+.pe-toolbar .pe-assist-button:enabled {
+  font-weight: 600;
 }
 .pe-primary,
 .pe-assist-button[aria-pressed="true"] {
@@ -103,6 +106,56 @@
   display: grid;
   grid-template-rows: 44px minmax(0, 1fr) 36px 44px;
   container: pe-main / inline-size;
+}
+.pe-main:has(.pe-boundary) {
+  grid-template-rows: 44px auto minmax(0, 1fr) 36px 44px;
+}
+.pe-boundary {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+  padding: 4px 12px;
+  background: #f1f6ff;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  font-size: 12px;
+}
+.pe-boundary strong {
+  color: #284884;
+}
+.pe-boundary select,
+.pe-boundary .pe-tool {
+  height: 28px;
+  min-height: 28px;
+  padding-inline: 6px;
+  border: 1px solid #c3d0e4;
+  border-radius: 6px;
+  background: white;
+}
+.pe-boundary .pe-tool:enabled:hover,
+.pe-boundary .pe-tool[aria-pressed="true"],
+.pe-boundary .pe-boundary-submit:enabled {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+.pe-boundary .pe-hint {
+  flex: 1;
+}
+.pe-boundary .pe-warning {
+  color: #934009;
+}
+.pe-room-key {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.pe-room-key b {
+  color: #12548b;
+}
+.pe-room-key b + b {
+  color: #644197;
 }
 .pe-toolbar,
 .pe-status,
@@ -206,6 +259,8 @@
 .pe-ghost,
 .pe-cursor,
 .pe-plan-ghost,
+.pe-plan-companion,
+.pe-anchor,
 .pe-camera,
 .pe-axes {
   pointer-events: none;
@@ -260,6 +315,21 @@
   fill: #fff;
   font-size: 11.5px;
   font-weight: 600;
+}
+.pe-anchor {
+  fill: #b5ddff;
+  stroke: #102445;
+  stroke-width: 1.5px;
+  filter: drop-shadow(0 1px 2px #071022);
+}
+.pe-anchor.pe-other {
+  fill: #c5a5ff;
+}
+.pe-anchor text {
+  font-size: 12px;
+  font-weight: 700;
+  fill: #102445;
+  stroke: none;
 }
 .pe-fixed {
   stroke: var(--amber);
@@ -373,6 +443,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.pe-fit-hint {
+  margin-left: 10px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #afcef8;
+  font-size: 12px;
+}
 .pe-percent {
   min-width: 47px;
   text-align: center;
@@ -424,6 +503,11 @@
   content: "";
   width: 12px;
   border-top: 1px solid #a4b2cb;
+}
+.pe-strip > div.pe-threshold:not(.pe-break):after {
+  content: "";
+  width: 14px;
+  border-top: 2px dashed #4082ce;
 }
 .pe-strip > div > .lucide {
   width: 15px;
@@ -500,6 +584,18 @@
   background: var(--light);
   border-bottom: 1px solid var(--border);
 }
+.pe-preview:has(.pe-opening-diff) {
+  grid-template-rows: auto minmax(0, 1fr) 48px;
+}
+.pe-assumption:has(.pe-opening-diff) {
+  flex-direction: column;
+  gap: 2px;
+}
+.pe-opening-diff {
+  color: #203e80;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .pe-plan-primary polygon {
   fill: #478dfa2e;
   stroke: none;
@@ -509,6 +605,25 @@
 }
 .pe-plan-ghost polygon {
   fill: none;
+}
+.pe-plan-companion polygon {
+  fill: #c5a5ff26;
+}
+.pe-plan-companion .pe-stroke {
+  stroke: #c5a5ff;
+}
+.pe-plan-companion .pe-end {
+  fill: #c5a5ff;
+}
+.pe-plan .pe-virtual {
+  stroke-dasharray: 5 5;
+  stroke-linecap: butt;
+}
+.pe-plan-primary .pe-virtual {
+  stroke: #b5ddff;
+}
+.pe-plan-primary .pe-picked .pe-virtual {
+  stroke: var(--amber);
 }
 .pe-camera path {
   fill: #c7e3ff94;
@@ -760,14 +875,28 @@
   .pe-tool kbd {
     display: none;
   }
+  .pe-fit-hint {
+    display: none;
+  }
+  .pe-boundary {
+    gap: 4px;
+    padding-inline: 6px;
+  }
 }
 @container pe-main (width < 664px) {
   .pe-toolbar {
     gap: 3px;
     padding: 0 7px;
   }
-  .pe-toolbar:not(.pe-readonly) span:not(.pe-grow) {
+  .pe-toolbar:not(.pe-readonly) .pe-tool:not(.pe-assist-button) span {
     display: none;
+  }
+  .pe-boundary {
+    flex-wrap: wrap;
+  }
+  .pe-boundary .pe-hint {
+    flex-basis: 100%;
+    order: 1;
   }
   .pe-toolbar .pe-tool {
     padding-inline: 7px;
@@ -779,6 +908,9 @@
 @container pe (height < 530px) {
   .pe-main {
     grid-template-rows: 40px minmax(0, 1fr) 34px 40px;
+  }
+  .pe-main:has(.pe-boundary) {
+    grid-template-rows: 40px auto minmax(0, 1fr) 34px 40px;
   }
   .pe-preview {
     grid-template-rows: 40px minmax(0, 1fr) 26px;

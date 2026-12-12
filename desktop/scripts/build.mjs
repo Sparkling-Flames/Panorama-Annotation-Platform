@@ -44,7 +44,10 @@ for (const [role, name] of Object.entries(apps)) {
   const leak = files.find(
     (f) =>
       f.startsWith("../frontend/") ||
-      (role === "worker" && /^(?:src\/(?:main|ui)\/project|src\/project\/)/.test(f)),
+      (role === "worker" &&
+        /^(?:src\/(?:main|ui)\/project|src\/(?:project|evidence|consensus|review|allocation)\/)/.test(
+          f,
+        )),
   );
   if (leak) throw Error("Unexpected cross-product import: " + leak);
   writeFileSync(

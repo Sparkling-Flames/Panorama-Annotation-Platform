@@ -16,11 +16,12 @@ import {
 } from "lucide-react";
 import type { Work } from "../contracts.ts";
 import type { Drawing } from "../model.ts";
+import { companionOf, targetLabel } from "../spaces.ts";
 import { current } from "../core/work.ts";
 import { Editor } from "../editor/Editor.tsx";
 import { Frame, Modal, type Shell, useShell } from "./common.tsx";
 import { Notice, WorkerHome } from "./WorkerHome.tsx";
-import { FinishDialog, TaskList, versionLabel } from "./TaskDialogs.tsx";
+import { FinishDialog, TaskList, versionLabel, progress } from "./TaskDialogs.tsx";
 import { useDraft } from "./useDraft.ts";
 import { media, request } from "./bridge.ts";
 
@@ -60,6 +61,8 @@ function Session({
   const pos = tasks.findIndex((task) => task.id === work.selected);
   const item = current(work);
   const job = tasks[pos];
+  const other = companionOf(m, job);
+  const sibling = other && work.items[other.id];
   const ready = tasks.filter((j) => work.items[j.id].revisions.length > 0).length;
   const [paired, setPaired] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(item.skipped ? "tasks" : null);
@@ -200,9 +203,32 @@ function Session({
           </button>
         </div>
         <div className="task-target clip">
-          <b className="clip" title={job.target}>
-            {job.target}
-          </b>
+          {job.space ? (
+            <>
+              <b>
+                {job.space.kind === "doorway" ? t("门洞分房", "Doorway") : t("候选范围", "Scopes")}
+              </b>
+              <div className="space-tabs">
+                {tasks.map((j) => (
+                  <button
+                    key={j.id}
+                    disabled={blocked}
+                    aria-pressed={j.id === job.id}
+                    title={targetLabel(j)}
+                    aria-label={targetLabel(j)}
+                    onClick={() => act("select", j.id)}
+                  >
+                    <span className="clip">{targetLabel(j)}</span>
+                    <small>{progress(work.items[j.id], t)}</small>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <b className="clip" title={job.target}>
+              {job.target}
+            </b>
+          )}
           <span className="condition">
             {job.assist ? t("可选规整", "Optional fit") : t("纯手工", "Manual")}
           </span>
@@ -210,7 +236,7 @@ function Session({
             <BookOpen />
             {t("任务说明", "Instructions")}
           </button>
-          {job.instruction && (
+          {job.instruction && !job.space && (
             <span className="hint clip" title={job.instruction}>
               {job.instruction}
             </span>
@@ -300,6 +326,9 @@ function Session({
       <div className="annotation-surface" inert={!!sheet || !!busy}>
         <Editor
           src={media(job.media.id)}
+          space={job.space}
+          companionSpace={other?.space}
+          companion={sibling?.draft?.drawing.ring ?? sibling?.revisions.at(-1)?.ring}
           width={job.media.width}
           height={job.media.height}
           lang={lang}
@@ -314,7 +343,9 @@ function Session({
         <FinishDialog
           t={t}
           lang={lang}
-          target={job.target}
+          space={job.space}
+          group={tasks}
+          target={targetLabel(job)}
           version={item.revisions.length + 1}
           draft={draft}
           update={update}
@@ -380,14 +411,20 @@ function Session({
       {sheet === "notice" && (
         <Modal title={t("任务说明", "Instructions")} t={t} onClose={close}>
           <div className="stack">
-            <h3>{job.target}</h3>
+            <h3>{targetLabel(job)}</h3>
+            {job.space && <p>{job.target}</p>}
             {job.source && <div className="tip warn note-text">{job.source.feedback}</div>}
             {job.instruction && <p className="note-text">{job.instruction}</p>}
             <div className="tip">
-              {t(
-                "沿同一方向逐角标记，先点墙角上端，再点下端。可滚轮缩放，拖动画面平移。看不清的墙可断开。确认所有角后再闭合轮廓。",
-                "Follow the room around in order. Click top then bottom. Scroll to zoom or drag to pan. Leave gaps for hidden walls. Close the outline after the last pair.",
-              )}
+              {job.space?.kind === "doorway"
+                ? t(
+                    "每侧单独画一圈。先点门槛两端的墙角，每角先点房间墙顶再点墙脚。选择相邻两角设为封口。看得清选「可见」，有遮挡时选最合理的位置并标「推测」。补齐这一圈并闭合后才能定稿。",
+                    "Outline each room separately. Mark both ends of the threshold from ceiling to floor. Select the two adjacent corners and mark the opening as Visible, or Inferred for your best estimate. Close this outline before finalizing.",
+                  )
+                : t(
+                    "沿同一方向逐角标记，先点墙角上端，再点下端。可滚轮缩放，拖动画面平移。看不清的墙可断开。确认所有角后再闭合轮廓。",
+                    "Follow the room around in order. Click top then bottom. Scroll to zoom or drag to pan. Leave gaps for hidden walls. Close the outline after the last pair.",
+                  )}
             </div>
             {job.assist && (
               <p>

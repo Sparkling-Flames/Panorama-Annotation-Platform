@@ -60,6 +60,55 @@ function failure(ring: Ring, options: FitOptions, code: string, id?: string) {
   assert.ok(issue?.zh && issue.en, JSON.stringify(candidate));
 }
 
+test("DR3/MA3: a threshold crossing the camera is topology only; fitting fixes both ends", () => {
+  const r = room([
+    [-1, 0],
+    [1, 0],
+    [1.2, 2],
+    [-1.1, 2],
+  ]);
+  failure(r, {}, "camera", "A");
+  r.closure = { groupId: "door", from: "A", to: "B", evidence: "visible" };
+  assert.deepEqual(validateRing(r), []);
+  failure(r, { axis: "A" }, "axis");
+  failure(r, { edges: ["D", "A", "B"] }, "selection");
+  const invalid = structuredClone(r);
+  Object.assign(invalid.closure!, { evidence: "uncertain" });
+  failure(invalid, {}, "closure");
+  const all = success(r, { axis: "C" });
+  assert.deepEqual(all.ring.closure, r.closure);
+  assert.deepEqual(all.ring.pairs.slice(0, 2), r.pairs.slice(0, 2));
+  close(project(all.ring.pairs[2])!.x, 1);
+  close(project(all.ring.pairs[3])!.x, -1);
+  const local = success(r, { axis: "C", edges: ["B"] });
+  assert.deepEqual(
+    local.moves.map((m) => m.id),
+    ["C"],
+  );
+  const crossed = room([
+    [-1, 0],
+    [1, 0],
+    [1, 2],
+    [-1, -1],
+  ]);
+  crossed.closure = r.closure;
+  failure(crossed, {}, "intersection", "A");
+});
+
+test("DR3/MA3: automatic axes ignore an oblique closure while retaining all physical walls", () => {
+  const r = room([
+    [-1, 0.2],
+    [1, 0.7],
+    [1, 2.6],
+    [-1, 2.3],
+  ]);
+  r.closure = { groupId: "door", from: "A", to: "B", evidence: "inferred" };
+  const candidate = success(r);
+  const length = Math.hypot(2, 0.3);
+  close(candidate.angle, (Math.atan2(0.3, 2) * length) / (1.9 + 2.1 + length));
+  assert.deepEqual(candidate.ring.pairs.slice(0, 2), r.pairs.slice(0, 2));
+});
+
 test("ED2: short arc midpoint crosses seam while preserving the independent clicks", () => {
   close(wrap(-0.01), 0.99);
   close(delta(0.99, 0.01), 0.02);

@@ -5,12 +5,28 @@ import type { Selection } from "./editing.ts";
 import type { Room } from "./projections.ts";
 
 export type MaterialMode = "white" | "wire" | "texture";
-type SceneData = { room: Room; proposal?: Room; mode: MaterialMode; selection: Selection | null };
+type SceneData = {
+  room: Room;
+  proposal?: Room;
+  companion?: Room;
+  mode: MaterialMode;
+  selection: Selection | null;
+};
 export type Failure = "webgl" | "context" | "texture";
 
 const at = (p: Point3, top: boolean) => new T.Vector3(p.x, top ? p.h : 0, p.z);
 const accent = 0x55b3ff;
 const highlight = 0xffb74d;
+const companionColor = 0xbf9aff;
+const defaultView = new T.Vector3(0.86, 0.9, 1.03).normalize();
+
+export function modelDistance(camera: T.PerspectiveCamera, extent: number) {
+  // The bounding sphere covers every orbit. Allow for enlarged corner markers
+  // and a margin, then fit to the narrower of the horizontal and vertical views.
+  const vertical = T.MathUtils.degToRad(camera.getEffectiveFOV() / 2);
+  const halfAngle = Math.atan(Math.tan(vertical) * Math.min(1, camera.aspect));
+  return (extent * 0.56) / Math.sin(halfAngle);
+}
 
 function textureSurface(texture: T.Texture, ceiling: boolean) {
   return new T.ShaderMaterial({
@@ -54,96 +70,116 @@ function release(group: T.Group) {
   group.clear();
 }
 
-function build(
+export function buildModel(
   group: T.Group,
-  { room, proposal, mode, selection }: SceneData,
+  { room, proposal, companion, mode, selection }: SceneData,
   texture: T.Texture | undefined,
   extent: number,
 ) {
   const picks: T.Mesh[] = [];
   const radius = extent * 0.019;
   const sphere = new T.SphereGeometry(radius, 12, 10);
-  const solid = new T.LineBasicMaterial({ color: accent });
-  const outlines = new T.LineBasicMaterial({ color: highlight, depthTest: false });
+  const marker = new T.BoxGeometry(radius * 1.4, radius * 1.4, radius * 1.4);
+  const pickedColor = proposal?.moved ? 0x64f5db : highlight;
+  const outlines = new T.LineBasicMaterial({ color: pickedColor, depthTest: false });
   const dash = new T.LineDashedMaterial({
     color: highlight,
     dashSize: extent * 0.045,
     gapSize: extent * 0.02,
     depthTest: false,
   });
-  const surface = (ceiling = false) =>
+  const surface = (ceiling: boolean, other: boolean) =>
     mode === "texture" && texture
       ? textureSurface(texture, ceiling)
       : new T.MeshLambertMaterial({
           side: T.DoubleSide,
-          color: 0xf0f3fc,
-          transparent: ceiling,
-          opacity: ceiling ? 0.17 : 1,
-          depthWrite: !ceiling,
+          color: other ? 0xc0a3ff : 0xf0f3fc,
+          transparent: ceiling || other,
+          opacity: ceiling ? 0.17 : other ? 0.55 : 1,
+          depthWrite: !ceiling && !other,
         });
-  const normal = surface();
   function selectable(mesh: T.Mesh, id: string, part: Selection["part"]) {
     mesh.userData.pick = { id, part };
     group.add(mesh);
     picks.push(mesh);
   }
-  function line(points: T.Vector3[], ghost: boolean, picked = false) {
-    const l = new T.Line(
-      new T.BufferGeometry().setFromPoints(points),
-      ghost ? dash : picked ? outlines : solid,
-    );
-    if (ghost) l.computeLineDistances();
-    l.renderOrder = ghost ? 4 : picked ? 3 : 1;
+  function line(points: T.Vector3[], material: T.LineBasicMaterial) {
+    const l = new T.Line(new T.BufferGeometry().setFromPoints(points), material);
+    if (material instanceof T.LineDashedMaterial) l.computeLineDistances();
+    l.renderOrder = material.depthTest ? 1 : 4;
     group.add(l);
   }
-  function face(points: T.Vector3[], ceiling = false) {
+  function face(points: T.Vector3[], material: T.Material) {
     const g = new T.BufferGeometry().setFromPoints(points);
     g.computeVertexNormals();
-    return new T.Mesh(g, ceiling ? surface(true) : normal);
+    return new T.Mesh(g, material);
   }
-  function diagram(r: Room, ghost: boolean) {
+  function diagram(r: Room, layer: "active" | "companion" | "proposal") {
+    const other = layer === "companion";
+    const ghost = layer === "proposal";
+    const normal = surface(false, other);
+    const stroke = ghost
+      ? dash
+      : new T.LineBasicMaterial({ color: other ? companionColor : accent });
+    if (!ghost && r.faces.length && mode !== "wire") {
+      for (const top of [false, true])
+        group.add(
+          face(
+            r.faces.flatMap((indices) => indices.map((i) => at(r.points[i]!, top))),
+            top ? surface(true, other) : normal,
+          ),
+        );
+    }
+    if (r.closure) {
+      const { a, b } = r.closure;
+      const span = Math.min(extent * 0.045, Math.hypot(a.x - b.x, a.z - b.z) / 7);
+      const boundary = new T.LineDashedMaterial({
+        color: other ? 0x7133c4 : ghost ? highlight : 0x075bba,
+        dashSize: span,
+        gapSize: span * 0.7,
+        depthTest: false,
+      });
+      line([at(a, false), at(b, false)], boundary);
+    }
     for (const { id, a, b } of r.walls) {
       const p = at(a, false),
         q = at(b, false),
         u = at(a, true),
         v = at(b, true);
-      const picked = selection?.part === "wall" && selection.id === id;
-      line([p, q], ghost, picked);
-      line([u, v], ghost, picked);
+      const picked = layer === "active" && selection?.part === "wall" && selection.id === id;
+      line([p, q], picked ? outlines : stroke);
+      line([u, v], picked ? outlines : stroke);
       if (!ghost) {
-        const wall = face([p, q, u, u, q, v]);
-        if (mode === "wire") wall.visible = false;
-        selectable(wall, id, "wall");
+        const wall = face([p, q, u, u, q, v], normal);
+        wall.visible = mode !== "wire";
+        if (other) group.add(wall);
+        else selectable(wall, id, "wall");
       }
     }
     r.points.forEach((p, i) => {
       if (!p) return;
       const id = r.ring.pairs[i].id;
-      line([at(p, false), at(p, true)], ghost);
+      if (r.moved && !r.moved.has(id)) return;
+      line([at(p, false), at(p, true)], stroke);
       if (ghost) return;
       for (const part of ["top", "bottom"] as const) {
-        const picked = selection?.id === id && selection.part === part;
+        const picked = !other && selection?.id === id && selection.part === part;
         const point = new T.Mesh(
-          sphere,
-          new T.MeshBasicMaterial({ color: picked ? highlight : accent }),
+          other ? marker : sphere,
+          new T.MeshBasicMaterial({
+            color: other ? companionColor : picked ? pickedColor : accent,
+          }),
         );
         point.position.copy(at(p, part === "top"));
         if (picked) point.scale.setScalar(1.45);
-        selectable(point, id, part);
+        if (other) group.add(point);
+        else selectable(point, id, part);
       }
     });
   }
-  if (room.faces.length && mode !== "wire") {
-    for (const top of [false, true])
-      group.add(
-        face(
-          room.faces.flatMap((indices) => indices.map((i) => at(room.points[i]!, top))),
-          top,
-        ),
-      );
-  }
-  diagram(room, false);
-  if (proposal) diagram(proposal, true);
+  diagram(room, "active");
+  if (companion) diagram(companion, "companion");
+  if (proposal) diagram(proposal, "proposal");
   return picks;
 }
 
@@ -184,17 +220,22 @@ export function createScene(
       report("webgl");
     }
   }
-  function fit() {
-    camera.position.copy(center).addScaledVector(new T.Vector3(0.86, 0.9, 1.03), extent);
+  function fit(keepDirection = false) {
+    manuallySet = keepDirection;
+    const direction = keepDirection
+      ? camera.position.clone().sub(controls.target).normalize()
+      : defaultView;
+    camera.position.copy(center).addScaledVector(direction, modelDistance(camera, extent));
     controls.target.copy(center);
     controls.update();
     draw();
   }
   function update(state: SceneData) {
+    const changedRooms = !!state.companion !== !!current?.companion;
     current = state;
     if (!active || !available) return;
     const bounds = new T.Box3();
-    for (const p of state.room.points) {
+    for (const p of [...state.room.points, ...(state.companion?.points ?? [])]) {
       if (p) bounds.expandByPoint(at(p, true)).expandByPoint(at(p, false));
     }
     bounds.getCenter(center);
@@ -203,8 +244,8 @@ export function createScene(
     camera.far = Math.max(extent * 1000, camera.position.distanceTo(center) * 5);
     camera.updateProjectionMatrix();
     release(group);
-    picks = build(group, state, texture, extent);
-    if (!manuallySet && state.room.points.length) fit();
+    picks = buildModel(group, state, texture, extent);
+    if ((!manuallySet || changedRooms) && !bounds.isEmpty()) fit(manuallySet);
     else draw();
     if (state.mode === "texture" && !requested) {
       requested = true;
@@ -231,8 +272,15 @@ export function createScene(
     const { clientWidth: w, clientHeight: h } = canvas;
     if (w < 1 || h < 1 || !available) return;
     renderer.setSize(w, h, false);
+    const previous = modelDistance(camera, extent);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (current) {
+      // Expanding or restoring the pane keeps the user's direction, pan and relative zoom.
+      const scale = modelDistance(camera, extent) / previous;
+      camera.position.sub(controls.target).multiplyScalar(scale).add(controls.target);
+      controls.update();
+    }
     draw();
   }
   function orbit() {

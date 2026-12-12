@@ -305,3 +305,41 @@
     padding: 23px 28px;
   }
 }
+.space-tabs {
+  display: flex;
+  min-width: 0;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.space-tabs button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  background: var(--light);
+  border: none;
+  border-radius: 6px;
+  padding: 7px 11px;
+}
+.space-tabs button[aria-pressed="true"] {
+  color: white;
+  background: var(--accent);
+}
+.space-tabs button span {
+  max-width: min(150px, 10vw);
+}
+.space-tabs small {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+.task-target .link,
+.task-target .condition {
+  flex: none;
+}
+.door-progress {
+  font-size: 13px;
+  color: var(--accent);
+}

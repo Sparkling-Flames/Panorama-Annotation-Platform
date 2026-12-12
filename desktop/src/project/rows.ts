@@ -1,10 +1,13 @@
-import type { Job, Manifest, Project, Receipt } from "../contracts.ts";
+import type { Job, Manifest, Project, Receipt, ResponseItem } from "../contracts.ts";
+import { checkRooms } from "../spaces.ts";
 
 export type Row = {
   manifest: Manifest;
   task: Job;
   receipts: Receipt[];
   selected?: Receipt;
+  reported?: ResponseItem["state"];
+  feedbackOpenedAt?: string;
   status: "pending" | "reported" | "received" | "conflict" | "disabled";
   reason?: string;
 };
@@ -84,7 +87,13 @@ export function rows(project: Project): Row[] {
   return project.packages.flatMap((manifest) =>
     manifest.tasks.map((task): Row => {
       const receipts = byAssignment.get(task.id) ?? [];
-      const row = { manifest, task, receipts };
+      const row = {
+        manifest,
+        task,
+        receipts,
+        reported: project.reported[task.id],
+        feedbackOpenedAt: receipts.find((r) => r.feedbackOpenedAt)?.feedbackOpenedAt,
+      };
       if (disabled.has(task.id))
         return { ...row, status: "disabled", reason: "分配已停用 / Disabled assignment" };
       if (!receipts.length) {
@@ -98,6 +107,18 @@ export function rows(project: Project): Row[] {
   );
 }
 
+// Compare the chosen sides within one person's package, never across participants
+// sharing a space group. On restore, group once rather than scanning per package.
+export function checkSelectedRooms(list: Row[], packageId?: string) {
+  const rooms = list.filter(
+    ({ task, manifest }) =>
+      task.space?.kind === "doorway" && (!packageId || manifest.packageId === packageId),
+  );
+  for (const [manifest, pair] of groupBy(rooms, (r) => r.manifest)) {
+    checkRooms(manifest, (id) => pair.find((r) => r.task.id === id)?.selected?.revision);
+  }
+}
+
 export function resolve(
   project: Project,
   assignmentId: string,
@@ -107,7 +128,8 @@ export function resolve(
   if (typeof reason !== "string" || !reason.trim()) {
     throw new Error("请说明选用理由 / Explain the choice");
   }
-  const row = rows(project).find((r) => r.task.id === assignmentId);
+  const list = rows(project);
+  const row = list.find((r) => r.task.id === assignmentId);
   if (!row || row.status === "disabled" || !row.receipts.some((r) => r.recordId === recordId)) {
     throw new Error("请选取本分配中的有效答卷 / Choose an active record from this assignment");
   }
@@ -120,5 +142,7 @@ export function resolve(
   };
   const resolution = selection(row.receipts, choice);
   if (!resolution.selected) throw new Error(resolution.reason);
+  row.selected = resolution.selected;
+  checkSelectedRooms(list, row.manifest.packageId);
   return { ...project, choices: [...project.choices, choice] };
 }

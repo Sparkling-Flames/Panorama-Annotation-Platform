@@ -257,3 +257,89 @@ test("WR5: English review shows the actual feedback source even when the first r
   expect(dialog.getByText("Please check corner 1.")).toBeTruthy();
   expect(dialog.getByText("source-r")).toBeTruthy();
 });
+
+test("RV1/MA2 direction checks use the recorded local proposal, even when dismissed and later edited", () => {
+  const row = rowForReview();
+  const options = { edges: ["p3", "p0"], axis: "p2" };
+  const result = fit(ring, options);
+  if (!result.ok) throw Error("unexpected local fit failure");
+  const first = recordPreview(
+    { ring, past: [], future: [], previews: [], sequence: 3 },
+    options,
+    result,
+    ENGINE_VERSION,
+    true,
+  );
+  row.selected!.revision.previews[0] = discard(first, "dismissed").previews[0];
+  const original = structuredClone(row);
+  open(row, "en");
+  click("Proposal");
+  expect(screen.getByText(/Range.*2 walls/)).toBeTruthy();
+  const ghostPoints = () => screen.getByTestId("plan").querySelectorAll(".pe-plan-ghost .pe-end");
+  expect(ghostPoints()).toHaveLength(2);
+  const wall = screen.getByRole("button", { name: "Locate wall 1–2" });
+  expect(wall.textContent).toMatch(/Fitted.*1\.98°.*0\.00°/);
+  fireEvent.click(wall);
+  expect(screen.getByTestId("plan").querySelector(".pe-axes")).toBeTruthy();
+  expect(
+    screen.getByTestId("panorama").querySelector('.pe-drawing .pe-picked[data-pair="p0"]'),
+  ).toBeTruthy();
+  click("Before");
+  expect(ghostPoints()).toHaveLength(2);
+  choose("Overlay layer", "clicks");
+  expect(ghostPoints()).toHaveLength(4);
+  expect(screen.getByRole("button", { name: "Locate wall 1–2" }).textContent).toBe(
+    wall.textContent,
+  );
+  expect(screen.queryByRole("button", { name: "Apply fit" })).toBeNull();
+  click("Final");
+  expect(screen.queryByRole("button", { name: "Locate wall 1–2" })).toBeNull();
+  expect(row).toEqual(original);
+});
+
+test("RV1/DR3 review identifies the assigned space and its own closure independently of wall locks", () => {
+  const row = rowForReview();
+  row.task = {
+    ...job,
+    space: {
+      kind: "doorway",
+      groupId: "shared-door",
+      key: "A",
+      label: "南侧厨房",
+      anchor: { u: 0.25, v: 0.6 },
+    },
+  };
+  const draft = row.selected!.revision;
+  draft.previews = [];
+  draft.ring = {
+    ...ring,
+    closure: { groupId: "shared-door", from: "p1", to: "p2", evidence: "inferred" },
+  };
+  open(row);
+  const header = document.querySelector(".rv-top")!;
+  expect(header.textContent).toContain("A · 南侧厨房");
+  expect(header.textContent).toMatch(/虚拟封口 2–3.*推测/);
+  click("答卷详情");
+  const dialog = screen.getByRole("dialog");
+  expect(dialog.textContent).toContain("shared-door");
+  expect(dialog.textContent).toContain("0.250000, 0.600000");
+  expect(dialog.textContent).toMatch(/虚拟封口.*2–3.*推测/);
+});
+
+test("RV5 从多人复核进入原答，只读回看固定记录，避免改变比较分母", () => {
+  const row = rowForReview();
+  const props = {
+    lang: "zh" as const,
+    assetName: "room",
+    onBack: vi.fn(),
+    onResolve: vi.fn(),
+    onFeedback: vi.fn(),
+    inStudy: true,
+    initialRecordId: "record-first",
+  };
+  const ui = render(<Review {...props} row={row} />);
+  expect(screen.getByRole("button", { name: "返回多人复核" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "退回修订" })).toBeNull();
+  ui.rerender(<Review {...props} row={{ ...row, status: "conflict" }} />);
+  expect(screen.queryByRole("button", { name: "选用此稿" })).toBeNull();
+});

@@ -1,7 +1,7 @@
 import { _electron as electron } from "playwright";
 import { resolve, join } from "node:path";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { RELEASE } from "../src/contracts.ts";
 import assert from "node:assert/strict";
 import { PNG } from "pngjs";
@@ -145,6 +145,12 @@ export async function startApp(
     async capture(tag) {
       if (process.env.PANO_CAPTURE)
         await page.screenshot({ path: resolve("tmp/flows", name + "-" + tag + ".png") });
+    },
+    // Capture only fresh, scripted exercises, never a developer's existing project.
+    async exercise(file, tag) {
+      if (!process.env.PANO_CAPTURE) return;
+      await this.close();
+      copyFileSync(file, resolve("tmp/flows", tag + ".panoproj"));
     },
     async close() {
       await app.close();

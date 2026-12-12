@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Crosshair,
+  DraftingCompass,
   Eye,
   EyeOff,
   Hand,
@@ -10,15 +11,16 @@ import {
   Plus,
   Redo2,
   RotateCcw,
-  ScanLine,
   Scissors,
   Undo2,
   Unlink,
   Waypoints,
   X,
 } from "lucide-react";
-import type { Drawing, FitOptions, Lang, Ring, UV } from "../model.ts";
-import { ENGINE_VERSION, fit, updateBaselines, type Issue } from "../geometry/index.ts";
+import type { Space } from "../contracts.ts";
+import { missingClosure } from "../spaces.ts";
+import type { Drawing, FitOptions, Lang, Preview, Ring, UV } from "../model.ts";
+import { ENGINE_VERSION, fit, hasEdge, updateBaselines, type Issue } from "../geometry/index.ts";
 import {
   addPair,
   closeRing,
@@ -40,7 +42,8 @@ import { labels, Tool, type Common } from "./shared.tsx";
 import { Panorama } from "./Panorama.tsx";
 import { CornerStrip, PreviewPane } from "./Panels.tsx";
 import { Inspector } from "./Inspector.tsx";
-import { Assistance, staleSelection, type Constraints } from "./Assistance.tsx";
+import { Assistance, FitReview, staleSelection, type Constraints } from "./Assistance.tsx";
+import { Boundary } from "./Boundary.tsx";
 import "./editor.css";
 
 export type EditorProps = {
@@ -53,12 +56,16 @@ export type EditorProps = {
   onChange: (value: Drawing) => void;
   readOnly?: boolean;
   readOnlyToolbar?: ReactNode;
+  readOnlyFit?: Preview;
   overlay?: Ring;
+  space?: Space;
+  companionSpace?: Space;
+  companion?: Ring;
   onBusy?: (busy: boolean) => void;
 };
 
 function canAppend(r: Ring) {
-  return !r.closed && (!r.pairs.length || !!r.pairs.at(-1)?.gapAfter);
+  return !r.closed && !hasEdge(r, r.pairs.length - 1);
 }
 
 export function Editor({
@@ -71,7 +78,11 @@ export function Editor({
   onChange,
   readOnly = false,
   readOnlyToolbar,
+  readOnlyFit,
   overlay,
+  space,
+  companionSpace,
+  companion,
   onBusy,
 }: EditorProps) {
   const t = labels(lang);
@@ -92,16 +103,42 @@ export function Editor({
   const [problems, setProblems] = useState<Issue[]>([]);
   const [showFit, setShow] = useState(true);
   const [expanded, setExpanded] = useState(false);
+  const [joint, setJoint] = useState(false);
   const follow = useRef<((point: UV) => void) | null>(null);
   const busy = dragging || !!upper;
   const add = !readOnly && adding && (!!insertion || canAppend(ring));
   const supportsFit = assist && !readOnly;
+  const doorway = space?.kind === "doorway";
+  const blocked = missingClosure(ring, space);
   const preview = supportsFit ? pending(value) : undefined;
   const comparison = readOnly ? overlay : preview?.output;
+  // Review can overlay first clicks, a final version or another response as well.
+  const overlayFit =
+    preview ??
+    (comparison === readOnlyFit?.input || comparison === readOnlyFit?.output
+      ? readOnlyFit
+      : undefined);
   const visible = readOnly && readOnlyToolbar != null ? true : showFit;
   const proposal = useMemo(
-    () => (visible && comparison ? surfaces(comparison) : undefined),
-    [visible, comparison],
+    () => (visible && comparison ? surfaces(comparison, overlayFit) : undefined),
+    [visible, comparison, overlayFit],
+  );
+  const otherSide =
+    doorway &&
+    companionSpace?.kind === "doorway" &&
+    companionSpace.groupId === space.groupId &&
+    companionSpace.key !== space.key
+      ? companionSpace
+      : undefined;
+  const anchors = useMemo(
+    () => (space ? (otherSide ? [space, otherSide] : [space]) : undefined),
+    [space, otherSide],
+  );
+  const canJoin = doorway && !!companion?.pairs.length && (!companionSpace || !!otherSide);
+  const showBoth = canJoin && joint && !comparison && !readOnlyFit;
+  const otherRoom = useMemo(
+    () => (showBoth ? surfaces(companion) : undefined),
+    [showBoth, companion],
   );
   const active = pairs.find((p) => p.id === picked?.id);
   const selection = active && (!picked?.edge || isCurrent(ring, picked.edge)) ? picked : null;
@@ -155,9 +192,8 @@ export function Editor({
   function toggleClosed() {
     if (readOnly || busy) return;
     cancelPair();
-    const opening = ring.closed || (n >= 3 && !pairs.at(-1)?.gapAfter);
-    edit(opening ? openRing(ring) : closeRing(ring));
-    setAdding(opening);
+    edit(willOpen ? openRing(ring) : closeRing(ring));
+    setAdding(willOpen);
   }
   function place(point: UV, target?: Selection) {
     if (!add) {
@@ -200,7 +236,7 @@ export function Editor({
     setShow(true);
   }
   function request(options: FitOptions) {
-    if (!supportsFit || busy || staleSelection(ring, scope)) return;
+    if (!supportsFit || blocked || busy || staleSelection(ring, scope)) return;
     const result = fit(ring, options);
     if (!result.ok) {
       setProblems(result.issues);
@@ -212,7 +248,7 @@ export function Editor({
     setShow(true);
     onChange(recordPreview(value, options, result, ENGINE_VERSION, supportsFit));
   }
-  const panelVisible = supportsFit && (panel || !!preview);
+  const panelVisible = supportsFit && !blocked && (panel || !!preview);
   const onKey = (e: KeyboardEvent) => {
     if (readOnly || e.defaultPrevented || e.isComposing || e.altKey) return;
     const target = e.target instanceof Element ? e.target : document.activeElement;
@@ -245,9 +281,17 @@ export function Editor({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-  const common: Common = { src, lang, room, proposal, selection, onSelect: select };
-  const gapAfterLast = pairs.at(-1)?.gapAfter;
-  const willOpen = ring.closed || (n >= 3 && !gapAfterLast);
+  const common: Common = {
+    src,
+    lang,
+    room,
+    proposal,
+    anchors,
+    companion: otherRoom,
+    selection,
+    onSelect: select,
+  };
+  const willOpen = !canAppend(ring);
   const closeLabel = ring.closed
     ? t("重新打开", "Reopen")
     : willOpen
@@ -272,6 +316,18 @@ export function Editor({
         ? t("松开移动端点，Esc 取消", "Release to move, Esc to cancel")
         : t("选中端点后拖动或用方向键微调", "Drag a point or nudge with arrow keys");
   const source = visible && comparison;
+  const fitHint =
+    supportsFit && !panelVisible && !busy && !blocked && !insertion
+      ? ring.closed
+        ? t(
+            "点「曼哈顿规整」选择墙段和基准，预览平行或垂直调整",
+            "Use Manhattan fit to choose walls and a reference axis.",
+          )
+        : t(
+            "闭合后点「曼哈顿规整」选择墙段和方向",
+            "After closing, use Manhattan fit to choose walls and axes.",
+          )
+      : "";
   return (
     <div ref={host} className={"pe-root" + (expanded ? " pe-expanded" : "")} lang={lang}>
       <div className="pe-main">
@@ -340,10 +396,10 @@ export function Editor({
                   label={fitLabel}
                   kind="pe-assist-button"
                   active={panelVisible}
-                  disabled={busy}
+                  disabled={busy || blocked}
                   onClick={() => (panelVisible ? closePanel() : setPanel(true))}
                 >
-                  <ScanLine />
+                  <DraftingCompass />
                   <span>{fitLabel}</span>
                 </Tool>
               )}
@@ -368,6 +424,21 @@ export function Editor({
             ))
           )}
         </div>
+        {space && (
+          <Boundary
+            key={[ring.id, ring.closure?.from, ring.closure?.to, ring.closure?.evidence].join("/")}
+            lang={lang}
+            space={space}
+            ring={ring}
+            edit={edit}
+            busy={busy || !!insertion}
+            readOnly={readOnly}
+            broken={!ring.closure && value.past.some((s) => !!s.ring.closure)}
+            joint={showBoth}
+            comparing={!!comparison || !!readOnlyFit}
+            toggleJoint={canJoin ? () => setJoint(!joint) : undefined}
+          />
+        )}
         <Panorama
           {...common}
           view={view}
@@ -383,16 +454,31 @@ export function Editor({
         />
         <div className="pe-status">
           {source ? (
-            <div className="pe-legend">
-              <span>{t("当前", "Current")}</span>
-              <span>{readOnly ? t("对照", "Overlay") : t("规整建议", "Proposed")}</span>
-            </div>
+            <>
+              <div className="pe-legend">
+                <span>{readOnly ? t("当前", "Current") : t("原稿", "Original")}</span>
+                <span>{readOnly ? t("对照", "Overlay") : t("规整建议", "Proposed")}</span>
+              </div>
+              {(preview || readOnlyFit) && (
+                <span className="pe-fit-hint">
+                  {t(
+                    "点右侧墙号查看偏差，0° 表示平行或垂直",
+                    "Select a wall to locate it. 0° means parallel or perpendicular.",
+                  )}
+                </span>
+              )}
+            </>
           ) : (
             <>
               <Crosshair className="pe-accent" />
               <span className="pe-hint" role="status">
                 {hint}
               </span>
+              {fitHint && (
+                <span className="pe-fit-hint" title={fitHint}>
+                  {fitHint}
+                </span>
+              )}
             </>
           )}
           {(upper || insertion) && (
@@ -432,7 +518,7 @@ export function Editor({
           readOnly={readOnly}
           expanded={expanded}
           setExpanded={setExpanded}
-          axis={showFit ? preview?.angle : undefined}
+          axis={readOnly ? readOnlyFit?.angle : showFit ? preview?.angle : undefined}
           follow={follow}
           point={selectedPoint ?? upper ?? view}
           fallback={upper ?? view}
@@ -444,7 +530,9 @@ export function Editor({
           }}
         />
         <div className="pe-inspector">
-          {panelVisible ? (
+          {readOnly && readOnlyFit ? (
+            <FitReview {...common} preview={readOnlyFit} />
+          ) : panelVisible ? (
             <Assistance
               {...common}
               scope={scope}

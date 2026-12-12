@@ -1,19 +1,20 @@
 {
   "name": "panorama-layout-offline",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Windows 离线全景标注与复核首版",
+  "description": "Windows 离线全景多空间标注与结构复核",
   "scripts": {
     "build": "node scripts/build.mjs",
     "package": "node scripts/package.mjs",
     "example": "node scripts/example.mjs --zip",
-    "release": "node scripts/package.mjs && node scripts/example.mjs --zip",
+    "example:spaces": "node scripts/example.mjs --zip --spaces",
+    "release": "npm run package && npm run example && npm run example:spaces",
     "guide": "node scripts/guide.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-concurrency=3 \"src/**/*.test.ts\" tests/packaging.test.mjs && vitest run --pool=threads",
     "test:portable": "node --test tests/portable.test.mjs",
-    "test:release": "node --test --test-concurrency=1 tests/portable.test.mjs tests/readonly.test.mjs tests/manual.test.mjs tests/flow.test.mjs tests/structure.test.mjs tests/closing.test.mjs tests/preview.test.mjs"
+    "test:release": "node --test --test-concurrency=1 tests/portable.test.mjs tests/readonly.test.mjs tests/manual.test.mjs tests/flow.test.mjs tests/structure.test.mjs tests/closing.test.mjs tests/preview.test.mjs tests/spaces.test.mjs tests/group.test.mjs"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "7.0.0",

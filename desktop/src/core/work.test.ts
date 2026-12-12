@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CLOCK, type Job, type Manifest } from "../contracts.ts";
+import { addPair, closeRing } from "../editor/editing.ts";
+import { validateDraft, validateResult, validateWork } from "../validation/index.ts";
 import {
   consent,
   createWork,
@@ -46,6 +48,67 @@ const m: Manifest = {
   tasks: [job, job2],
 };
 const start = () => consent(createWork(m));
+
+test("DR1 同组自报其他空间随首版和修订回读，拒绝原侧、未知目标及返工越界", () => {
+  const tasks: Job[] = [job, job2].map((j, i) => ({
+    ...j,
+    assist: true,
+    space: {
+      kind: "candidate",
+      groupId: "group",
+      key: i ? "B" : "A",
+      label: i ? "餐厅" : "客厅",
+      anchor: { u: i ? 0.7 : 0.2, v: 0.6 },
+    },
+  }));
+  const manifest = { ...m, tasks, requires: [...m.requires, "spaces-1"] };
+  const work = consent(createWork(manifest));
+  const draft = current(work).draft!;
+  const ring = closeRing(
+    [0, 0.25, 0.5, 0.75].reduce(
+      (r, u) => addPair(r, { u, v: 0.25 }, { u, v: 0.75 }),
+      draft.drawing.ring,
+    ),
+  );
+  const response = {
+    ...draft,
+    actual: "other",
+    actualSpaceKey: "B",
+    drawing: { ...draft.drawing, ring, sequence: 5 },
+  };
+  const saved = saveDraft(work, job.id, response);
+  assert.throws(() => finish(saved), /原因/);
+  const done = finish(saveDraft(saved, job.id, { ...response, note: "沿餐厅绘制" }));
+  const revised = validateWork(JSON.parse(JSON.stringify(revise(done))));
+  assert.equal(current(revised).draft?.actualSpaceKey, "B");
+  const result = resultFor(revised);
+  const item = result.items[0];
+  assert.equal(item.space?.key, "A");
+  assert.equal(item.revisions[0].actual, "other");
+  assert.equal(item.revisions[0].actualSpaceKey, "B");
+  for (const invalid of [
+    { actualSpaceKey: "A" },
+    { actualSpaceKey: "C" },
+    { actualSpaceKey: undefined },
+    { actual: "specified" },
+  ]) {
+    const changed = structuredClone(result);
+    Object.assign(changed.items[0].revisions[0], invalid);
+    assert.throws(() => validateResult(changed, manifest), /actualSpaceKey/);
+  }
+  assert.throws(() => validateDraft(response, job, m.tasks), /actualSpaceKey/);
+  const rework = {
+    ...tasks[0],
+    source: {
+      assignmentId: job.id,
+      revisionId: "old",
+      recordId: "source",
+      ring,
+      feedback: "核对空间",
+    },
+  };
+  assert.throws(() => validateDraft(response, rework, tasks), /actualSpaceKey/);
+});
 
 test("EX3/WR2 只有确认告知后才能开画，跳过后可回访并保留草稿", () => {
   const unopened = createWork(m);
@@ -180,4 +243,24 @@ test("WR6 单调计时，暂停后跨日、计时回拨与空闲不补造时长"
   assert.equal(meter.snapshot().sessions.at(-1)!.anomaly, true);
   assert.equal(meter.snapshot().sessions.at(-1)!.activeMs, 0);
   assert.equal(once.sessions.length, 1);
+});
+
+test("RV2 回件仅报告已动笔的未定稿项，跳过不抹掉已作答证据，空白自动草稿不算作答", () => {
+  const result = (next: ReturnType<typeof start>) =>
+    resultFor(
+      finish(
+        saveDraft(next, job2.id, {
+          ...current(next).draft!,
+          outcome: "partial",
+          note: "视线阻挡",
+        }),
+      ),
+    ).items[0];
+  const w = start();
+  assert.equal(result(select(w, job2.id)).state, "pending");
+  assert.equal(result(skip(w)).state, "skipped");
+  const noted = saveDraft(w, job.id, { ...current(w).draft!, note: "未提交的说明" });
+  const item = result(skip(noted));
+  assert.equal(item.state, "draft");
+  assert.ok(!JSON.stringify(item).includes("未提交的说明"));
 });

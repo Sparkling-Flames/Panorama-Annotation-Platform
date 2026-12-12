@@ -1,12 +1,13 @@
 import { CLOCK, FORMAT, INTERACTION } from "../contracts.ts";
 import type { Consent, Draft, Job, Manifest, Result, Revision, Work } from "../contracts.ts";
+import { checkRooms, checkSpace, sameSpace } from "../spaces.ts";
 import { checkDrawing, checkOrigins, checkPreviews, checkRing } from "./drawing.ts";
 import { check, id, incompatible, shape, text, timestamp } from "./fields.ts";
-import { validateManifest } from "./manifest.ts";
+import { spaceContext, validateManifest } from "./manifest.ts";
 
 export { validateManifest };
 
-function submission(data: Draft | Revision, job: Job) {
+function submission(data: Draft | Revision, job: Job, group: Job[]) {
   check(id(data.id), "id");
   check(
     data.parentId === null ||
@@ -14,8 +15,31 @@ function submission(data: Draft | Revision, job: Job) {
     "parentId",
     "父版本引用无效 / Invalid parent revision",
   );
-  check(["specified", "unclear", "unsuitable"].includes(data.actual), "actual");
-  check(["complete", "partial", "unable"].includes(data.outcome), "outcome");
+  check(["specified", "other", "unclear", "unsuitable"].includes(data.actual), "actual");
+  if (data.actual === "other") {
+    const space = job.space;
+    check(
+      space &&
+        !job.source &&
+        data.actualSpaceKey !== space.key &&
+        group.some(
+          (j) =>
+            !j.source &&
+            j.media.id === job.media.id &&
+            j.space?.groupId === space.groupId &&
+            j.space.key === data.actualSpaceKey,
+        ),
+      "actualSpaceKey",
+      "请指定同组的另一个空间 / Select a different space in this group",
+    );
+  } else check(data.actualSpaceKey === undefined, "actualSpaceKey");
+  if (job.space?.kind === "doorway")
+    check(
+      data.outcome === "complete",
+      "outcome",
+      "门洞每侧必须完整闭合后再定稿 / Each room needs a closed outline",
+    );
+  else check(["complete", "partial", "unable"].includes(data.outcome), "outcome");
   check(typeof data.note === "string", "note");
   const { effort } = data;
   shape(effort, "rule sessions", "effort");
@@ -31,21 +55,25 @@ function submission(data: Draft | Revision, job: Job) {
   }
 }
 
-export function validateDraft(value: unknown, job: Job): Draft {
-  const d = shape<Draft>(value, "id parentId drawing effort actual outcome note", "draft");
-  submission(d, job);
-  checkDrawing(d.drawing, job.assist);
+export function validateDraft(value: unknown, job: Job, group: Job[] = []): Draft {
+  const d = shape<Draft>(
+    value,
+    "id parentId drawing effort actual actualSpaceKey outcome note",
+    "draft",
+  );
+  submission(d, job, group);
+  checkDrawing(d.drawing, job.assist, job.space);
   if (!job.source && !d.parentId) checkOrigins(d.drawing.ring, d.drawing.previews);
   return d;
 }
 
-export function validateRevision(value: unknown, job: Job): Revision {
+export function validateRevision(value: unknown, job: Job, group: Job[] = []): Revision {
   const rev = shape<Revision>(
     value,
-    "id assignmentId parentId sourceRevisionId createdAt program interaction ring previews effort actual outcome note",
+    "id assignmentId parentId sourceRevisionId createdAt program interaction ring previews effort actual actualSpaceKey outcome note",
     "revision",
   );
-  submission(rev, job);
+  submission(rev, job, group);
   check(rev.assignmentId === job.id, "revision.assignmentId");
   check(
     rev.sourceRevisionId === job.source?.revisionId && rev.id !== rev.sourceRevisionId,
@@ -55,8 +83,8 @@ export function validateRevision(value: unknown, job: Job): Revision {
   check(rev.interaction === INTERACTION, "revision.interaction", incompatible);
   if (rev.outcome !== "complete" || rev.actual !== "specified")
     check(text(rev.note), "note", "请填写原因 / A reason is required");
-  checkRing(rev.ring, job.assist, rev.outcome === "complete", "revision.ring");
-  checkPreviews(rev.previews, rev.ring, job.assist, "revision.previews");
+  checkRing(rev.ring, job.assist, rev.outcome === "complete", "revision.ring", job.space);
+  checkPreviews(rev.previews, rev.ring, job.assist, "revision.previews", undefined, job.space);
   if (!job.source && !rev.parentId) checkOrigins(rev.ring, rev.previews);
   return rev;
 }
@@ -117,26 +145,62 @@ export function validateResult(value: unknown, manifest: Manifest): Result {
   check(Array.isArray(r.items) && r.items.length === expected.size, "items");
   for (const [i, item] of r.items.entries()) {
     const path = "items[" + i + "]";
-    shape(item, "assignmentId taskId assetId feedbackOpenedAt state revisions", path);
+    shape(
+      item,
+      "assignmentId taskId assetId space policy source feedbackOpenedAt state revisions",
+      path,
+    );
+    if (item.space !== undefined) checkSpace(item.space, path + ".space");
     const j = expected.get(item.assignmentId);
     check(
-      j && item.taskId === j.taskId && item.assetId === j.media.id,
+      j &&
+        item.taskId === j.taskId &&
+        item.assetId === j.media.id &&
+        sameSpace(j.space, item.space),
       path,
       "分配或素材不匹配 / Assignment or asset mismatch",
     );
     expected.delete(item.assignmentId);
+    const context = spaceContext(j);
+    for (const key of ["policy", "source"] as const) {
+      const original = context[key],
+        field = path + "." + key;
+      if (!original) {
+        check(item[key] === undefined, field);
+        continue;
+      }
+      const returned = shape<Record<string, unknown>>(
+        item[key],
+        Object.keys(original).join(" "),
+        field,
+      );
+      check(
+        Object.entries(original).every(([k, v]) => returned[k] === v),
+        field,
+        "作答条件或返工来源与发放清单不符 / Policy or feedback source differs from the issued task",
+      );
+    }
     feedback(j, item.feedbackOpenedAt);
     check(Array.isArray(item.revisions), path + ".revisions");
     const states = item.revisions.length ? ["final", "revising"] : ["pending", "draft", "skipped"];
     check(states.includes(item.state), path + ".state");
     for (const revision of item.revisions) {
-      const v = validateRevision(revision, j);
+      const v = validateRevision(revision, j, manifest.tasks);
       check(!all.has(v.id), path + ".revisions", "答卷版本重复 / Duplicate revision ID");
       all.set(v.id, v);
     }
   }
   check(all.size, "items", "没有已定稿的答卷 / No finalized responses");
   ancestry(all);
+  if (manifest.tasks[0].space?.kind === "doorway") {
+    const parents = new Set(Array.from(all.values(), (rev) => rev.parentId));
+    checkRooms(manifest, (id) => {
+      const tips = r.items
+        .find((item) => item.assignmentId === id)!
+        .revisions.filter((v) => !parents.has(v.id));
+      if (tips.length === 1) return tips[0];
+    });
+  }
   return r;
 }
 
@@ -170,7 +234,7 @@ export function validateWork(value: unknown): Work {
       );
     let parent: string | null = null;
     for (const rev of item.revisions) {
-      validateRevision(rev, j);
+      validateRevision(rev, j, m.tasks);
       check(
         !ids.has(rev.id) && rev.parentId === parent,
         path + ".revisions",
@@ -180,10 +244,11 @@ export function validateWork(value: unknown): Work {
       parent = rev.id;
     }
     if (item.draft !== null) {
-      const d = validateDraft(item.draft, j);
+      const d = validateDraft(item.draft, j, m.tasks);
       check(d.parentId === parent && !ids.has(d.id), path + ".draft");
       ids.add(d.id);
     }
   }
+  checkRooms(m, (id) => w.items[id].revisions.at(-1));
   return w;
 }

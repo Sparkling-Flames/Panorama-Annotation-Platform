@@ -38,18 +38,18 @@
       footer,
       .wordmark,
       .headmeta,
-      .toolbar,
-      .tabs {
-        flex-wrap: wrap;
-        justify-content: center;
+      .intro,
+      nav,
+      .viewer {
         display: flex;
         align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
       }
       header,
       footer,
-      .toolbar {
+      .intro {
         justify-content: space-between;
-        gap: 16px;
       }
       header {
         background: #111c32;
@@ -86,10 +86,39 @@
       }
       .hero {
         display: grid;
-        grid-template-columns: 0.8fr 1.4fr;
-        gap: clamp(28px, 4.4vw, 90px);
+        grid-template-columns: minmax(270px, 0.78fr) minmax(0, 1.55fr);
         align-items: center;
-        padding: 38px 0 42px;
+        gap: clamp(26px, 4.1vw, 72px);
+        padding: 32px 0;
+        border-top: 1px solid var(--line);
+        scroll-margin-top: 10px;
+      }
+      .intro {
+        padding: 23px 0 18px;
+      }
+      nav a,
+      .quick a {
+        color: #244bbb;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        font-weight: 600;
+      }
+      nav a {
+        padding: 4px 7px;
+        font-size: 14px;
+      }
+      .quick {
+        background: var(--tint);
+        border: 1px solid #cfddf9;
+        border-radius: 12px;
+        padding: 0 20px;
+        margin-bottom: 18px;
+      }
+      .quick summary {
+        color: #183e90;
+      }
+      .quick p {
+        font-size: 14px;
       }
       h1,
       h2,
@@ -99,14 +128,15 @@
         margin: 0;
       }
       h1 {
-        font-size: clamp(32px, 3.2vw, 52px);
+        font-size: clamp(26px, 2.3vw, 36px);
         letter-spacing: -0.045em;
         line-height: 1.32;
         margin: 7px 0 12px;
       }
       h2 {
-        font-size: 24px;
-        margin-bottom: 18px;
+        font-size: clamp(23px, 2vw, 31px);
+        line-height: 1.36;
+        margin: 6px 0 12px;
       }
       h3 {
         font-size: 18px;
@@ -172,54 +202,7 @@
       }
       .viewer {
         min-width: 0;
-      }
-      .toolbar {
-        margin-bottom: 13px;
-      }
-      .expand {
-        color: var(--brand);
-        cursor: pointer;
-        font-size: 14px;
-        font-weight: 600;
-        white-space: nowrap;
-      }
-      .expand::after {
-        content: "放大图解 ↗";
-      }
-      #wide:checked ~ .toolbar .expand::after {
-        content: "还原图解 ↙";
-      }
-      #wide:focus-visible ~ .toolbar .expand {
-        outline: 2px solid var(--brand);
-      }
-      .hero:has(#wide:checked) {
-        grid-template-columns: 1fr;
-      }
-      #wide:checked ~ figure img {
-        max-height: 78vh;
-        width: auto;
-        max-width: 100%;
-        margin: auto;
-      }
-      .viewer:has(#wide:checked) {
-        grid-row: 1;
-      }
-      .hero:has(#wide:checked) ol {
-        grid-template-columns: 1fr 1fr;
-      }
-      .tabs {
-        background: #e3e9f4;
-        border-radius: 10px;
-        padding: 4px;
-        gap: 3px;
-      }
-      .tabs label {
-        padding: 6px 11px;
-        font-size: 14px;
-        border-radius: 7px;
-        font-weight: 600;
-        color: var(--sub);
-        cursor: pointer;
+        gap: 5px;
       }
       .viewer input {
         position: absolute;
@@ -227,43 +210,66 @@
         height: 1px;
         clip-path: inset(50%);
       }
+      .viewer label {
+        cursor: pointer;
+        color: var(--sub);
+        font-size: 14px;
+        padding: 6px 11px;
+        border-radius: 7px;
+        font-weight: 600;
+      }
+      .viewer label.expand {
+        order: 1;
+        margin-left: auto;
+        color: var(--brand);
+      }
+      .expand::after {
+        content: "放大图解 ↗";
+      }
+      .wide:checked + .expand::after {
+        content: "还原图解 ↙";
+      }
+      .viewer .tab:hover {
+        background: var(--tint);
+      }
+      .viewer input:checked + .tab {
+        background: #264fd0;
+        color: white;
+      }
+      .viewer input:focus-visible + label {
+        outline: 2px solid #4369e1;
+      }
       .viewer figure {
+        order: 2;
         display: none;
+        flex: 1 0 100%;
+        margin-top: 8px;
+        min-width: 0;
+      }
+      .viewer input:checked + .tab + figure {
+        display: block;
       }
       .viewer img {
-        width: 100%;
         display: block;
-        border-radius: 12px;
-        box-shadow: 0 8px 32px #11245720;
-        outline: 1px solid #15234014;
+        width: 100%;
+        outline: 1px solid #17294717;
+        box-shadow: 0 6px 19px #17294712;
+        border-radius: 10px;
       }
-      figcaption {
+      .viewer figcaption {
         font-size: 14px;
         color: var(--sub);
-        margin-top: 14px;
+        margin-top: 12px;
       }
-      #model:checked ~ .m,
-      #fit:checked ~ .f,
-      #oblique:checked ~ .o,
-      #alcove:checked ~ .a,
-      #reader:checked ~ .r {
-        display: block;
+      .hero:has(.wide:checked) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
       }
-      #model:checked ~ .toolbar [for="model"],
-      #fit:checked ~ .toolbar [for="fit"],
-      #oblique:checked ~ .toolbar [for="oblique"],
-      #alcove:checked ~ .toolbar [for="alcove"],
-      #reader:checked ~ .toolbar [for="reader"] {
-        background: white;
-        color: var(--brand);
-        box-shadow: 0 1px 4px #2339701b;
+      .viewer:has(.wide:checked) {
+        grid-row: 1;
       }
-      #model:focus-visible ~ .toolbar [for="model"],
-      #fit:focus-visible ~ .toolbar [for="fit"],
-      #oblique:focus-visible ~ .toolbar [for="oblique"],
-      #alcove:focus-visible ~ .toolbar [for="alcove"],
-      #reader:focus-visible ~ .toolbar [for="reader"] {
-        outline: 2px solid #4369e1;
+      .hero:has(.wide:checked) ol {
+        grid-template-columns: 1fr 1fr;
       }
       .dispatch {
         padding: 26px 32px;
@@ -314,16 +320,13 @@
         padding: 18px 0 28px;
       }
       @media (max-width: 1000px) {
-        .toolbar .expand {
+        .viewer .expand {
           display: none;
-        }
-        .toolbar .tabs {
-          margin: auto;
         }
         .hero,
         .routes,
         .tips {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
         .hero {
           padding-top: 26px;
@@ -340,17 +343,14 @@
         article + article {
           border-top: 1px solid var(--line);
         }
-        .toolbar {
-          flex-wrap: wrap;
-        }
-        .tabs label {
+        .viewer label {
           font-size: 13px;
           padding: 6px 10px;
         }
       }
       @media (max-width: 600px) {
         .wordmark small,
-        .toolbar .expand {
+        .viewer .expand {
           display: none;
         }
         .headmeta {
@@ -366,8 +366,8 @@
         .hero {
           padding: 26px 0;
         }
-        .toolbar .tabs {
-          margin: auto;
+        .hero:has(.wide:checked) ol {
+          grid-template-columns: 1fr;
         }
       }
       @media print {
@@ -382,6 +382,15 @@
         }
         .tips {
           display: block;
+        }
+        .viewer label,
+        nav {
+          display: none;
+        }
+        .viewer figure {
+          break-inside: avoid;
+          display: block;
+          margin-top: 20px;
         }
       }
     </style>
@@ -405,92 +414,266 @@
       <div class="headmeta"><i></i>Windows x64 · {{version}}</div>
     </header>
     <main>
-      <div class="hero">
-        <section>
-          <div class="kicker">本机练习　/　01</div>
-          <h1>从第一间房开始</h1>
-          <p>将两个程序 ZIP 和一个练习 ZIP 分别全部解压。运行时保留整个文件夹，无需联网或注册。</p>
+      <div class="intro">
+        <div>
+          <h1>全景标注与复核</h1>
+          <p>两个程序 ZIP 分别全部解压。双击 EXE 即可离线使用。练习图和脚本演示供本机体验。</p>
+        </div>
+        <nav>
+          <a href="#fit">曼哈顿规整</a><a href="#rooms">门洞与候选</a><a href="#review">多人复核</a
+          ><a href="#send">怎样分发</a>
+        </nav>
+      </div>
+      <details class="quick" open>
+        <summary>想直接试图中的 11 个角？</summary>
+        <p>
+          将标注端打开到首页，点“从副本恢复”。在本机
+          <a href="../preview/{{version}}/">演示文件夹</a> 先选
+          <code>01-曼哈顿.panotask</code>，再选
+          <code>01-曼哈顿.panobackup</code>。草稿已锁住壁炉斜墙，从下面第 2 步开始。其余
+          <code>.panoproj</code> 用项目端打开。两份练习 ZIP 仍从空白开始。
+        </p>
+      </details>
+      <section class="hero" id="fit">
+        <div class="guide">
+          <div class="kicker">01　/　标注端 · DEMO-A</div>
+          <h2>让选中的墙平行或垂直</h2>
+          <p>
+            在 <code>PanoLabel.exe</code> 打开 <code>Example</code> 里的
+            DEMO-A。沿同一方向点墙角上端、下端，最后点“闭合轮廓”。下面的编号对应这张壁炉图。
+          </p>
           <ol>
             <li>
-              <b>打开可规整的练习任务</b>
+              <b>先锁住真实斜墙</b>
+              <p>选 5 号角，点“锁定墙段”。壁炉墙 5–6 两端出现锁标记。</p>
+            </li>
+            <li>
+              <b>指定范围与方向</b>
               <p>
-                双击 <code>PanoLabel.exe</code>，打开练习文件夹中以
-                <code>DEMO-A</code> 开头的任务包，确认告知。
+                选 1 号角，点“曼哈顿规整” → “局部”。从 1–2 到 3–4，方向基准选 2–3，点“查看建议”。
               </p>
             </li>
             <li>
-              <b>沿房间逐角点上端、下端</b>
-              <p>第一张先试四个墙角。滚轮放大，拖动画面跨过接缝。画完最后一对，点“闭合轮廓”。</p>
+              <b>点墙号核对前后偏差</b>
+              <p>0° 表示这段墙平行或垂直于基准。检查邻墙与短墙，按“只看原稿”比较。</p>
             </li>
             <li>
-              <b>预览规整，决定是否采用</b>
+              <b>决定是否采用</b>
               <p>
-                点“曼哈顿规整” →
-                “查看建议”。第二张可锁住壁炉斜墙，第三张注意门边短墙。采用后仍能撤销。
-              </p>
-            </li>
-            <li>
-              <b>定稿并试收一份答卷</b>
-              <p>
-                检查并定稿后导出 <code>.panoresult</code>。在 <code>PanoProject.exe</code> 打开
-                <code>Example.panoproj</code>，导入结果并查看答卷。
+                满意再点“采用建议”，可用
+                <kbd>Ctrl+Z</kbd> 撤销。不能保留真实形状时，放弃建议，交手工稿。
               </p>
             </li>
           </ol>
-        </section>
-        <section class="viewer" aria-label="程序实景截图">
-          <input type="radio" name="shot" id="model" checked />
-          <input type="radio" name="shot" id="fit" />
-          <input type="radio" name="shot" id="oblique" />
-          <input type="radio" name="shot" id="alcove" />
-          <input type="radio" name="shot" id="reader" />
-          <input id="wide" type="checkbox" aria-label="放大图解" />
-          <div class="toolbar">
-            <div class="tabs">
-              <label for="model">三维预览</label>
-              <label for="fit">规整对照</label>
-              <label for="oblique">锁定斜墙</label>
-              <label for="alcove">保留短墙</label>
-              <label for="reader">项目复核</label>
-            </div>
-            <label class="expand" for="wide"></label>
-          </div>
-          <figure class="m">
-            <img src="{{texture}}" alt="标注端在全景中依次标出四对墙角，右侧显示纹理房间" />
+        </div>
+        <div class="viewer" role="group" aria-label="让选中的墙平行或垂直 · 界面截图">
+          <input id="fit-wide" type="checkbox" aria-label="放大图解" class="wide" />
+          <label class="expand" for="fit-wide"></label>
+          <input type="radio" name="fit" id="s-oblique" checked />
+          <label class="tab" for="s-oblique">逐墙对照</label>
+          <figure>
+            <img src="{{oblique}}" alt="右侧按同一基准逐段对比偏差，5–6 斜墙保持原样" />
             <figcaption>
-              在标注端转动右侧模型，检查门边的墙角。这里演示单图任务，练习包共有三张图。
+              蓝色实线是原稿，橙色虚线标出建议改动。这里 1–2 和 3–4 对齐，4–5 被邻角牵动。5–6
+              已锁定，允许保留偏斜。
             </figcaption>
           </figure>
-          <figure class="f">
-            <img src="{{fit}}" alt="全景和俯视图同时叠加原稿与建议" />
+          <input type="radio" name="fit" id="s-setup" />
+          <label class="tab" for="s-setup">选择范围</label>
+          <figure>
+            <img src="{{setup}}" alt="右侧选局部、起止墙和基准墙" />
             <figcaption>
-              蓝色实线是当前稿，橙色虚线是建议。核对短墙和凹口，再按“采用建议”或“放弃”。
+              选中的是当前要查看的墙。真正参与的范围和定轴用的墙，由右侧两个选择框和“方向基准”决定。
             </figcaption>
           </figure>
-          <figure class="o">
-            <img src="{{oblique}}" alt="连通客厅锁住壁炉斜墙的两个端点，只规整左侧三段墙" />
+          <input type="radio" name="fit" id="s-fit" />
+          <label class="tab" for="s-fit">整圈</label>
+          <figure>
+            <img src="{{fit}}" alt="普通房间整圈规整前后的全景和俯视对照" />
             <figcaption>
-              第二张里，壁炉和两侧墙面斜交。按图中编号，选第 5 角并锁定墙段，然后从第 1
-              角做局部规整，截止墙选 3–4，方向基准选 2–3。检查壁炉两端都没移动。
+              常规房间可试“整圈”。如果自动方向不合适，请点一面可靠的实体墙定轴。
             </figcaption>
           </figure>
-          <figure class="a">
-            <img src="{{alcove}}" alt="浴室门边第 2 到第 3 角之间的短墙，规整后凹口仍然保留" />
+          <input type="radio" name="fit" id="s-alcove" />
+          <label class="tab" for="s-alcove">短墙</label>
+          <figure>
+            <img src="{{alcove}}" alt="浴室门边短墙与凹口" />
             <figcaption>
-              第三张里，顺着踢脚线看门边 2–3
-              的短墙。若预览改变了你要保留的形状，放弃建议即可交回手工轮廓。浴缸后看不清的部分可在定稿时补充说明。
+              第三张图请留意门边的 2–3 短墙。检查原来的凹口是否还在，遮挡处可在定稿时说明。
             </figcaption>
           </figure>
-          <figure class="r">
-            <img src="{{review}}" alt="项目端叠加首次点击和曼哈顿建议，展示对应角点" />
+          <input type="radio" name="fit" id="s-texture" />
+          <label class="tab" for="s-texture">三维</label>
+          <figure>
+            <img src="{{texture}}" alt="按上下墙角生成的纹理房间" />
             <figcaption>
-              项目端可以切换原始落点、规整前、规整建议和定稿。练习用的角点不代表参考答案。
+              拖动右侧模型检查墙角。三维只供核对，修改时回到全景调整端点。练习截图来自不同的脚本任务，任务数可能不同。
             </figcaption>
           </figure>
-        </section>
-      </div>
-      <section class="dispatch">
-        <div class="kicker">正式分发　/　02</div>
+        </div>
+      </section>
+      <section class="hero" id="rooms">
+        <div class="guide">
+          <div class="kicker">02　/　同一张全景 · DEMO-D 与 DEMO-C</div>
+          <h2>门洞两边，各画一圈</h2>
+          <p>
+            打开 <code>Spaces</code> 里的 DEMO-D。这里的 A、B 分别对应餐厅和厨房。先画哪一边都可以。
+          </p>
+          <ol>
+            <li>
+              <b>标出这一侧的门槛</b>
+              <p>
+                先画门槛两端的墙角，上点取房间墙顶。选
+                1–2。看得清选“可见”，有遮挡就按门框或墙脚选定最合理的位置，标“推测”。点“设为封口”。
+              </p>
+            </li>
+            <li>
+              <b>画完一室再切换</b>
+              <p>
+                补齐房间，闭合轮廓。在“检查并定稿”核对封口的端点编号和依据，再画另一室。未闭合可留草稿。
+              </p>
+            </li>
+            <li>
+              <b>联看两个封口</b>
+              <p>
+                打开“联看两室”。俯视图的虚线经过相机也可以，两侧可有间距。三维保留两个房间，封口处没有实体墙。
+              </p>
+            </li>
+            <li>
+              <b>要比较多种范围时</b>
+              <p>
+                改开 DEMO-C，按 A、B、C 分别作答。范围允许重叠，实际画了其他目标时请在定稿处说明。
+              </p>
+            </li>
+          </ol>
+        </div>
+        <div class="viewer" role="group" aria-label="门洞两边，各画一圈 · 界面截图">
+          <input id="rooms-wide" type="checkbox" aria-label="放大图解" class="wide" />
+          <label class="expand" for="rooms-wide"></label>
+          <input type="radio" name="rooms" id="s-door-plan" checked />
+          <label class="tab" for="s-door-plan">俯视联看</label>
+          <figure>
+            <img src="{{door-plan}}" alt="蓝色餐厅和紫色厨房各自闭合，相机附近有两条虚线" />
+            <figcaption>
+              蓝色圆点是当前房间，紫色方点是另一室。图中两边封口都标为推测。夹角和中点距来自两侧独立落点。中点距以相机高度为单位，不能直接当成实际墙厚。
+            </figcaption>
+          </figure>
+          <input type="radio" name="rooms" id="s-door-model" />
+          <label class="tab" for="s-door-model">三维联看</label>
+          <figure>
+            <img src="{{door-model}}" alt="分开绘制的两间房在同一相机坐标系中联看" />
+            <figcaption>
+              单独看每一室时，核对两端的上、下点和真实墙面。打开联看只改变显示，两圈仍各自保存。
+            </figcaption>
+          </figure>
+          <input type="radio" name="rooms" id="s-door-final" />
+          <label class="tab" for="s-door-final">确认封口</label>
+          <figure>
+            <img src="{{door-final}}" alt="在餐厅定稿框核对所选的 1–2 号门槛封口和推测依据" />
+            <figcaption>
+              1–2
+              是标注者选定的相邻两角。“推测”仍是一条确定的封口。位置不对就保留草稿，回到全景修改。
+            </figcaption>
+          </figure>
+          <input type="radio" name="rooms" id="s-define" />
+          <label class="tab" for="s-define">如何制包</label>
+          <figure>
+            <img src="{{define}}" alt="项目端在餐厅与厨房中分别指定位置" />
+            <figcaption>
+              负责人选择“分配任务” → “门洞分房”。给 A、B
+              命名并在各自房间内点位置，具体的门槛由标注者分别画。
+            </figcaption>
+          </figure>
+          <input type="radio" name="rooms" id="s-candidates" />
+          <label class="tab" for="s-candidates">同图三范围</label>
+          <figure>
+            <img src="{{candidates}}" alt="项目端在同一图上建立三个范围" />
+            <figcaption>
+              “候选范围”用于存在不同合理解释的全景。名称和位置提示要说清各自的范围。每个范围单独定稿与复核。
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="hero" id="review">
+        <div class="guide">
+          <div class="kicker">03　/　项目端 · 脚本演练</div>
+          <h2>三份稿都画出了两端，几份画了直墙？</h2>
+          <p>
+            在 <code>PanoProject.exe</code> 里打开本机演练项目
+            <code>04-多人复核.panoproj</code>，点“多人复核”。三份操作均由脚本完成，只演示如何查证。
+          </p>
+          <ol>
+            <li>
+              <b>点选两个角</b>
+              <p>
+                将端点设为 C7 和 C9。两端同现 3/3，实体直连
+                2/3。点“实体直连”查看两份答卷，再点一次恢复全部。
+              </p>
+            </li>
+            <li>
+              <b>检查那一个额外的转角</b>
+              <p>
+                点 TEST-01 或落选角
+                C8。对应区域可以放大查看上、下端点和个人原稿。票数无法代替对实际结构的判断。
+              </p>
+            </li>
+            <li>
+              <b>单独记录专家意见</b>
+              <p>
+                点“标记此段”后记录裁决。可以暂留未决，或编辑参考副本。原答、算法候选和专家参考分开保留。
+              </p>
+            </li>
+            <li>
+              <b>看第三份稿到达之前</b>
+              <p>
+                在“复核版本”选 v1，打开“版本依据”。当时只收到两份，未生成集体轮廓。v2
+                可查看后来另存的参考。
+              </p>
+            </li>
+          </ol>
+        </div>
+        <div class="viewer" role="group" aria-label="三份稿都画出了两端，几份画了直墙？ · 界面截图">
+          <input id="review-wide" type="checkbox" aria-label="放大图解" class="wide" />
+          <label class="expand" for="review-wide"></label>
+          <input type="radio" name="review" id="s-consensus" checked />
+          <label class="tab" for="s-consensus">墙段证据</label>
+          <figure>
+            <img src="{{consensus}}" alt="两角支持和同现为三份，实体直连为两份" />
+            <figcaption>
+              同一段里，TEST-02、TEST-03 直接相连，TEST-01
+              中间还有角。这里的直连只统计实体墙，虚拟封口另列。
+            </figcaption>
+          </figure>
+          <input type="radio" name="review" id="s-minority" />
+          <label class="tab" for="s-minority">落选角</label>
+          <figure>
+            <img src="{{minority}}" alt="选择只有一份答卷标出的转角" />
+            <figcaption>
+              在本例中，额外的 C8 只有 1/3
+              支持。显示落选角仍可追到个人画法与上下点，不会从原始记录中删去。
+            </figcaption>
+          </figure>
+          <input type="radio" name="review" id="s-review" />
+          <label class="tab" for="s-review">规整回放</label>
+          <figure>
+            <img src="{{review}}" alt="单份答卷的首次点击、建议与定稿" />
+            <figcaption>
+              在“发放与回收”查看个人答卷，可对照原始落点、规整前、建议和定稿。纯手工答卷没有建议阶段。
+            </figcaption>
+          </figure>
+          <input type="radio" name="review" id="s-door-review" />
+          <label class="tab" for="s-door-review">门洞回看</label>
+          <figure>
+            <img src="{{door-review}}" alt="单人答卷复核界面联看两室" />
+            <figcaption>
+              在“发放与回收”中打开门洞答卷，点“联看两室”。多人比较时按目标分别选择 A 或
+              B，不能把同一人的两圈当成两票。
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="dispatch" id="send">
+        <div class="kicker">04　/　正式分发</div>
         <h2>每个人只收自己的任务包</h2>
         <div class="routes">
           <article>
@@ -530,7 +713,7 @@
           <details>
             <summary>有一段墙看不清怎么办？</summary>
             <p>
-              留出断口，先保留草稿。决定交回时可选“部分”并写明原因。首次定稿会保留，补画需另开修订并重新导出。
+              门洞分房时，每侧都需选定一条封口并完整闭合。可先留草稿，回看门框、墙脚和俯视图再判断。普通单房或候选范围可以留出断口，选“部分”并写明原因。
             </p>
           </details>
         </div>

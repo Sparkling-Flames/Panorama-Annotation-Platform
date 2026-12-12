@@ -1,5 +1,5 @@
-import type { Pair, Ring } from "../model.ts";
-import { delta, distance, EPS, hasEdge, project } from "./projection.ts";
+import { CLOSURE_EVIDENCE, type Pair, type Ring } from "../model.ts";
+import { delta, distance, EPS, hasEdge, isVirtual, project } from "./projection.ts";
 import type { Plan, Point3 } from "./projection.ts";
 
 export type Issue = { code: string; ids: string[]; zh: string; en: string };
@@ -92,6 +92,25 @@ export function validateRing(ring: Ring): Issue[] {
   const issues: Issue[] = [];
   if (n < 3) issues.push(issue("count", [], "至少需要三个墙角。", "Add at least three corners."));
   if (!ring.closed) issues.push(issue("open", [], "请先闭合轮廓。", "Close the outline first."));
+  if (ring.closure && !CLOSURE_EVIDENCE.includes(ring.closure.evidence)) {
+    issues.push(
+      issue(
+        "closure",
+        [ring.closure.from, ring.closure.to],
+        "请选择可见或推测的封口。",
+        "Choose a visible or inferred closure.",
+      ),
+    );
+  } else if (ring.closure && !pairs.some((_, i) => isVirtual(ring, i))) {
+    issues.push(
+      issue(
+        "closure",
+        [],
+        "封口已断开，请重新选择相邻两角。",
+        "Select adjacent corners for the opening again.",
+      ),
+    );
+  }
   const points = pairs.map(project);
   const seen = new Set([ring.id]);
   const edges: { i: number; a: Point3; b: Point3 }[] = [];
@@ -136,7 +155,7 @@ export function validateRing(ring: Ring): Issue[] {
       );
       return;
     }
-    if (!turn(a, origin, b) && within(a, b, origin)) {
+    if (!isVirtual(ring, i) && !turn(a, origin, b) && within(a, b, origin)) {
       issues.push(
         issue(
           "camera",

@@ -1,5 +1,5 @@
 import type { Project, Receipt, ResponseItem, Result } from "../contracts.ts";
-import { groupBy, rows } from "./rows.ts";
+import { checkSelectedRooms, groupBy, rows } from "./rows.ts";
 
 // Compare validated JSON values rather than serialized bytes: object key order is not identity.
 function same(a: unknown, b: unknown): boolean {
@@ -91,7 +91,9 @@ export function receive(project: Project, result: Result) {
   checkLinks(next.received, versions);
   const added = new Set(incoming.map((r) => r.recordId));
   let conflicts = 0;
-  for (const row of rows(next)) {
+  const updated = rows(next);
+  checkSelectedRooms(updated, result.packageId);
+  for (const row of updated) {
     const id = row.task.id;
     const item = touched.get(id);
     if (!item) continue;

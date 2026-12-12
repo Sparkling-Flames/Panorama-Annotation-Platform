@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { copyFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { scenes } from "../scripts/scenes.mjs";
 import {
   button as b,
@@ -39,7 +39,7 @@ test(
   async (t) => {
     const root = mkdtempSync(join(tmpdir(), "PanoShapes-"));
     const path = join(root, "shape.panoproj");
-    const owner = ProjectFile.create(path, "Room study UI tests");
+    const owner = ProjectFile.create(path, "脚本演练 · 局部规整");
     let task, active;
     t.after(() => cleanup(root, active));
     try {
@@ -47,7 +47,7 @@ test(
       assert.deepEqual(report.errors, []);
       [task] = owner.issue(
         {
-          allocations: [{ participantId: "T01", assetIds: report.added.map((a) => a.id) }],
+          allocations: [{ participantId: "DEMO-FIT", assetIds: report.added.map((a) => a.id) }],
           purpose: "trial",
           assist: true,
           target: "房间主体",
@@ -70,11 +70,26 @@ test(
     await b(w, "关闭规整面板").click();
     await b(w, "选择第 5 个角").click();
     await b(w, "锁定墙段").click();
+    if (process.env.PANO_CAPTURE) {
+      const backup = join(root, "example.panobackup");
+      await saved(w);
+      await active.pick(backup);
+      await b(w, "任务包选项").click();
+      await b(w, "另存恢复副本").click();
+      await w
+        .getByText(/恢复副本已保存/)
+        .first()
+        .waitFor();
+      copyFileSync(task, resolve("tmp/flows/fit.panotask"));
+      copyFileSync(backup, resolve("tmp/flows/fit.panobackup"));
+      await w.locator(".toast").waitFor({ state: "hidden" });
+    }
     await b(w, "选择第 1 个角").click();
     await b(w, "曼哈顿规整").click();
     await b(w, "局部").click();
     await w.getByLabel("截止墙", { exact: true }).selectOption({ label: "3–4" });
     await w.getByLabel("方向基准", { exact: true }).selectOption({ label: "2–3" });
+    await active.capture("setup");
     await b(w, "查看建议").click();
     await b(w, "采用建议").waitFor();
     const collisions = await w
@@ -171,5 +186,6 @@ test(
     } finally {
       projectFile.close();
     }
+    if (process.env.PANO_CAPTURE) copyFileSync(path, resolve("tmp/flows/fit.panoproj"));
   },
 );

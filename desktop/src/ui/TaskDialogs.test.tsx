@@ -142,3 +142,73 @@ test("WR2–3 检查时显示将定稿的目标、完成程度和版本，任务
   ui.rerender(<FinishDialog {...review(current(unable).draft!, 3)} />);
   expect(screen.getByText(/v3 · 无法绘制 · 空间结构不适用/)).toBeTruthy();
 });
+
+test("DR2–3 门洞必须闭合并选择一条封口，说明或部分作答不能代替，推测位置可定稿", () => {
+  const draft = completedDraft(start());
+  const space = {
+    kind: "doorway" as const,
+    key: "A",
+    groupId: "g",
+    label: "浴室",
+    anchor: { u: 0.4, v: 0.6 },
+  };
+  const props = review(draft, 1);
+  const ui = render(<FinishDialog {...props} space={space} />);
+  expect(screen.getByText(/请.*封口/)).toBeTruthy();
+  expect(screen.queryByText(/^v1 · 完整/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "确认定稿" }));
+  expect(props.finish).not.toHaveBeenCalled();
+  expect(screen.queryByText(/部分|无法绘制/)).toBeNull();
+  const ring = draft.drawing.ring;
+  ring.closure = {
+    groupId: space.groupId,
+    from: ring.pairs[0].id,
+    to: ring.pairs[1].id,
+    evidence: "inferred",
+  };
+  ui.rerender(<FinishDialog {...props} space={space} />);
+  expect(screen.getByText(/门槛封口 1–2 · 推测/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "确认定稿" }));
+  expect(props.finish).toHaveBeenCalledOnce();
+});
+
+test("DR1 首发可明确自报同组另一空间，改回指定目标清除旧代号", () => {
+  const work = start();
+  const props = review(completedDraft(work), 1);
+  const job = work.manifest.tasks[0];
+  const space = {
+    kind: "candidate" as const,
+    key: "A",
+    groupId: "g",
+    label: "客厅",
+    anchor: { u: 0.4, v: 0.6 },
+  };
+  const group = [
+    { ...job, space },
+    {
+      ...job,
+      id: "other",
+      taskId: "other",
+      space: { ...space, key: "B", label: "餐厅", anchor: { u: 0.7, v: 0.6 } },
+    },
+  ];
+  const ui = render(<FinishDialog {...props} space={space} group={group} />);
+  const field = screen.getByRole("combobox", { name: "实际目标" });
+  const option = screen.getByRole("option", { name: /B · 餐厅/ }) as HTMLOptionElement;
+  fireEvent.change(field, { target: { value: option.value } });
+  expect(props.update).toHaveBeenCalledWith({ actual: "other", actualSpaceKey: "B" });
+  ui.rerender(
+    <FinishDialog
+      {...props}
+      space={space}
+      group={group}
+      draft={{ ...props.draft, actual: "other", actualSpaceKey: "B" }}
+    />,
+  );
+  expect(screen.getByText(/v1 · 完整 · .*B/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "确认定稿" }).hasAttribute("disabled")).toBe(true);
+  fireEvent.change(field, { target: { value: "specified" } });
+  expect(props.update).toHaveBeenLastCalledWith({ actual: "specified", actualSpaceKey: undefined });
+  ui.rerender(<FinishDialog {...props} />);
+  expect(screen.queryByRole("option", { name: /B · 餐厅/ })).toBeNull();
+});

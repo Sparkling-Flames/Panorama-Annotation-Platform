@@ -10,18 +10,22 @@ import {
   Layers2,
 } from "lucide-react";
 import type { Lang, Ring } from "../model.ts";
-import type { Receipt } from "../contracts.ts";
+import type { Receipt, Space } from "../contracts.ts";
 import type { Row } from "../project/index.ts";
 import { Editor } from "../editor/Editor.tsx";
-import { labels } from "../editor/shared.tsx";
+import { closureText, labels } from "../editor/shared.tsx";
 import { media } from "../ui/bridge.ts";
 import { RecordAction } from "../ui/ProjectActions.tsx";
 import { decision, duration, receiptLabel, status, target } from "./labels.ts";
-import { Details } from "./Details.tsx";
+import { Details, spaceName } from "./Details.tsx";
 import "./review.css";
 
 type Props = {
   row: Row;
+  initialRecordId?: string;
+  inStudy?: boolean;
+  companion?: Ring;
+  companionSpace?: Space;
   assetName: string;
   lang: Lang;
   onBack: () => void;
@@ -48,7 +52,7 @@ function originalPoints(ring: Ring): Ring {
 export function Review(props: Props) {
   const { row, lang, onBack } = props;
   const t = labels(lang);
-  const [selected, select] = useState("");
+  const [selected, select] = useState(props.initialRecordId ?? "");
   const record =
     row.receipts.find((r) => r.recordId === selected) ?? row.selected ?? row.receipts[0];
   if (!record)
@@ -66,7 +70,10 @@ export function Review(props: Props) {
 
 function Response({
   row,
+  companion,
+  companionSpace,
   assetName,
+  inStudy,
   lang,
   onBack,
   onFeedback,
@@ -178,14 +185,23 @@ function Response({
   const issue = row.reason?.split(" / ")[lang === "zh" ? 0 : 1] ?? row.reason;
   const warning = rev.actual !== "specified" || rev.outcome !== "complete";
   const timing = rev.effort.sessions.some((s) => s.anomaly || s.interrupted);
-  const title = rev.actual === "specified" ? task.target : target(rev, t);
+  const title = task.space
+    ? spaceName(task.space, t) + (rev.actual === "specified" ? "" : " · " + target(rev, t))
+    : rev.actual === "specified"
+      ? task.target
+      : target(rev, t);
+  const boundary = closureText(primary, t);
   return (
     <section className="rv-root" aria-label={t("个人答卷", "Individual response")}>
       <header className="rv-top">
         <button
           className="icon-btn"
-          aria-label={t("返回项目", "Back to project")}
-          title={t("返回项目", "Back to project")}
+          aria-label={
+            inStudy ? t("返回多人复核", "Back to group review") : t("返回项目", "Back to project")
+          }
+          title={
+            inStudy ? t("返回多人复核", "Back to group review") : t("返回项目", "Back to project")
+          }
           onClick={onBack}
         >
           <ArrowLeft />
@@ -201,6 +217,13 @@ function Response({
             <span className={"clip" + (warning ? " rv-warning" : "")} title={title}>
               {title + " · " + status(rev, t)}
             </span>
+            {(boundary || task.space?.kind === "doorway") && (
+              <span className={boundary ? "rv-closure" : "rv-warning"}>
+                {boundary
+                  ? t("虚拟封口 ", "Virtual closure ") + boundary
+                  : t("未标门槛", "Threshold missing")}
+              </span>
+            )}
             <span
               className={timing ? "rv-warning" : ""}
               title={t("估计活跃时长", "Estimated active time")}
@@ -223,6 +246,7 @@ function Response({
             className="rv-select"
             aria-label={t("答卷版本", "Response version")}
             value={recordId}
+            disabled={inStudy}
             onChange={(e) => select(e.target.value)}
           >
             {receipts.map((r) => (
@@ -237,13 +261,13 @@ function Response({
           <BookOpenText />
           {t("答卷详情", "Response details")}
         </button>
-        {row.status === "received" && (
+        {!inStudy && row.status === "received" && (
           <button className="btn primary" onClick={() => setDialog("feedback")}>
             <CornerUpLeft />
             {t("退回修订", "Send feedback")}
           </button>
         )}
-        {conflict && (
+        {!inStudy && conflict && (
           <button className="btn primary" onClick={() => setDialog("resolve")}>
             <Check />
             {t("选用此稿", "Choose record")}
@@ -253,6 +277,10 @@ function Response({
       <Editor
         readOnly
         readOnlyToolbar={toolbar}
+        readOnlyFit={stage === "final" ? undefined : preview}
+        space={task.space}
+        companion={companion}
+        companionSpace={companionSpace}
         assist={false}
         lang={lang}
         src={media(task.media.id)}

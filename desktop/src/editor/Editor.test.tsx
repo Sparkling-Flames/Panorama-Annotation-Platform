@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Drawing, Ring } from "../model.ts";
 import { Editor } from "./Editor.tsx";
 import { addPair, closeRing } from "./editing.ts";
-import { updateBaselines } from "../geometry/index.ts";
+import { unproject, updateBaselines } from "../geometry/index.ts";
 
 const blank: Ring = { id: "room", closed: false, pairs: [] };
 const room = closeRing(
@@ -384,4 +384,83 @@ test("MA2 a local fit can span the seam and stores its actual selected edges and
   click("放弃建议");
   expect(last().ring).toEqual(preview.input);
   expect(last().previews[0].actions).toEqual(["shown", "dismissed"]);
+});
+
+test("MA2 direction checks preserve a locked slope and expose a worse neighbouring wall on the same axes", () => {
+  const outline = closeRing(
+    [
+      [-2, -1.8],
+      [1, -1.5],
+      [1.6, -1],
+      [1.8, 1],
+      [-1.5, 1],
+      [-2, 0.6],
+    ].reduce<Ring>((r, [x, z]) => {
+      const { top, bottom } = unproject(x, z, 2);
+      return addPair(r, top, bottom);
+    }, blank),
+  );
+  const { canvas, last, save } = harness(outline, true);
+  click("曼哈顿规整");
+  expect(screen.getByText(/平行或垂直/)).toBeTruthy();
+  const wall = (i: number) =>
+    canvas.querySelector(`.pe-drawing [data-part="wall"][data-pair="${outline.pairs[i].id}"]`)!;
+  pointer(wall(4), 600, 110);
+  click("锁定选中墙段");
+  pointer(wall(0), 125, 110);
+  click("局部");
+  pointer(wall(3), 520, 110);
+  click("以墙段 4–5 为基准");
+  expect((screen.getByLabelText("方向基准") as HTMLSelectElement).value).toBe(outline.pairs[3].id);
+  expect((screen.getByLabelText("起始墙") as HTMLSelectElement).value).toBe(outline.pairs[0].id);
+  expect(save).toHaveBeenCalledTimes(1);
+  click("查看建议");
+  expect(screen.getByText(/局部.*1 段/)).toBeTruthy();
+  expect(button("定位墙段 1–2").textContent).toMatch(/参与规整.*5\.71°.*0\.00°/);
+  expect(button("定位墙段 2–3").textContent).toMatch(/牵动邻墙.*39\.81°.*42\.71°/);
+  expect(button("定位墙段 3–4").textContent).toMatch(/选区外.*5\.71°.*5\.71°/);
+  expect(button("定位墙段 5–6").textContent).toMatch(/已锁定.*38\.66°.*38\.66°/);
+  expect(screen.queryByText(/整圈/)).toBeNull();
+  const ghost = canvas.querySelector(".pe-overlay")!;
+  const ids = (part: string) =>
+    [...ghost.querySelectorAll('[data-part="' + part + '"]')].map((mark) =>
+      mark.getAttribute("data-pair"),
+    );
+  expect(ids("wall")).toEqual([0, 1, 5].map((i) => outline.pairs[i].id));
+  expect(ids("top")).toEqual(outline.pairs.slice(0, 2).map((p) => p.id));
+  expect(ids("bottom")).toEqual(ids("top"));
+  const plan = screen.getByTestId("plan").querySelector(".pe-plan-ghost")!;
+  expect(plan.querySelectorAll(".pe-stroke")).toHaveLength(3);
+  expect(plan.querySelectorAll(".pe-end")).toHaveLength(2);
+  expect(plan.querySelector("polygon")).toBeNull();
+  click("定位墙段 2–3");
+  expect(wall(1).classList.contains("pe-picked")).toBe(true);
+  expect(
+    screen.getByTestId("plan").querySelector(".pe-plan-primary .pe-picked .pe-hit"),
+  ).toBeTruthy();
+  click("显示建议");
+  expect(canvas.querySelector(".pe-overlay")).toBeNull();
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(last().ring).toEqual(last().previews[0].input);
+});
+
+test("MA2/DR3 range follows physical walls around the seam without crossing a virtual closure", () => {
+  const [a, b, c, d] = room.pairs;
+  const { save } = harness(
+    {
+      ...room,
+      closure: { groupId: "door-1", from: b.id, to: c.id, evidence: "visible" },
+    },
+    true,
+  );
+  click("曼哈顿规整");
+  click("局部");
+  const values = (name: string) =>
+    [...(screen.getByLabelText(name) as HTMLSelectElement).options].map((o) => o.value);
+  expect(values("方向基准")).not.toContain(b.id);
+  expect(values("起始墙")).not.toContain(b.id);
+  fireEvent.change(screen.getByLabelText("起始墙"), { target: { value: d.id } });
+  expect(values("截止墙")).toEqual([d.id, a.id]);
+  expect(screen.getByText(/封口.*2–3/)).toBeTruthy();
+  expect(save).not.toHaveBeenCalled();
 });

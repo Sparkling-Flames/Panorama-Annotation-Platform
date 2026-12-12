@@ -142,7 +142,17 @@ export function Notice({ shell, setWork, m }: { m: Manifest } & Props) {
           <div className="notice-meta">
             <b>{m.participantId}</b>
             <span>
-              {m.tasks.length} {t("张全景", "panoramas")}
+              {new Set(m.tasks.map((j) => j.media.id)).size} {t("张全景", "panoramas")}
+              {m.tasks[0].space && (
+                <>
+                  {" "}
+                  ·{" "}
+                  {m.tasks[0].space.kind === "doorway"
+                    ? t("门洞分房", "Doorway")
+                    : t("候选范围", "Scopes")}{" "}
+                  · {m.tasks.length} {t("项", "tasks")}
+                </>
+              )}
             </span>
             <span>
               {t("包号", "Package")} {m.packageId.slice(0, 8)}

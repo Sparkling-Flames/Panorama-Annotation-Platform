@@ -6,6 +6,7 @@ import { matchesInitialPolicy } from "../project/issue.ts";
 import { rows, type Row } from "../project/rows.ts";
 import { participantCode } from "../validation/fields.ts";
 import { Modal, Thumbnail, type Text } from "../ui/common.tsx";
+import { initialSpaces, prepareSpaces, SpacePicker, type Selection } from "./SpacePicker.tsx";
 import "./allocation.css";
 
 type Props = {
@@ -25,12 +26,16 @@ function inspectHistory(history: Row[], plan: IssuePlan) {
   const matches = history.filter(({ manifest, task }) =>
     selected.get(manifest.participantId)?.has(task.media.id),
   );
-  const repeat = matches.some(({ task }) => matchesInitialPolicy(task, plan));
+  const repeat = matches.some(({ task, manifest }) =>
+    matchesInitialPolicy(task, plan, manifest.tasks),
+  );
   return { matches, repeat };
 }
 
 export function Allocation({ project, initialIds, lang, onClose, onSubmit }: Props) {
   const t: Text = (zh, en) => (lang === "zh" ? zh : en);
+  const [spaces, changeSpaces] = useState<Selection>();
+  const selection = spaces && prepareSpaces(spaces, t);
   const [codes, setCodes] = useState("");
   const [active, setActive] = useState("");
   const [purpose, setPurpose] = useState<IssuePlan["purpose"]>("trial");
@@ -57,10 +62,23 @@ export function Allocation({ project, initialIds, lang, onClose, onSubmit }: Pro
   const people = [...new Set(entries)];
   const person = people.includes(active) ? active : people[0];
   const order = orders.get(person) ?? base;
+  function setMode(kind?: Selection["kind"]) {
+    if (kind === spaces?.kind) return;
+    setConfirmed(false);
+    changeSpaces(kind ? initialSpaces(kind, spaces?.image ?? order[0] ?? all[0], t) : undefined);
+    setTarget(
+      kind === "doorway"
+        ? t("门洞两侧分别闭合", "Outline each room at the doorway")
+        : kind === "candidate"
+          ? t("分别绘制每个候选范围", "Draw each scope separately")
+          : t("相机所在的房间", "The room containing the camera"),
+    );
+  }
   const plan: IssuePlan = {
+    ...(selection?.plan && { spaces: selection.plan }),
     allocations: people.map((participantId) => ({
       participantId,
-      assetIds: orders.get(participantId) ?? base,
+      assetIds: spaces ? [spaces.image] : (orders.get(participantId) ?? base),
     })),
     purpose,
     assist,
@@ -82,20 +100,22 @@ export function Allocation({ project, initialIds, lang, onClose, onSubmit }: Pro
   );
   const invalidCode = people.some((p) => !participantCode(p));
   const missing = plan.allocations.find((a) => !a.assetIds.length);
-  const error = invalidCode
-    ? t("代号过长或含非法字符", "Check code length and characters")
-    : missing
-      ? t(missing.participantId + " 还没有图片", missing.participantId + " has no images")
-      : overLimit
-        ? t("单包最多 1,000 张，文件上限 512 MiB", "At most 1,000 images and 512 MiB per package")
-        : !plan.target || !plan.notice
-          ? t("请填写目标和任务告知", "Enter a target and a notice")
-          : repeat
-            ? t(
-                "同人同任务已分配，请重发原包或更改分配。",
-                "Already assigned. Resend the original package or change assignments.",
-              )
-            : "";
+  const error =
+    selection?.error ||
+    (invalidCode
+      ? t("代号过长或含非法字符", "Check code length and characters")
+      : missing
+        ? t(missing.participantId + " 还没有图片", missing.participantId + " has no images")
+        : overLimit
+          ? t("单包最多 1,000 张，文件上限 512 MiB", "At most 1,000 images and 512 MiB per package")
+          : !plan.target || !plan.notice
+            ? t("请填写目标和任务告知", "Enter a target and a notice")
+            : repeat
+              ? t(
+                  "同人同任务已分配，请重发原包或更改分配。",
+                  "Already assigned. Resend the original package or change assignments.",
+                )
+              : "");
   const allow = people.length > 0 && !error && (!matches.length || confirmed);
 
   function choose(ids: string[]) {
@@ -171,6 +191,20 @@ export function Allocation({ project, initialIds, lang, onClose, onSubmit }: Pro
           {entries.length !== people.length && (
             <span className="hint">{t("重复代号已合并。", "Duplicate codes counted once.")}</span>
           )}
+          <div className="space-modes" role="group" aria-label={t("标注空间", "Space mode")}>
+            <button aria-pressed={!spaces} onClick={() => setMode()}>
+              {t("普通单房", "Single room")}
+            </button>
+            <button
+              aria-pressed={spaces?.kind === "candidate"}
+              onClick={() => setMode("candidate")}
+            >
+              {t("候选范围", "Scopes")}
+            </button>
+            <button aria-pressed={spaces?.kind === "doorway"} onClick={() => setMode("doorway")}>
+              {t("门洞分房", "Doorway")}
+            </button>
+          </div>
           <div className="alloc-options">
             <span>{t("用途", "Use")}</span>
             <label className="check">
@@ -238,117 +272,147 @@ export function Allocation({ project, initialIds, lang, onClose, onSubmit }: Pro
         </section>
         <section className="alloc-preview">
           <div className="alloc-title">
-            <h3>{t("分配预览", "Preview")}</h3>
+            <h3>{spaces ? t("空间定位", "Locate spaces") : t("分配预览", "Preview")}</h3>
             <span className="hint">
-              {t("每人一包，点击代号调整图片和顺序", "One file per person. Select a code to edit.")}
-            </span>
-          </div>
-          <div className="alloc-people">
-            {!people.length && (
-              <p>
-                {t(
-                  "填写代号后可按人调整，默认分配当前选中的图片。",
-                  "Enter codes to assign the selected images to each person.",
-                )}
-              </p>
-            )}
-            {plan.allocations.map(({ participantId: p, assetIds }, i) => (
-              <button
-                key={p}
-                aria-pressed={p === person}
-                className="alloc-person"
-                aria-label={t("编辑 ", "Edit ") + p}
-                onClick={() => setActive(p)}
-              >
-                <b className="clip" title={p}>
-                  {p}
-                </b>
-                <span>
-                  {assetIds.length}
-                  {t(" 张", " images")} · {size(totals[i])}
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="alloc-tools">
-            <span className="clip" title={person}>
-              {person || t("默认图片", "Defaults")} · {order.length} / {all.length}
-            </span>
-            <button className="link" onClick={() => choose(all)}>
-              {t("全选", "All")}
-            </button>
-            <button className="link" onClick={() => choose([])}>
-              {t("清空", "Clear")}
-            </button>
-            {people.length > 1 && (
-              <button
-                className="link"
-                onClick={() => {
-                  setBase(order);
-                  setOrders(new Map());
-                  setConfirmed(false);
-                }}
-              >
-                <Copy />
-                {t("同序分给所有人", "Apply to all")}
-              </button>
-            )}
-          </div>
-          <div className="alloc-assets">
-            {list.map((id, i) => {
-              const a = assets.get(id)!;
-              const name = nameOf(a),
-                selected = included.has(id);
-              return (
-                <div className={"alloc-asset" + (selected ? " selected" : "")} key={id}>
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      aria-label={t("选择 ", "Select ") + name}
-                      checked={selected}
-                      onChange={() =>
-                        choose(selected ? order.filter((v) => v !== id) : [...order, id])
-                      }
-                    />
-                    <span className="alloc-seq">{selected ? i + 1 : "–"}</span>
-                    <Thumbnail id={id} />
-                    <span className="clip" title={name + " · " + size(a.bytes)}>
-                      {name}
-                    </span>
-                  </label>
-                  <span className="alloc-n" aria-label={name + t(" 分配人数", " participants")}>
-                    {counts.get(id) ?? 0}
-                    {t(" 人", " people")}
-                  </span>
-                  {selected && (
-                    <>
-                      <button
-                        className="icon-btn"
-                        disabled={i === 0}
-                        aria-label={t("上移 ", "Move up ") + name}
-                        onClick={() => move(i, -1)}
-                      >
-                        <ArrowUp />
-                      </button>
-                      <button
-                        className="icon-btn"
-                        disabled={i === order.length - 1}
-                        aria-label={t("下移 ", "Move down ") + name}
-                        onClick={() => move(i, 1)}
-                      >
-                        <ArrowDown />
-                      </button>
-                    </>
+              {spaces
+                ? t(
+                    "本图 " + people.length + " 人 · 每人 " + spaces.targets.length + " 项",
+                    people.length + " people · " + spaces.targets.length + " tasks each",
+                  )
+                : t(
+                    "每人一包，点击代号调整图片和顺序",
+                    "One file per person. Select a code to edit.",
                   )}
-                </div>
-              );
-            })}
+            </span>
           </div>
+          {spaces ? (
+            <SpacePicker
+              key={spaces.kind}
+              s={spaces}
+              assets={project.assets}
+              groups={project.packages.map((m) => m.tasks)}
+              nameOf={nameOf}
+              t={t}
+              change={(next) => {
+                changeSpaces(next);
+                setConfirmed(false);
+              }}
+              reuse={(job) => {
+                setPurpose(job.purpose);
+                setTarget(job.target);
+                setAssist(job.assist);
+                setInstruction(job.instruction);
+              }}
+            />
+          ) : (
+            <>
+              <div className="alloc-people">
+                {!people.length && (
+                  <p>
+                    {t(
+                      "填写代号后可按人调整，默认分配当前选中的图片。",
+                      "Enter codes to assign the selected images to each person.",
+                    )}
+                  </p>
+                )}
+                {plan.allocations.map(({ participantId: p, assetIds }, i) => (
+                  <button
+                    key={p}
+                    aria-pressed={p === person}
+                    className="alloc-person"
+                    aria-label={t("编辑 ", "Edit ") + p}
+                    onClick={() => setActive(p)}
+                  >
+                    <b className="clip" title={p}>
+                      {p}
+                    </b>
+                    <span>
+                      {assetIds.length}
+                      {t(" 张", " images")} · {size(totals[i])}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="alloc-tools">
+                <span className="clip" title={person}>
+                  {person || t("默认图片", "Defaults")} · {order.length} / {all.length}
+                </span>
+                <button className="link" onClick={() => choose(all)}>
+                  {t("全选", "All")}
+                </button>
+                <button className="link" onClick={() => choose([])}>
+                  {t("清空", "Clear")}
+                </button>
+                {people.length > 1 && (
+                  <button
+                    className="link"
+                    onClick={() => {
+                      setBase(order);
+                      setOrders(new Map());
+                      setConfirmed(false);
+                    }}
+                  >
+                    <Copy />
+                    {t("同序分给所有人", "Apply to all")}
+                  </button>
+                )}
+              </div>
+              <div className="alloc-assets">
+                {list.map((id, i) => {
+                  const a = assets.get(id)!;
+                  const name = nameOf(a),
+                    selected = included.has(id);
+                  return (
+                    <div className={"alloc-asset" + (selected ? " selected" : "")} key={id}>
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          aria-label={t("选择 ", "Select ") + name}
+                          checked={selected}
+                          onChange={() =>
+                            choose(selected ? order.filter((v) => v !== id) : [...order, id])
+                          }
+                        />
+                        <span className="alloc-seq">{selected ? i + 1 : "–"}</span>
+                        <Thumbnail id={id} />
+                        <span className="clip" title={name + " · " + size(a.bytes)}>
+                          {name}
+                        </span>
+                      </label>
+                      <span className="alloc-n" aria-label={name + t(" 分配人数", " participants")}>
+                        {counts.get(id) ?? 0}
+                        {t(" 人", " people")}
+                      </span>
+                      {selected && (
+                        <>
+                          <button
+                            className="icon-btn"
+                            disabled={i === 0}
+                            aria-label={t("上移 ", "Move up ") + name}
+                            onClick={() => move(i, -1)}
+                          >
+                            <ArrowUp />
+                          </button>
+                          <button
+                            className="icon-btn"
+                            disabled={i === order.length - 1}
+                            aria-label={t("下移 ", "Move down ") + name}
+                            onClick={() => move(i, 1)}
+                          >
+                            <ArrowDown />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
           {!!matches.length && (
             <div className="tip warn alloc-history">
               <strong>{t("同一人已有同图发放记录", "Previous assignments of these images")}</strong>
-              {matches.map(({ task, manifest, receipts, status }) => {
-                const viewed = receipts.some((r) => r.feedbackOpenedAt);
+              {matches.map(({ task, manifest, receipts, status, feedbackOpenedAt }) => {
                 return (
                   <div key={task.id}>
                     <b>
@@ -359,7 +423,7 @@ export function Allocation({ project, initialIds, lang, onClose, onSubmit }: Pro
                       {manifest.batchId.slice(0, 8)} ·{" "}
                       {task.purpose === "trial" ? t("试标", "Trial") : t("正式", "Formal")} ·{" "}
                       {task.assist ? t("可选曼哈顿", "Optional Manhattan") : t("纯手工", "Manual")}{" "}
-                      · {task.target}
+                      · {task.space?.label ?? task.target}
                     </span>
                     <span>
                       {receipts.length
@@ -371,7 +435,7 @@ export function Allocation({ project, initialIds, lang, onClose, onSubmit }: Pro
                           ? t("报告未完成，接触未知", "Reported unfinished, exposure unknown")
                           : t("已发放，接触未知", "Issued, exposure unknown")}
                       {task.source &&
-                        (viewed
+                        (feedbackOpenedAt
                           ? t(" · 已查看反馈", " · Feedback seen")
                           : t(" · 无反馈查看记录", " · No recorded feedback view"))}
                     </span>

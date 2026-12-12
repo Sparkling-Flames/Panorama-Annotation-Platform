@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState, type ReactNode, type RefObject } from "react";
-import type { Lang } from "../model.ts";
+import type { Closure, Lang, Ring } from "../model.ts";
+import type { Space } from "../contracts.ts";
 import type { Room } from "./projections.ts";
 import type { Selection } from "./editing.ts";
 
@@ -8,11 +9,26 @@ export type Common = {
   src: string;
   room: Room;
   proposal?: Room;
+  companion?: Room;
+  anchors?: Space[];
   selection: Selection | null;
   onSelect: (s: Selection) => void;
 };
 
 export const labels = (lang: Lang) => (zh: string, en: string) => (lang === "zh" ? zh : en);
+
+export function evidenceLabel(value: Closure["evidence"], t: ReturnType<typeof labels>) {
+  return value === "visible" ? t("可见", "Visible") : t("推测", "Inferred");
+}
+
+export function closureText(ring: Ring, t: ReturnType<typeof labels>) {
+  const { closure } = ring;
+  if (!closure) return;
+  const number = (id: string) => ring.pairs.findIndex((p) => p.id === id) + 1;
+  return (
+    number(closure.from) + "–" + number(closure.to) + " · " + evidenceLabel(closure.evidence, t)
+  );
+}
 
 export function useMeasure(ref: RefObject<Element | null>) {
   const [size, setSize] = useState({ width: 1, height: 1 });

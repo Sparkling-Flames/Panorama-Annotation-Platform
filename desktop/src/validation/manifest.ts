@@ -1,4 +1,12 @@
-import { FORMAT, type Job, type Manifest, type Media, type Policy } from "../contracts.ts";
+import {
+  FORMAT,
+  type Job,
+  type Manifest,
+  type Media,
+  type Policy,
+  type ResponseItem,
+} from "../contracts.ts";
+import { checkGroup, checkSpace } from "../spaces.ts";
 import { checkRing } from "./drawing.ts";
 import { check, counter, id, incompatible, participantCode, shape, text } from "./fields.ts";
 
@@ -30,11 +38,33 @@ export function requirements(tasks: Job[]) {
   const required = ["single-room"];
   if (tasks.some((t) => t.assist)) required.push("manhattan");
   if (tasks.some((t) => t.source)) required.push("feedback");
+  if (tasks.some((t) => t.space)) required.push("spaces-1");
   return required;
 }
 
+// Only spaces-1 carries these additional fields. Do not return another copy
+// of the source geometry or the feedback text.
+export function spaceContext(job: Job): Pick<ResponseItem, "space" | "policy" | "source"> {
+  const { space, purpose, assist, target, instruction, source } = job;
+  if (!space) return {};
+  return {
+    space,
+    policy: { purpose, assist, target, instruction },
+    ...(source
+      ? {
+          source: {
+            assignmentId: source.assignmentId,
+            revisionId: source.revisionId,
+            recordId: source.recordId,
+          },
+        }
+      : {}),
+  };
+}
+
 function task(job: Job, path: string) {
-  shape(job, "id taskId purpose target instruction assist media source", path);
+  shape(job, "id taskId purpose target instruction assist media source space", path);
+  if (job.space !== undefined) checkSpace(job.space, path + ".space");
   check(id(job.id) && id(job.taskId), path + ".id");
   check(validPolicy(job), path + ".policy");
   shape(job.media, "id file mime width height bytes", path + ".media");
@@ -50,7 +80,13 @@ function task(job: Job, path: string) {
       path + ".source.id",
     );
     check(text(source.feedback), path + ".source.feedback");
-    checkRing(source.ring, job.assist, false, path + ".source.ring");
+    checkRing(
+      source.ring,
+      job.assist,
+      job.space?.kind === "doorway",
+      path + ".source.ring",
+      job.space,
+    );
   }
 }
 
@@ -92,6 +128,7 @@ export function validateManifest(value: unknown): Manifest {
   for (const job of m.tasks) {
     if (job.source) check(!assigned.has(job.source.assignmentId), "source.assignmentId");
   }
+  checkGroup(m.tasks);
   const needed = requirements(m.tasks);
   check(
     Array.isArray(m.requires) &&

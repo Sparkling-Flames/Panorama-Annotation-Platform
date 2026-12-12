@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { unzipSync } from "fflate";
+import { PNG } from "pngjs";
 import { archivePortable } from "../scripts/distribution.mjs";
+import { RELEASE } from "../src/contracts.ts";
+import { readPackage } from "../src/media/index.ts";
+import { ProjectFile } from "../src/storage/project.ts";
 
 test("repacking the Windows program keeps local data on disk and out of the ZIP", (t) => {
   const root = mkdtempSync(join(process.cwd(), "pano-pack-"));
@@ -39,4 +44,47 @@ test("repacking the Windows program keeps local data on disk and out of the ZIP"
     allowed.map((filename) => app + "/" + filename).sort(),
   );
   for (const file of privateFiles) assert.equal(readFileSync(join(root, app, file), "utf8"), file);
+});
+
+test("多空间练习单独制包，项目与两份空白任务匹配，测试点位留在本机", (t) => {
+  const root = mkdtempSync(join(process.cwd(), "pano-spaces-"));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 4 }));
+  const image = join(root, "sample.png");
+  writeFileSync(image, PNG.sync.write(new PNG({ width: 256, height: 128 })));
+  const targets = ["A", "B", "C"].map((label, i) => ({ label, anchor: { u: i / 3, v: 0.5 } }));
+  const config = join(root, "spaces.json");
+  writeFileSync(
+    config,
+    JSON.stringify({
+      doorway: { image, targets: targets.slice(0, 2), a: "PRIVATE_CLICKS" },
+      candidate: { image, targets, b: "PRIVATE_CLICKS" },
+    }),
+  );
+  execFileSync(process.execPath, ["scripts/example.mjs", "--zip", root, "--spaces"], {
+    env: { ...process.env, PANO_SPACES: config, PANO_SCENES: join(root, "missing.json") },
+    windowsHide: true,
+  });
+  const zip = join(root, "PanoSpaces-" + RELEASE + ".zip");
+  execFileSync("tar.exe", ["-xf", zip, "-C", root], { windowsHide: true });
+  const dir = join(root, "Spaces");
+  const project = ProjectFile.open(join(dir, "Spaces.panoproj"));
+  const state = project.state;
+  project.close();
+  assert.equal(state.received.length, 0);
+  assert.ok(!JSON.stringify(state).includes("PRIVATE_CLICKS"));
+  const files = readdirSync(dir).sort();
+  const packs = files.filter((key) => key.endsWith(".panotask"));
+  assert.deepEqual(files, [...packs, "README.txt", "Spaces.panoproj"]);
+  const manifests = packs.map((key) => readPackage(join(dir, key)).manifest);
+  assert.deepEqual(
+    manifests,
+    state.packages.toSorted((a, b) => a.participantId.localeCompare(b.participantId)),
+  );
+  assert.deepEqual(
+    manifests.map((p) => [p.participantId, p.tasks[0].space.kind, p.tasks.length]),
+    [
+      ["DEMO-C", "candidate", 3],
+      ["DEMO-D", "doorway", 2],
+    ],
+  );
 });

@@ -1,13 +1,150 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { addPair, closeRing, toggleGap } from "./editing.ts";
-import { sampleWall, surfaces } from "./projections.ts";
+import { sampleWall, surfaces, thresholdDifference, type Room } from "./projections.ts";
 import type { Ring } from "../model.ts";
+import { ENGINE_VERSION, fit, unproject } from "../geometry/index.ts";
+import { recordPreview } from "../core/history.ts";
+import { Box3, Group, Line, LineDashedMaterial, Mesh, PerspectiveCamera, Vector3 } from "three";
+import { buildModel, modelDistance } from "./scene.ts";
 
 const room = [0.125, 0.375, 0.625, 0.875].reduce<Ring>(
   (r, u) => addPair(r, { u, v: 0.25 }, { u, v: 0.75 }),
   { id: "r", pairs: [], closed: false },
 );
+
+test("DR2/ED5: both rooms fit the portrait 3D pane and remain in frame when expanded or rotated", () => {
+  // Two adjoining rooms with an offset kitchen, in camera heights.
+  const corners = [
+    [-1.5, -3.3],
+    [1.5, -3.3],
+    [2.5, 4.1],
+    [-1.5, 4.1],
+  ].flatMap(([x, z]) => [new Vector3(x, 0, z), new Vector3(x, 1.8, z)]);
+  const bounds = new Box3().setFromPoints(corners);
+  const target = bounds.getCenter(new Vector3());
+  const extent = bounds.getSize(new Vector3()).length();
+  const camera = new PerspectiveCamera(42, 450 / 555);
+  for (const aspect of [450 / 555, 320 / 600, 980 / 460]) {
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    for (const eye of [new Vector3(0.86, 0.9, 1.03), new Vector3(-1, 1.6, -0.3)]) {
+      camera.position.copy(target).addScaledVector(eye.normalize(), modelDistance(camera, extent));
+      camera.lookAt(target);
+      camera.updateMatrixWorld();
+      const points = corners.map((p) => p.clone().project(camera));
+      assert.ok(
+        points.every((p) => Math.max(Math.abs(p.x), Math.abs(p.y)) <= 0.96),
+        "Kitchen corner projected to " + points[7].x + " at " + aspect,
+      );
+    }
+  }
+});
+test("DR2/DR3: each side keeps its own dashed boundary and three physical walls, including at the camera", () => {
+  const sides: Room[] = [];
+  for (const [id, start, far] of [
+    ["A", 0, -2],
+    ["B", 0.1, 2],
+  ] as const) {
+    const side = closeRing(
+      [
+        [-1, start],
+        [1, start],
+        [1, far],
+        [-1, far],
+      ].reduce<Ring>(
+        (r, [x, z]) => {
+          const p = unproject(x, z, 2);
+          return addPair(r, p.top, p.bottom);
+        },
+        { id, closed: false, pairs: [] },
+      ),
+    );
+    const [from, to] = side.pairs;
+    side.closure = { groupId: "door", from: from.id, to: to.id, evidence: "visible" };
+    const geometry = surfaces(side);
+    assert.deepEqual(geometry.issues, []);
+    assert.equal(geometry.faces.length, 2);
+    assert.deepEqual(
+      geometry.walls.map((wall) => wall.id),
+      side.pairs.slice(1).map((p) => p.id),
+    );
+    assert.equal(geometry.closure?.id, from.id);
+    assert.ok(Math.abs(geometry.closure!.a.z - start) < 1e-9);
+    sides.push(geometry);
+  }
+  const [a, b] = sides;
+  const { a: p, b: q } = b.closure!;
+  for (const ends of [
+    [p, q],
+    [q, p],
+  ]) {
+    const diff = thresholdDifference(a, {
+      ...b,
+      closure: { ...b.closure!, a: ends[0], b: ends[1] },
+    })!;
+    assert.ok(diff.angle < 1e-9 && Math.abs(diff.midpoint - 0.1) < 1e-9);
+  }
+  Object.assign(b.ring.closure!, { evidence: "uncertain" });
+  assert.equal(thresholdDifference(a, b), undefined);
+});
+
+test("DR2/DR3: the joint 3D scene keeps both dashed openings, with pickable walls only on the active side", () => {
+  const makeRoom = (id: string, z: number, offset: number) => {
+    const ring = closeRing(
+      [
+        [-1, offset],
+        [1, offset],
+        [1, z],
+        [-1, z],
+      ].reduce<Ring>(
+        (r, [x, y]) => {
+          const p = unproject(x, y, 2);
+          return addPair(r, p.top, p.bottom);
+        },
+        { id, closed: false, pairs: [] },
+      ),
+    );
+    ring.closure = {
+      groupId: "door",
+      from: ring.pairs[0].id,
+      to: ring.pairs[1].id,
+      evidence: "visible",
+    };
+    return surfaces(ring);
+  };
+  const side = makeRoom("A", -2, 0);
+  const companion = makeRoom("B", 2, 0.125);
+  const group = new Group();
+  const picks = buildModel(
+    group,
+    { room: side, companion, mode: "white", selection: null },
+    undefined,
+    4,
+  );
+  const lines = group.children.filter(
+    (obj): obj is Line => obj instanceof Line && obj.material instanceof LineDashedMaterial,
+  );
+  assert.equal(lines.length, 2);
+  const otherCorners = group.children.filter(
+    (obj) => obj instanceof Mesh && obj.geometry.type === "BoxGeometry",
+  );
+  assert.equal(otherCorners.length, companion.points.length * 2);
+  assert.ok(otherCorners.every((obj) => !obj.userData.pick));
+  const z = lines.map((line) => line.geometry.getAttribute("position").getZ(0));
+  assert.ok(z.some((v) => Math.abs(v) < 1e-7));
+  assert.ok(z.includes(0.125));
+  assert.equal(
+    group.children.filter(
+      (obj) => obj instanceof Mesh && obj.geometry.getAttribute("position").count === 6,
+    ).length,
+    10,
+  );
+  assert.deepEqual(
+    picks.filter((m) => m.userData.pick.part === "wall").map((m) => m.userData.pick.id),
+    side.walls.map((w) => w.id),
+  );
+});
 test("ED3/ED5 an open room has no lid or floor; a gap removes only its own wall", () => {
   const open = surfaces(room);
   assert.equal(open.walls.length, 3);
@@ -45,4 +182,44 @@ test("ED3 no imaginary surface across an unparsable wall or a camera-crossing ed
     { u: 0.8, v: 0.75 },
   );
   assert.equal(surfaces(throughCamera).walls.length, 0);
+});
+
+test("MA2/DR3 only the moved corner and both incident walls get 3D fit dashes", () => {
+  const input = closeRing(
+    [0.123, 0.381, 0.623, 0.87].reduce<Ring>(
+      (r, u) => addPair(r, { u, v: 0.26 }, { u: u + 0.002, v: 0.76 }),
+      { id: "room", pairs: [], closed: false },
+    ),
+  );
+  const [a, b, c, d] = input.pairs;
+  input.closure = { groupId: "door", from: b.id, to: c.id, evidence: "visible" };
+  const options = { edges: [d.id, a.id], axis: c.id };
+  const result = fit(input, options);
+  assert.ok(result.ok);
+  assert.deepEqual(
+    result.moves.map((m) => m.id),
+    [a.id],
+  );
+  const [fitRecord] = recordPreview(
+    { ring: input, past: [], future: [], previews: [], sequence: 1 },
+    options,
+    result,
+    ENGINE_VERSION,
+    true,
+  ).previews;
+  const proposal = surfaces(fitRecord.output, fitRecord);
+  const model = new Group();
+  buildModel(
+    model,
+    { room: surfaces(input), proposal, mode: "wire", selection: null },
+    undefined,
+    3,
+  );
+  const dashed = model.children.filter(
+    (o) => o instanceof Line && o.material instanceof LineDashedMaterial,
+  );
+  // One original opening, four horizontal edges and one moved vertical.
+  assert.equal(dashed.length, 6);
+  assert.equal(proposal.closure, undefined);
+  assert.equal(proposal.ring.pairs.length, 4);
 });

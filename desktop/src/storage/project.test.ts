@@ -16,11 +16,23 @@ import { ProjectFile } from "./project.ts";
 import { PNG } from "pngjs";
 import jpeg from "jpeg-js";
 import type { IssuePlan } from "../contracts.ts";
-import { consent, current, finish, saveDraft } from "../core/work.ts";
+import {
+  consent,
+  createWork,
+  current,
+  finish,
+  resultFor,
+  saveDraft,
+  select,
+} from "../core/work.ts";
 import { accept, commit, recordPreview } from "../core/history.ts";
-import { ENGINE_VERSION, fit } from "../geometry/index.ts";
+import { addPair, closeRing, edgeRef, setClosure } from "../editor/editing.ts";
+import { ENGINE_VERSION, fit, unproject } from "../geometry/index.ts";
 import { handleProject } from "../main/projectEngine.ts";
 import { readJson, readPackage } from "../media/index.ts";
+import { checkDecisions } from "../project/decisions.ts";
+import { atReview } from "../project/reviewFrame.ts";
+import { compare } from "../consensus/index.ts";
 import { rows } from "../project/index.ts";
 import { WorkFile } from "./worker.ts";
 
@@ -179,6 +191,74 @@ test("EX2–5 WR3–5 MA4 RV1 real project → worker → project roundtrip and 
   }
 });
 
+test("DR2/WR4 启用、改选和恢复项目都不能把同一轮廓算作两室", (t) => {
+  const { dir, project, a, outgoing } = fixture(t);
+  const db = ProjectFile.create(project, "门洞");
+  const duplicate = /同一轮廓|Identical room/i;
+  let wrong: string;
+  try {
+    const request = plan(db.addImages([a]).added[0].id);
+    request.spaces = {
+      kind: "doorway",
+      targets: [
+        { label: "餐厅", anchor: { u: 0.5, v: 0.5 } },
+        { label: "厨房", anchor: { u: 0, v: 0.5 } },
+      ],
+    };
+    db.issue(request, outgoing);
+    const m = db.state.packages[0];
+    const [left, right] = m.tasks;
+    function send(id: string, z: number) {
+      const w = select(consent(createWork(m)), id);
+      const draft = current(w).draft!;
+      let ring = draft.drawing.ring;
+      for (const [x, depth] of [
+        [-1, 0],
+        [1, 0],
+        [1, z],
+        [-1, z],
+      ]) {
+        const { top, bottom } = unproject(x, depth, 2);
+        ring = addPair(ring, top, bottom);
+      }
+      ring = setClosure(
+        closeRing(ring),
+        edgeRef(ring, ring.pairs[0].id)!,
+        left.space!.groupId,
+        "visible",
+      );
+      const saved = saveDraft(w, id, { ...draft, drawing: commit(draft.drawing, ring) });
+      const path = join(dir, id + z + ".panoresult");
+      writeFileSync(path, JSON.stringify(resultFor(finish(saved))));
+      return db.receive([path])[0];
+    }
+    assert.equal(send(left.id, -2).added, 1);
+    db.disable(left.id, true);
+    assert.equal(send(right.id, -2).added, 1);
+    wrong = db.state.received[1].recordId;
+    assert.throws(() => db.disable(left.id, false), duplicate);
+    assert.deepEqual(db.state.disabled, [left.id]);
+    assert.equal(send(right.id, 2).conflicts, 1);
+    db.disable(left.id, false);
+    assert.throws(() => db.resolve(right.id, wrong, "与餐厅相同"), duplicate);
+    assert.equal(db.state.choices.length, 0);
+    db.resolve(right.id, db.state.received[2].recordId, "厨房在门槛另一侧");
+  } finally {
+    db.close();
+  }
+  const restored = ProjectFile.open(project);
+  try {
+    assert.equal(restored.state.received.length, 3);
+    assert.equal(rows(restored.state)[1].selected?.recordId, restored.state.received[2].recordId);
+  } finally {
+    restored.close();
+  }
+  const sql = new DatabaseSync(project);
+  sql.prepare("UPDATE workspace SET data=json_set(data, '$.choices[0].recordId', ?)").run(wrong);
+  sql.close();
+  assert.throws(() => ProjectFile.open(project).close(), duplicate);
+});
+
 test("EX3 failed registration rolls back the entire batch, leaves no stray files and preserves prior output", (t) => {
   const { project, a, outgoing } = fixture(t);
   const db = ProjectFile.create(project, "写入失败");
@@ -273,5 +353,99 @@ test("EX3–4 a corrupt second image aborts the whole issue and removes earlier 
     assert.deepEqual(reopened.state.packages, []);
   } finally {
     reopened.close();
+  }
+});
+
+test("RV5 保存未决和参考副本，历史分母、同号异稿及墙证据在重开后可复算", (t) => {
+  const { dir, project, a, outgoing } = fixture(t);
+  const db = ProjectFile.create(project, "冻结复核");
+  const base = plan(db.addImages([a]).added[0].id);
+  base.allocations.push({ ...base.allocations[0], participantId: "W-03" });
+  const files = db.issue(base, outgoing).map((file, i) => submit(dir, file, "W" + i));
+  db.receive(files.slice(0, 2));
+  const taskId = db.state.packages[0].tasks[0].taskId;
+  const request = {
+    taskId,
+    filter: {},
+    reviewer: "R1",
+    reason: "第三人未交，保留未决",
+    adjustments: [],
+    inspected: [],
+  };
+  assert.throws(() => db.saveReview({ ...request, reviewer: "" }), /复核人|reviewer/i);
+  const open = db.saveReview(request);
+  db.receive(files.slice(2));
+  const current = compare(rows(db.state), taskId);
+  const { a: left, b: right } = current.walls[0];
+  const reference = structuredClone(current.ring!);
+  reference.pairs[0].bottom.v += 0.001;
+  reference.pairs[0].bottom.source = "manual";
+  const saved = db.saveReview({
+    ...request,
+    basis: "algorithm",
+    reason: "以原图复核角点",
+    reference,
+    inspected: [[left, right]],
+  });
+  const collision = readJson(files[0]) as { items: { revisions: { note: string }[] }[] };
+  collision.items[0].revisions[0].note = "同号异稿";
+  const other = join(dir, "another.panoresult");
+  writeFileSync(other, JSON.stringify(collision));
+  db.receive([other]);
+  const replacement = db.state.received.at(-1)!;
+  db.resolve(replacement.revision.assignmentId, replacement.recordId, "核实后改选");
+  db.close();
+  const reopened = ProjectFile.open(project);
+  try {
+    const dest = join(dir, "review.json");
+    reopened.export(dest, "reviews");
+    const data = JSON.parse(readFileSync(dest, "utf-8"));
+    const [first, second] = data.reviews;
+    assert.equal(first.id, open);
+    assert.equal(first.algorithm.N, 2);
+    assert.equal(first.expert.state, "open");
+    assert.equal(first.algorithm.ring, undefined);
+    assert.equal(second.id, saved);
+    assert.equal(second.algorithm.N, 3);
+    assert.equal(second.expert.state, "reference");
+    const previousWording = structuredClone(reopened.state);
+    previousWording.reviews![0].algorithm.issues[0].zh = "首答不足三位。";
+    checkDecisions(previousWording);
+    const unreadable = structuredClone(reopened.state);
+    Object.assign(unreadable.reviews![0].algorithm.excluded[0], { reason: null });
+    assert.throws(() => checkDecisions(unreadable), /review|复核/);
+    const corrupted = structuredClone(reopened.state);
+    corrupted.reviews![1].algorithm.filter.assignmentIds = [];
+    assert.throws(() => checkDecisions(corrupted), /review|复核/);
+    const lost = structuredClone(reopened.state);
+    lost.reviews![0].algorithm.excluded = [];
+    assert.throws(() => checkDecisions(lost), /review|复核/);
+    assert.deepEqual(second.expert.reference, reference);
+    assert.deepEqual(second.algorithm.ring, current.ring);
+    assert.notEqual(second.algorithm.inputs[0].recordId, replacement.recordId);
+    const then = rows(atReview(reopened.state, second.frame))[0];
+    assert.equal(then.receipts.length, 1);
+    assert.equal(then.selected?.recordId, second.algorithm.inputs[0].recordId);
+    const link = second.inspected[0];
+    assert.deepEqual(link.direct, ["W-01", "W-02", "W-03"]);
+    for (const input of second.algorithm.inputs) {
+      const memberIndex = (id: string) =>
+        second.algorithm.groups
+          .find((g: { id: string }) => g.id === id)
+          .members.find((m: { recordId: string }) => m.recordId === input.recordId).index;
+      assert.equal(Math.abs(memberIndex(link.a) - memberIndex(link.b)) % 2, 1);
+    }
+  } finally {
+    reopened.close();
+  }
+  handleProject({ action: "open", paths: [project] });
+  try {
+    const latest = handleProject({ action: "compare", data: { taskId, filter: {} } }) as ReturnType<
+      typeof compare
+    >;
+    assert.equal(latest.inputs[0].recordId, replacement.recordId);
+    assert.equal(latest.N, 3);
+  } finally {
+    handleProject({ action: "close" });
   }
 });

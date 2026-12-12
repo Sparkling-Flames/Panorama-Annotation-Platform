@@ -4,6 +4,8 @@ export {
   project,
   unproject,
   hasEdge,
+  isVirtual,
+  protectedPair,
   updateBaselines,
   type Point3,
 } from "./projection.ts";

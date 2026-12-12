@@ -1,26 +1,27 @@
-import { Check, Eye, EyeOff, LockKeyhole, ScanLine, X } from "lucide-react";
+import { DraftingCompass, Eye, LockKeyhole, LockKeyholeOpen, X } from "lucide-react";
 import type { FitOptions, Preview, Ring } from "../model.ts";
-import { hasEdge, project, type Issue } from "../geometry/index.ts";
-import { edgeRef, isCurrent, toggleLock, type Edge } from "./editing.ts";
+import { hasEdge, isVirtual, type Issue } from "../geometry/index.ts";
+import { edgeRef, isCurrent, lockable, toggleLock, type Edge } from "./editing.ts";
+import { edgeName } from "./fitComparison.ts";
+import { FitReview } from "./FitReview.tsx";
 import { Issues } from "./Inspector.tsx";
 import { labels, Tool, type Common } from "./shared.tsx";
 
+export { FitReview };
 export type Constraints = { edges?: Edge[]; axis?: Edge };
 
-function edgeRun(r: Ring, first: string, last: string) {
-  const start = r.pairs.findIndex((p) => p.id === first);
-  const end = r.pairs.findIndex((p) => p.id === last);
-  const n = r.pairs.length;
-  return Array.from({ length: ((end - start + n) % n) + 1 }, (_, i) =>
-    edgeRef(r, r.pairs[(start + i) % n].id)!,
-  );
-}
-
-export function staleSelection(r: Ring, scope: Constraints) {
-  const edges = scope.edges ?? [];
-  if (scope.axis && !isCurrent(r, scope.axis)) return true;
-  return edges.some(
-    (edge, i) => !isCurrent(r, edge) || (i > 0 && edges[i - 1].second !== edge.first),
+export function staleSelection(ring: Ring, scope: Constraints) {
+  const usable = (edge: Edge) =>
+    isCurrent(ring, edge) &&
+    !isVirtual(
+      ring,
+      ring.pairs.findIndex((p) => p.id === edge.first),
+    );
+  if (scope.axis && !usable(scope.axis)) return true;
+  return (
+    scope.edges?.some(
+      (edge, i, edges) => !usable(edge) || (i > 0 && edges[i - 1].second !== edge.first),
+    ) ?? false
   );
 }
 
@@ -39,189 +40,199 @@ type AssistanceProps = Common & {
 
 export function Assistance(props: AssistanceProps) {
   const { lang, room, selection, scope, change, preview, problems, close, onSelect } = props;
+  if (preview) return <FitReview {...props} preview={preview} actions={props} />;
   const t = labels(lang);
   const { ring } = room;
   const { pairs } = ring;
+  const n = pairs.length;
   const i = pairs.findIndex((p) => p.id === selection?.id);
   const chosen = pairs[i];
-  const n = pairs.length;
-  const lockWall = selection?.part === "wall";
-  const locked = !!chosen?.locked && (!lockWall || !!pairs[(i + 1) % n].locked);
-  const edge = (index: number) => index + 1 + "–" + (((index + 1) % n) + 1);
-  const options = pairs.map((p, j) => (
-    <option key={p.id} value={p.id}>
-      {edge(j)}
-    </option>
-  ));
-  const first = scope.edges?.[0].first;
-  const last = scope.edges?.at(-1)?.first;
+  const wall = selection?.part === "wall";
+  const lockIds = chosen
+    ? lockable(ring, wall ? [chosen.id, pairs[(i + 1) % n].id] : [chosen.id])
+    : [];
+  const locked = lockIds.every((id) => pairs.some((p) => p.id === id && p.locked));
   const stale = staleSelection(ring, scope);
   const local = !!scope.edges;
-  const axis = scope.axis;
-  const selected = chosen ?? pairs[0];
-  const editable = ring.closed && !stale;
+  const first = scope.edges?.[0].first;
+  const last = scope.edges?.at(-1)?.first;
+  const activeIssues = problems.length
+    ? problems
+    : room.issues.filter((issue) => issue.code !== "open" && issue.code !== "count");
   const label = t("查看建议", "Preview fit");
-  const moved = preview?.input.pairs.flatMap((p, j) => {
-    const a = project(p),
-      b = project(preview.output.pairs[j]);
-    if (!a || !b) return [];
-    const shift = Math.hypot(a.x - b.x, a.z - b.z);
-    return shift > 1e-9 ? [{ id: p.id, i: j, shift }] : [];
-  });
-  const affected = pairs.flatMap((_, j) =>
-    moved?.some((q) => q.i === j || q.i === (j + 1) % n) ? [edge(j)] : [],
+
+  // A closure cuts the cycle into a single ordered run. A normal room can wrap.
+  const cut = pairs.findIndex((_, j) => isVirtual(ring, j));
+  const walls = Array.from({ length: n }, (_, k) => (cut + 1 + k) % n).filter(
+    (j) => j !== cut && hasEdge(ring, j),
   );
-  const angle = preview ? (preview.angle * 180) / Math.PI : 0;
-  const setScope = (range?: Edge[]) => change({ ...scope, edges: range });
-  const activeIssues = problems.length ? problems : room.issues;
+  const start = walls.findIndex((j) => pairs[j].id === first);
+  const ends = cut < 0 ? walls : walls.slice(start);
+  const options = (indices: number[]) =>
+    indices.map((j) => (
+      <option key={pairs[j].id} value={pairs[j].id}>
+        {edgeName(ring, j)}
+      </option>
+    ));
+  function range(from: string, to: string) {
+    const a = walls.findIndex((j) => pairs[j].id === from);
+    const b = walls.findIndex((j) => pairs[j].id === to);
+    const run =
+      a <= b
+        ? walls.slice(a, b + 1)
+        : cut < 0
+          ? [...walls.slice(a), ...walls.slice(0, b + 1)]
+          : [walls[a]];
+    change({ ...scope, edges: run.map((j) => edgeRef(ring, pairs[j].id)!) });
+  }
+  const selected = walls.includes(i) ? chosen : pairs[walls[0]];
+  const editable = ring.closed && !stale && !!walls.length && !room.issues.length;
   return (
-    <div className="pe-assist-inner">
+    <div className="pe-assist-inner pe-fit-setup">
       <div className="pe-heading">
-        <ScanLine className="pe-indicator" />
+        <DraftingCompass className="pe-indicator" />
         <strong>{t("曼哈顿规整", "Manhattan fit")}</strong>
         <span className="pe-grow" />
-        {!preview && (
-          <Tool label={t("关闭规整面板", "Close panel")} onClick={close}>
-            <X />
-          </Tool>
-        )}
-        {preview && (
-          <Tool label={t("显示建议", "Show fit")} active={props.show} onClick={props.toggle}>
-            {props.show ? <Eye /> : <EyeOff />}
-            {props.show ? t("叠加", "Overlay") : t("原稿", "Original")}
-          </Tool>
+        <Tool label={t("关闭规整面板", "Close panel")} onClick={close}>
+          <X />
+        </Tool>
+      </div>
+      <div className="pe-fit-options">
+        <Issues issues={activeIssues} ring={ring} lang={lang} onSelect={onSelect} />
+        {stale ? (
+          <div className="pe-stale">
+            <p>
+              {t("引用的墙段已变化，请重新选择。", "A referenced wall changed. Select it again.")}
+            </p>
+            <Tool label={t("重选范围", "Clear selection")} onClick={() => change({})}>
+              {t("重选范围", "Clear selection")}
+            </Tool>
+          </div>
+        ) : !ring.closed ? (
+          <p>
+            {t(
+              "先画完上下点并闭合轮廓，再选择墙段和方向基准。",
+              "Finish the point pairs and close the outline to choose walls and a reference.",
+            )}
+          </p>
+        ) : (
+          <>
+            {!activeIssues.length && (
+              <p>
+                {t(
+                  "将墙段调至平行或垂直，采用前保留原稿。",
+                  "Preview parallel or perpendicular walls. Apply to update your points.",
+                )}
+              </p>
+            )}
+            <div className="pe-scope">
+              <span>{t("范围", "Scope")}</span>
+              <Tool
+                label={t("整圈", "All walls")}
+                active={!local}
+                onClick={() => change({ ...scope, edges: undefined })}
+              >
+                {t("整圈", "All")}
+              </Tool>
+              <Tool
+                label={t("局部", "Range")}
+                active={local}
+                disabled={!selected}
+                onClick={() => range(selected.id, selected.id)}
+              >
+                {t("局部", "Range")}
+              </Tool>
+              {first && last ? (
+                <>
+                  <select
+                    aria-label={t("起始墙", "First wall")}
+                    value={first}
+                    onChange={(e) => {
+                      range(e.target.value, last);
+                      onSelect({ id: e.target.value, part: "wall" });
+                    }}
+                  >
+                    {options(walls)}
+                  </select>
+                  <span>→</span>
+                  <select
+                    aria-label={t("截止墙", "Last wall")}
+                    value={last}
+                    onChange={(e) => {
+                      range(first, e.target.value);
+                      onSelect({ id: e.target.value, part: "wall" });
+                    }}
+                  >
+                    {options(ends)}
+                  </select>
+                </>
+              ) : (
+                <span className="pe-caption">{t("跳过锁定墙", "Skip locked walls")}</span>
+              )}
+            </div>
+            <div className="pe-axis">
+              <span>{t("方向基准", "Reference")}</span>
+              <select
+                aria-label={t("方向基准", "Reference")}
+                value={scope.axis?.first ?? ""}
+                onChange={(e) => change({ ...scope, axis: edgeRef(ring, e.target.value) })}
+              >
+                <option value="">{t("自动估计", "Automatic")}</option>
+                {options(walls)}
+              </select>
+              {wall && walls.includes(i) && scope.axis?.first !== chosen.id && (
+                <Tool
+                  kind="pe-fit-use-wall"
+                  label={t(
+                    "以墙段 " + edgeName(ring, i) + " 为基准",
+                    "Use wall " + edgeName(ring, i) + " as reference",
+                  )}
+                  onClick={() => change({ ...scope, axis: edgeRef(ring, chosen.id) })}
+                >
+                  {t("用 " + edgeName(ring, i) + " 定轴", "Use " + edgeName(ring, i))}
+                </Tool>
+              )}
+            </div>
+            <div className="pe-fit-lock">
+              <span>{t("点墙并锁定可保留斜墙", "Lock sloped walls")}</span>
+              {!!lockIds.length && (
+                <Tool
+                  label={wall ? t("锁定选中墙段", "Lock wall") : t("锁定选中转角", "Lock corner")}
+                  active={locked}
+                  onClick={() => props.edit(toggleLock(ring, lockIds))}
+                >
+                  {locked ? <LockKeyholeOpen /> : <LockKeyhole />}
+                  {(locked ? t("解锁", "Unlock ") : t("锁定", "Lock ")) +
+                    (wall ? t("墙 ", "wall ") + edgeName(ring, i) : t("角 ", "corner ") + (i + 1))}
+                </Tool>
+              )}
+            </div>
+            {cut >= 0 && (
+              <p>
+                {t("封口 ", "Closure ") +
+                  edgeName(ring, cut) +
+                  t(" 不参与规整，两端固定。", " excluded. Both ends stay fixed.")}
+              </p>
+            )}
+          </>
         )}
       </div>
-      {preview ? (
-        <div className="pe-review-fit">
-          <p className="pe-caption">
-            {t("主方向 ", "Axes ")}
-            {angle.toFixed(1)}° / {(angle + 90).toFixed(1)}°
-          </p>
-          <div className="pe-changes">
-            <span>
-              {t("影响墙段 ", "Affected walls ")}
-              {affected.join(" · ")}
-            </span>
-            <p>{t("移动量（相机高度）", "Movement in camera heights")}</p>
-            {moved?.map((m) => (
-              <button
-                type="button"
-                key={m.id}
-                onClick={() => onSelect({ id: m.id, part: "bottom" })}
-              >
-                <b>{m.i + 1}</b> {m.shift.toPrecision(3)}
-              </button>
-            ))}
-          </div>
-          <div className="pe-actions">
-            <Tool label={t("放弃建议", "Discard")} onClick={close}>
-              {t("放弃", "Discard")}
-            </Tool>
-            <Tool label={t("采用建议", "Apply fit")} kind="pe-primary" onClick={props.adopt}>
-              <Check />
-              {t("采用建议", "Apply fit")}
-            </Tool>
-          </div>
-        </div>
-      ) : (
-        <>
-          {stale ? (
-            <div className="pe-stale">
-              <p>
-                {t("引用的墙段已变化，请重新选择。", "A referenced wall changed. Select it again.")}
-              </p>
-              <Tool label={t("重选范围", "Clear selection")} onClick={() => change({})}>
-                {t("重选范围", "Clear selection")}
-              </Tool>
-            </div>
-          ) : ring.closed ? (
-            <>
-              <div className="pe-scope">
-                <Tool label={t("整圈", "All walls")} active={!local} onClick={() => setScope()}>
-                  {t("整圈", "All")}
-                </Tool>
-                <Tool
-                  label={t("局部", "Range")}
-                  active={local}
-                  onClick={() => setScope(edgeRun(ring, selected.id, selected.id))}
-                >
-                  {t("局部", "Range")}
-                </Tool>
-                {first && last && (
-                  <>
-                    <select
-                      aria-label={t("起始墙", "First wall")}
-                      value={first}
-                      onChange={(e) => setScope(edgeRun(ring, e.target.value, last))}
-                    >
-                      {options}
-                    </select>
-                    <span>→</span>
-                    <select
-                      aria-label={t("截止墙", "Last wall")}
-                      value={last}
-                      onChange={(e) => setScope(edgeRun(ring, first, e.target.value))}
-                    >
-                      {options}
-                    </select>
-                  </>
-                )}
-                {!first && (
-                  <span className="pe-caption">{t("保留已锁定斜墙", "Skips locked walls")}</span>
-                )}
-              </div>
-              <label className="pe-axis">
-                <span>{t("方向基准", "Reference")}</span>
-                <select
-                  aria-label={t("方向基准", "Reference")}
-                  value={axis?.first ?? ""}
-                  onChange={(e) => change({ ...scope, axis: edgeRef(ring, e.target.value) })}
-                >
-                  <option value="">{t("自动估计", "Automatic")}</option>
-                  {options}
-                </select>
-                {chosen && hasEdge(ring, i) && (
-                  <Tool
-                    active={locked}
-                    label={
-                      lockWall ? t("锁定选中墙段", "Lock wall") : t("锁定选中转角", "Lock corner")
-                    }
-                    onClick={() =>
-                      props.edit(
-                        toggleLock(
-                          ring,
-                          lockWall ? [chosen.id, pairs[(i + 1) % n].id] : [chosen.id],
-                        ),
-                      )
-                    }
-                  >
-                    <LockKeyhole />
-                    {lockWall ? edge(i) : i + 1}
-                  </Tool>
-                )}
-              </label>
-            </>
-          ) : null}
-          <Issues issues={activeIssues} ring={ring} lang={lang} onSelect={onSelect} />
-          <div className="pe-actions">
-            <Tool
-              label={label}
-              kind="pe-primary"
-              disabled={!editable || room.issues.length > 0}
-              onClick={() => {
-                const options: FitOptions = {};
-                if (scope.edges) options.edges = scope.edges.map((e) => e.first);
-                if (scope.axis) options.axis = scope.axis.first;
-                props.request(options);
-              }}
-            >
-              <ScanLine />
-              {label}
-            </Tool>
-          </div>
-        </>
-      )}
+      <div className="pe-actions">
+        <Tool
+          label={label}
+          kind="pe-primary"
+          disabled={!editable}
+          onClick={() => {
+            const options: FitOptions = {};
+            if (scope.edges) options.edges = scope.edges.map((e) => e.first);
+            if (scope.axis) options.axis = scope.axis.first;
+            props.request(options);
+          }}
+        >
+          <Eye />
+          {label}
+        </Tool>
+      </div>
     </div>
   );
 }

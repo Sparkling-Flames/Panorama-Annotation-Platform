@@ -3,7 +3,9 @@ import {
   EPS,
   baselineFor,
   distance,
+  isVirtual,
   project,
+  protectedPair,
   unproject,
   updateBaselines,
   wrap,
@@ -176,9 +178,15 @@ export function fit(ring: Ring, options: FitOptions = {}): FitResult {
   const { pairs } = needsManualLengths ? updateBaselines(ring, ring) : ring;
   const n = pairs.length;
   const before = pairs.map((p) => project(p)!);
-  const eligible = pairs.map((p, i) => !(p.locked && pairs[(i + 1) % n].locked));
+  // Solve with temporary locks. The user's explicit locks and clicks stay untouched.
+  const fixed = ring.closure
+    ? pairs.map((p) => (protectedPair(ring, p.id) ? { ...p, locked: true } : p))
+    : pairs;
+  const eligible = fixed.map((p, i) => !(p.locked && fixed[(i + 1) % n].locked));
   const requested = options.edges && new Set(options.edges);
-  const selected = requested ? pairs.map((p) => requested.has(p.id)) : eligible;
+  const selected = requested
+    ? pairs.map((p, i) => requested.has(p.id) && !isVirtual(ring, i))
+    : eligible;
   const count = selected.filter(Boolean).length;
   const runs = selected.filter((v, i) => v && !selected[(i + n - 1) % n]).length;
   if (!count || (requested && (runs > 1 || count !== options.edges!.length))) {
@@ -194,7 +202,7 @@ export function fit(ring: Ring, options: FitOptions = {}): FitResult {
   let angle: number;
   if (options.axis !== undefined) {
     const i = pairs.findIndex((p) => p.id === options.axis);
-    if (i < 0)
+    if (i < 0 || isVirtual(ring, i))
       return failure(
         issue("axis", [], "原基准墙已变化，请重新选择。", "Select a reference wall again."),
       );
@@ -241,12 +249,12 @@ export function fit(ring: Ring, options: FitOptions = {}): FitResult {
     }
     constraints.push(dx > dz ? "z" : "x");
   }
-  const conflict = solve("x", local, constraints, pairs) ?? solve("z", local, constraints, pairs);
+  const conflict = solve("x", local, constraints, fixed) ?? solve("z", local, constraints, fixed);
   if (conflict) return failure(conflict);
 
   const moves: { id: string; distance: number }[] = [];
   const output = pairs.map((pair, i) => {
-    if (pair.locked || !(selected[i] || selected[(i + n - 1) % n])) return pair;
+    if (fixed[i].locked || !(selected[i] || selected[(i + n - 1) % n])) return pair;
     const p = local[i],
       x = p.x * cos - p.z * sin,
       z = p.z * cos + p.x * sin;

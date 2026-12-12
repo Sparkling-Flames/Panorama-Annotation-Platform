@@ -85,6 +85,14 @@ export function progressCSV(project: Project, batchId?: string): string {
     "actual",
     "feedback_opened",
     "reason",
+    "space_mode",
+    "space_group",
+    "space_key",
+    "space_label",
+    "closure_evidence",
+    "closure_from",
+    "closure_to",
+    "actual_space_key",
   ];
   const selectedRows = batchRows(project, batchId);
   const records = selectedRows.map(({ manifest, task, receipts, selected, status, reason }) => [
@@ -105,6 +113,14 @@ export function progressCSV(project: Project, batchId?: string): string {
     selected?.revision.actual ?? "",
     receipts.some((r) => r.feedbackOpenedAt) ? "reported" : "",
     reason ?? "",
+    task.space?.kind ?? "single",
+    task.space?.groupId ?? "",
+    task.space?.key ?? "",
+    task.space?.label ?? "",
+    selected?.revision.ring.closure?.evidence ?? "",
+    selected?.revision.ring.closure?.from ?? "",
+    selected?.revision.ring.closure?.to ?? "",
+    selected?.revision.actualSpaceKey ?? "",
   ]);
   return (
     "\ufeff" + [header, ...records].map((line) => line.map(cell).join(",")).join("\r\n") + "\r\n"

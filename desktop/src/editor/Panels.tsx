@@ -10,10 +10,12 @@ import {
   ZoomIn,
 } from "lucide-react";
 import type { Lang, Ring, UV } from "../model.ts";
+import { isVirtual, protectedPair } from "../geometry/index.ts";
 import type { Selection } from "./editing.ts";
-import { labels, Tool, type Common } from "./shared.tsx";
+import { evidenceLabel, labels, Tool, type Common } from "./shared.tsx";
 import { Loupe } from "./Panorama.tsx";
 import { Plan } from "./Plan.tsx";
+import { thresholdDifference } from "./projections.ts";
 import { ModelPane } from "./ModelPane.tsx";
 
 type StripProps = {
@@ -48,7 +50,10 @@ export function CornerStrip({ lang, ring, selection, busy, select }: StripProps)
         }}
       >
         {pairs.map((p, i) => (
-          <div key={p.id} className={p.gapAfter ? "pe-break" : ""}>
+          <div
+            key={p.id}
+            className={p.gapAfter ? "pe-break" : isVirtual(ring, i) ? "pe-threshold" : ""}
+          >
             <Tool
               label={t("选择第 " + (i + 1) + " 个角", "Select corner " + (i + 1))}
               disabled={busy}
@@ -56,7 +61,7 @@ export function CornerStrip({ lang, ring, selection, busy, select }: StripProps)
               onClick={() => select({ id: p.id, part: "bottom" })}
             >
               {i + 1}
-              {p.locked && <LockKeyhole />}
+              {protectedPair(ring, p.id) && <LockKeyhole />}
             </Tool>
             {p.gapAfter && i < n - 1 && <Unlink />}
           </div>
@@ -104,6 +109,9 @@ export function PreviewPane({
   const [tab, setTab] = useState<"plan" | "model" | "loupe">("plan");
   const [openedModel, setOpenedModel] = useState(false);
   const [hover, setHover] = useState<UV>();
+  const otherEvidence = common.companion?.ring.closure?.evidence;
+  const difference =
+    common.companion && tab !== "loupe" && thresholdDifference(common.room, common.companion);
 
   // Pointer coordinates update only the magnifier. Other views keep their camera.
   useEffect(() => {
@@ -171,7 +179,33 @@ export function PreviewPane({
           />
         )}
       </div>
-      <div className="pe-assumption">{caption}</div>
+      <div className="pe-assumption">
+        {common.companion && tab !== "loupe" ? (
+          <span className="pe-room-key">
+            <b>● {common.anchors?.[0]?.key ?? t("本侧", "Current")}</b>
+            <b>
+              ■ {common.anchors?.[1]?.key ?? t("另一侧", "Other")} ·{" "}
+              {otherEvidence ? evidenceLabel(otherEvidence, t) : t("未定位", "Unmarked")}
+            </b>
+            {t("同一相机 · 虚线为封口", "Shared view · dashed openings")}
+          </span>
+        ) : (
+          caption
+        )}
+        {difference && (
+          <span
+            className="pe-opening-diff"
+            title={t(
+              "俯视图中两条封口的方向差和中点距离。此距离不能代表墙厚。",
+              "Top view of the two openings. Midpoint distance does not measure wall thickness.",
+            )}
+          >
+            {t("封口夹角 ", "Angle ")}
+            {difference.angle.toFixed(1)}° · {t("中点距 ", "Midpoints ")}
+            {difference.midpoint.toFixed(2)} {t("× 相机高", "× camera height")}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
