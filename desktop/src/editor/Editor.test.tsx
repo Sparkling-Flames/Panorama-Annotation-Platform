@@ -4,6 +4,7 @@ import { expect, test, vi } from "vitest";
 import { mockViewport } from "../../tests/viewport.ts";
 import type { Drawing, Ring } from "../model.ts";
 import { Editor } from "./Editor.tsx";
+import * as scene from "./scene.ts";
 import { Panorama } from "./Panorama.tsx";
 import { surfaces } from "./projections.ts";
 import { FULL } from "./viewport.ts";
@@ -395,6 +396,24 @@ test("MA6 single-corner refinement keeps the neighbours and changes only the sel
   expect(pairs[2].bottom.u).toBeCloseTo(612 / 1024);
   checkDrawing(last(), true);
 });
+test("MA2 switching 3D layers after adoption leaves the draft alone and expires on edit", () => {
+  const update=vi.fn();
+  const renderer=vi.spyOn(scene,"createScene").mockReturnValue({update,dispose:vi.fn(),fit:vi.fn()});
+  try {
+    const {last,canvas}=harness(measuredRoom,true);
+    click("整圈拉直预览");
+    click("采用建议");
+    const saved=last();
+    click("三维");
+    click("原稿");
+    expect(update.mock.calls.at(-1)![0].room.ring).toEqual(saved.previews[0].input);
+    click("修正后");
+    expect(last()).toBe(saved);
+    fireEvent.keyDown(canvas,{key:"ArrowDown"});
+    expect(screen.queryByRole("button",{name:"修正后"})).toBeNull();
+  } finally {renderer.mockRestore()}
+});
+
 test("ED5 missing WebGL preserves an editable main view, read-only review cannot trigger any edits", () => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   const { save, canvas } = harness(room, true, true);
