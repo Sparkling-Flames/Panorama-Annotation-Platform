@@ -286,6 +286,9 @@ test("WR1/MA4: a restored assist must match both sides of its undo step", () => 
   const applied = accept(preview, preview.previews[0].id, true);
   const check = (drawing: Drawing) => validateDraft({ ...draft, drawing }, other);
   check(redo(undo(applied)));
+  const unlinked = structuredClone(applied);
+  delete unlinked.past.at(-1)!.assistId;
+  invalid(() => check(unlinked));
   // Serialized snapshots do not share objects with the recorded preview.
   const damaged: Drawing = JSON.parse(JSON.stringify(applied));
   damaged.ring.pairs.pop();
