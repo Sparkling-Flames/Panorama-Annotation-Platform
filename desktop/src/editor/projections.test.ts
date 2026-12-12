@@ -201,4 +201,32 @@ test("MA2/DR3 only the moved corner and both incident walls get 3D fit dashes", 
   assert.equal(dashed.length, 6);
   assert.equal(proposal.closure, undefined);
   assert.equal(proposal.ring.pairs.length, 4);
+
+  // Switching away from the sparse overlay must restore the full physical
+  // shell, including the unmodified wall, without filling the doorway.
+  for (const comparison of ["before", "after"] as const) {
+    const solid = new Group();
+    const picks = buildModel(
+      solid,
+      { room: surfaces(input), proposal, comparison, mode: "white", selection: null },
+      undefined,
+      3,
+    );
+    const expected = surfaces(comparison === "after" ? result.ring : input);
+    const foot = picks.find(
+      (m) => m.userData.pick.id === a.id && m.userData.pick.part === "bottom",
+    )!;
+    assert.equal(foot.position.x, expected.points[0]!.x);
+    assert.equal(foot.position.z, expected.points[0]!.z);
+    assert.deepEqual(
+      picks.filter((m) => m.userData.pick.part === "wall").map((m) => m.userData.pick.id),
+      [a.id, c.id, d.id],
+    );
+    assert.equal(solid.children.filter((m) => m instanceof Mesh && !m.userData.pick).length, 2);
+    assert.equal(
+      solid.children.filter((o) => o instanceof Line && o.material instanceof LineDashedMaterial)
+        .length,
+      1,
+    );
+  }
 });
