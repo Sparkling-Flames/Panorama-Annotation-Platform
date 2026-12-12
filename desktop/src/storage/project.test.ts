@@ -56,6 +56,44 @@ function fixture(t: TestContext) {
   return { dir, project, src, outgoing, a, b, bad };
 }
 
+test("EX6 changing the data root preserves recent paths and forgetting never deletes a project", async t => {
+  const {ProjectLibrary} = await import("./library.ts");
+  const {dir,project,src} = fixture(t);
+  ProjectFile.create(project,"原项目").close();
+  const library = new ProjectLibrary(dir);
+  library.remember(project);
+  library.remember(project);
+  library.changeRoot(src);
+  const again = new ProjectLibrary(dir);
+  assert.deepEqual(again.settings,{root:src, recent:[project]});
+  again.forget(project);
+  assert.deepEqual(again.settings.recent,[]);
+  ProjectFile.open(project).close();
+});
+
+test("EX6 autosaves keep five independent copies, restore without overwriting and isolate failures", (t) => {
+  const {dir, project, a, bad} = fixture(t);
+  const send = (action:string, paths:string[]=[], data?:unknown, backupRoot=dir) =>
+    handleProject({action,paths,data,backupRoot});
+  send("create",[project],"本机项目");
+  try {
+    for(let i=0;i<6;i++) send("addImages",[a]);
+    const usage = send("storage");
+    assert.ok(usage && "snapshots" in usage);
+    assert.equal(usage.snapshots.length,5);
+    const restored = join(dir,"恢复.panoproj");
+    send("restoreCopy",[restored],usage.snapshots[0].file);
+    assert.throws(()=>send("restoreCopy",[restored],usage.snapshots[1].file));
+    const copy = ProjectFile.open(restored);
+    assert.equal(copy.state.assets.length,6);
+    copy.close();
+    const result = send("addImages",[a], undefined,bad);
+    assert.ok(result && "warning" in result && result.warning);
+    assert.equal(result.project.assets.length,7);
+    assert.throws(()=>send("restoreCopy",[project],"../bad"));
+  } finally {send("close")}
+});
+
 function plan(assetId: string): IssuePlan {
   return {
     notice: "试标，单独交回结果文件",
