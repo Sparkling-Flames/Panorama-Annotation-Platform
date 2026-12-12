@@ -203,6 +203,7 @@
   flex: 1;
   gap: clamp(12px, 1.25vw, 20px);
   grid-template-columns: repeat(auto-fill, minmax(clamp(248px, 21vw, 340px), 1fr));
+  grid-auto-rows: max-content;
   align-content: start;
   padding: 3px;
 }

@@ -28,7 +28,10 @@ test("EX2 多行素材卡片可滚动到末图，缩略图和名称不被压扁"
   await cards.nth(35).waitFor();
   for (const card of [cards.first(), cards.last()]) {
     await card.scrollIntoViewIfNeeded();
-    assert.ok(await card.evaluate(el => el.clientHeight >= el.scrollHeight), "素材卡片内容被裁切");
+    assert.ok(
+      await card.evaluate((el) => el.clientHeight >= el.scrollHeight),
+      "素材卡片内容被裁切",
+    );
     await card.locator(".asset-check").click();
     assert.equal(await card.locator(".asset-caption").getAttribute("aria-pressed"), "true");
   }
