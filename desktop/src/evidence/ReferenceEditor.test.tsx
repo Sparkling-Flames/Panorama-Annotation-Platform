@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
+import { mockViewport } from "../../tests/viewport.ts";
 import type { Job } from "../contracts.ts";
 import type { Ring } from "../model.ts";
 import { addPair, closeRing } from "../editor/editing.ts";
@@ -22,21 +23,7 @@ const job: Job = {
   instruction: "",
 };
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
-beforeEach(() => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 800, 400));
-});
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
+mockViewport();
 
 test("RV5: expert edits stay in a copy until a closed, confirmed outline with no half pair is used", () => {
   const original = closeRing(

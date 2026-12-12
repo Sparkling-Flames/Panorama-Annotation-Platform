@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 import type { Draft, Work } from "../contracts.ts";
 import { consent, createWork, current, finish, revise, saveDraft } from "../core/work.ts";
 import { addPair, closeRing } from "../editor/editing.ts";
@@ -7,7 +7,6 @@ import { accept, discard, recordPreview } from "../core/history.ts";
 import { ENGINE_VERSION, fit, updateBaselines } from "../geometry/index.ts";
 import { FinishDialog, TaskList } from "./TaskDialogs.tsx";
 
-afterEach(cleanup);
 const t = (zh: string) => zh;
 function start() {
   const id = crypto.randomUUID();

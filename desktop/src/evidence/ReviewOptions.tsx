@@ -6,7 +6,7 @@ import type { Row } from "../project/rows.ts";
 import { targetLabel } from "../spaces.ts";
 import { Modal, type Text } from "../ui/common.tsx";
 
-export function exposure(filter: Filter, t: Text) {
+function exposure(filter: Filter, t: Text) {
   return filter.exposure === "repeat"
     ? t("重复接触", "Prior work")
     : filter.exposure === "unknown"
@@ -208,7 +208,7 @@ export function ReviewOptions({
 
 export function TeamList({
   c,
-  job,
+  byTask,
   t,
   person,
   onPerson,
@@ -216,7 +216,7 @@ export function TeamList({
   options,
 }: {
   c: Comparison;
-  job: Job;
+  byTask: ReadonlyMap<string, Job>;
   t: Text;
   person: string;
   onPerson: (id: string) => void;
@@ -245,8 +245,8 @@ export function TeamList({
           )}
         </div>
         <span>
-          {job.purpose === "trial" ? t("试标", "Trial") : t("正式", "Formal")} ·{" "}
-          {!job.assist
+          {c.policy.purpose === "trial" ? t("试标", "Trial") : t("正式", "Formal")} ·{" "}
+          {!c.policy.assist
             ? t("纯手工", "Manual")
             : condition === "unseen"
               ? t("未看建议", "Unseen")
@@ -302,22 +302,29 @@ export function TeamList({
             {t("未纳入", "Excluded")} · {outside.size} {t("人", "people")} / {c.excluded.length}{" "}
             {t("项", "items")}
           </summary>
-          {c.excluded.map((item) => (
-            <button
-              className="ev-excluded"
-              key={item.assignmentId}
-              title={item.assignmentId}
-              disabled={!item.recordIds.length}
-              onClick={() =>
-                open(item.assignmentId, item.recordId ?? item.selectedRecordId ?? item.recordIds[0])
-              }
-            >
-              <b className="clip">
-                {item.participantId} · {item.batchId.slice(0, 6)}
-              </b>
-              <small>{t(...(item.reason.split(" / ") as [string, string]))}</small>
-            </button>
-          ))}
+          {c.excluded.map((item) => {
+            const target = targetLabel(byTask.get(item.taskId)!);
+            return (
+              <button
+                className="ev-excluded"
+                key={item.assignmentId}
+                title={target + " · " + item.assignmentId}
+                disabled={!item.recordIds.length}
+                onClick={() =>
+                  open(
+                    item.assignmentId,
+                    item.recordId ?? item.selectedRecordId ?? item.recordIds[0],
+                  )
+                }
+              >
+                <b className="clip">
+                  {item.participantId} · {item.batchId.slice(0, 6)}
+                </b>
+                <small className="clip">{target}</small>
+                <small>{t(...(item.reason.split(" / ") as [string, string]))}</small>
+              </button>
+            );
+          })}
         </details>
       </div>
       <div className="ev-footnote">

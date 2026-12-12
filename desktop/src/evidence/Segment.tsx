@@ -177,7 +177,7 @@ export function Segment({ c, t, lang, person, selection, pins, pick, show, edit,
             </div>
           )}
           <div className="ev-line">
-            <b>{t("角组与原始点", "Corners and clicks")}</b>
+            <b>{t("角组与初始点位", "Corners and initial points")}</b>
             <span className="hint">
               {t("落选", "Below half")} {c.groups.filter((g) => !g.selected).length}
             </span>
@@ -206,7 +206,8 @@ export function Segment({ c, t, lang, person, selection, pins, pick, show, edit,
               {left.members.map((m) => (
                 <div key={m.recordId} className="ev-member">
                   <button className="link clip" onClick={() => show(m.participantId)}>
-                    {m.participantId} · #{m.index + 1}
+                    {m.participantId} · #{m.index + 1} ·{" "}
+                    {m.pair.stroke ? t("拖画", "Drag") : t("分点", "Two clicks")}
                   </button>
                   {edit && (
                     <select
@@ -260,8 +261,8 @@ export function Segment({ c, t, lang, person, selection, pins, pick, show, edit,
       {!c.groups.length && (
         <p className="hint">
           {t(
-            "从人员列表打开首版，逐一检查原始点击与最终点位。",
-            "Open a person's first submission to inspect clicks and final points.",
+            "从人员列表打开首稿，逐一检查初始点位与最终点位。",
+            "Open a person's first submission to compare initial and final points.",
           )}
         </p>
       )}

@@ -1,11 +1,21 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AlertCircle, CheckCircle2, Globe2, LoaderCircle, X } from "lucide-react";
+import type { Submission } from "../contracts.ts";
 import type { Lang } from "../model.ts";
 import { request, thumbnail } from "./bridge.ts";
 import "./base.css";
 
 type Role = "project" | "worker";
 export type Text = (zh: string, en: string) => string;
+
+export function completionLabel(value: Submission["outcome"], t: Text) {
+  return {
+    complete: t("完整", "Complete"),
+    partial: t("部分", "Partial"),
+    unable: t("无法绘制", "Unable to draw"),
+  }[value];
+}
+
 export function useShell(role: Role) {
   const [lang, setLang] = useState<Lang>(() =>
     localStorage.getItem("language") === "en" ? "en" : "zh",

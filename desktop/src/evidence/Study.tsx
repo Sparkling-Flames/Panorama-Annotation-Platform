@@ -2,11 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Download, NotebookPen, Users } from "lucide-react";
 import { adjust, type Adjustment, type Comparison, type Filter } from "../consensus/index.ts";
 import { teamChanges } from "../consensus/selection.ts";
-import type { Job, Project } from "../contracts.ts";
+import type { Job, Row } from "../contracts.ts";
 import type { Lang } from "../model.ts";
-import type { ReviewPlan } from "../project/decisions.ts";
-import { rows as projectRows, type Row } from "../project/rows.ts";
-import { atReview } from "../project/reviewFrame.ts";
+import { atReview, type Project, type ReviewPlan } from "../project/model.ts";
+import { rows as projectRows } from "../project/rows.ts";
 import { targetLabel } from "../spaces.ts";
 import { request } from "../ui/bridge.ts";
 import { Modal, type Text } from "../ui/common.tsx";
@@ -74,15 +73,12 @@ type Sheet = "version" | "filter" | "save" | "reference" | "leave" | null;
 type Edge = [string, string];
 
 export function Study({ project, rows, lang, t, exit, open, save, download }: Props) {
-  const jobs = useMemo(
-    () =>
-      Array.from(
-        new Map(rows.filter((r) => !r.task.source).map(({ task }) => [task.taskId, task])).values(),
-      ),
-    [rows],
-  );
+  const { byTask, jobs } = useMemo(() => {
+    const byTask = new Map(rows.map(({ task }) => [task.taskId, task]));
+    return { byTask, jobs: [...byTask.values()].filter((task) => !task.source) };
+  }, [rows]);
   const [taskId, choose] = useState(jobs[0].taskId);
-  const job = jobs.find((j) => j.taskId === taskId)!;
+  const job = byTask.get(taskId)!;
   const [version, setVersion] = useState("");
   const [filter, setFilter] = useState(() => currentFilter(project, job));
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -178,12 +174,7 @@ export function Study({ project, rows, lang, t, exit, open, save, download }: Pr
     navigate(() => {
       choose(id);
       setVersion("");
-      setFilter(
-        currentFilter(
-          project,
-          jobs.find((j) => j.taskId === id)!,
-        ),
-      );
+      setFilter(currentFilter(project, byTask.get(id)!));
     });
   return (
     <section className="ev-study">
@@ -339,7 +330,7 @@ export function Study({ project, rows, lang, t, exit, open, save, download }: Pr
       <div className="ev-columns">
         <TeamList
           c={c}
-          job={job}
+          byTask={byTask}
           person={viewer}
           t={t}
           onPerson={show}

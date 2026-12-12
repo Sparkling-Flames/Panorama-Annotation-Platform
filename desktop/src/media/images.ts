@@ -4,7 +4,7 @@ import { PNG } from "pngjs";
 import type { Media } from "../contracts.ts";
 import { checkSize, limits, readBounded } from "./files.ts";
 
-export type ImageInfo = Pick<Media, "width" | "height" | "mime"> & { bytes: Buffer };
+type ImageInfo = Pick<Media, "width" | "height" | "mime"> & { bytes: Buffer };
 
 const pngSignature = Buffer.from("89504e470d0a1a0a", "hex");
 const corrupt = "图片损坏或编码不支持 / Corrupt image or unsupported encoding";

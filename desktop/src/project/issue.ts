@@ -1,16 +1,9 @@
-import type {
-  FeedbackPlan,
-  IssuePlan,
-  Job,
-  Manifest,
-  Media,
-  Policy,
-  Project,
-} from "../contracts.ts";
+import type { FeedbackPlan, IssuePlan, Job, Manifest, Media, Policy } from "../contracts.ts";
 import { FORMAT } from "../contracts.ts";
 import { participantCode } from "../validation/fields.ts";
 import { requirements, validPolicy } from "../validation/manifest.ts";
 import { checkPlan, spaceKey } from "../spaces.ts";
+import type { Project } from "./model.ts";
 import { rows } from "./rows.ts";
 
 // Explicit boundary: the internal name (or any future private metadata) never leaves the project.

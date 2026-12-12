@@ -34,7 +34,7 @@ async function finalize(page, note) {
   await page.getByText("已定稿", { exact: true }).first().waitFor();
 }
 test(
-  "MA2–4 实景斜墙限制全圈规整、锁墙与局部拟合、短墙凹口、重开核对",
+  "MA2–6 实景斜墙限制全圈规整、锁墙与局部拟合、短墙凹口、重开核对",
   { timeout: 330000 },
   async (t) => {
     const root = mkdtempSync(join(tmpdir(), "PanoShapes-"));
@@ -64,6 +64,7 @@ test(
     await beginTask(active, task);
     await draw(w, oblique);
     await b(w, "曼哈顿规整").click();
+    await b(w, "整圈").click();
     await b(w, "查看建议").click();
     await w.locator(".pe-issues").waitFor();
     assert.equal(await b(w, "采用建议").count(), 0);
@@ -84,6 +85,30 @@ test(
       copyFileSync(backup, resolve("tmp/flows/fit.panobackup"));
       await w.locator(".toast").waitFor({ state: "hidden" });
     }
+
+    // A wrapped wall from the next panorama copy must not intercept the seam-side handle.
+    await b(w, "选择第 10 个角").click();
+    await b(w, "曼哈顿规整").click();
+    await b(w, "小幅优先").click();
+    await b(w, "查看建议").click();
+    await b(w, "采用建议").waitFor();
+    await active.capture("gentle");
+    await b(w, "放弃建议").click();
+    await b(w, "曼哈顿规整").click();
+    await b(w, "只调这一角").click();
+    await b(w, "采用建议").waitFor();
+    const foot = w.locator('.pe-panorama .pe-drawing [data-part="bottom"] .pe-end').nth(9);
+    const rect = await foot.boundingBox();
+    const x = rect.x + rect.width / 2,
+      y = rect.y + rect.height / 2;
+    await w.mouse.move(x, y);
+    await w.mouse.down();
+    await w.mouse.move(x, y + 2);
+    await w.locator(".pe-panorama .pe-overlay .pe-target").first().waitFor({ timeout: 4000 });
+    await active.capture("snap");
+    await w.mouse.up();
+    await w.locator(".pe-fit-review").waitFor({ state: "hidden" });
+    await w.keyboard.press("Control+z");
     await b(w, "选择第 1 个角").click();
     await b(w, "曼哈顿规整").click();
     await b(w, "局部").click();
@@ -96,8 +121,11 @@ test(
       .locator(".pe-panorama .pe-drawing")
       .first()
       .evaluate((layer) => {
-        const tags = [...layer.querySelectorAll(".pe-index rect")];
-        const marks = [...tags, ...layer.querySelectorAll(".pe-end, .pe-vertical")];
+        const tags = [...layer.querySelectorAll('[data-copy="0"] .pe-index rect')];
+        const marks = [
+          ...tags,
+          ...layer.querySelectorAll('[data-copy="0"] :is(.pe-end, .pe-vertical)'),
+        ];
         const blockedTags = tags.flatMap((tag, i) => {
           const a = tag.getBoundingClientRect();
           const blocked = marks.some((other) => {
@@ -158,7 +186,12 @@ test(
     const report = await exportResult(active, result);
     assert.equal(report.items.length, 2);
     const [a, c] = report.items.map((item) => item.revisions[0]);
-    const preview = a.previews[0];
+    const [small, single, preview] = a.previews;
+    assert.equal(small.options.method, "gentle");
+    assert.deepEqual(small.actions, ["shown", "dismissed"]);
+    assert.equal(single.options.method, "right");
+    assert.deepEqual(single.actions, ["shown", "accepted", "undone"]);
+    assert.deepEqual(preview.input, small.input);
     assert.deepEqual(preview.actions, ["shown", "accepted", "undone", "redone"]);
     assert.equal(preview.options.edges.length, 3);
     assert.equal(a.ring.pairs.length, oblique.length);

@@ -15,8 +15,9 @@ import type { Row } from "../project/index.ts";
 import { Editor } from "../editor/Editor.tsx";
 import { closureText, labels } from "../editor/shared.tsx";
 import { media } from "../ui/bridge.ts";
+import { completionLabel } from "../ui/common.tsx";
 import { RecordAction } from "../ui/ProjectActions.tsx";
-import { decision, duration, receiptLabel, status, target } from "./labels.ts";
+import { decision, duration, receiptLabel, target } from "./labels.ts";
 import { Details, spaceName } from "./Details.tsx";
 import "./review.css";
 
@@ -104,7 +105,7 @@ function Response({
   };
   const layers = [
     { value: "none", label: t("不叠加", "None"), ring: undefined },
-    { value: "clicks", label: t("原始落点", "First clicks"), ring: clicks },
+    { value: "clicks", label: t("原始落点", "Initial points"), ring: clicks },
   ];
   if (stage !== "final") layers.push({ value: "final", label: titles.final, ring: rev.ring });
   if (preview && stage !== "input")
@@ -215,7 +216,7 @@ function Response({
           </h2>
           <div className="rv-context">
             <span className={"clip" + (warning ? " rv-warning" : "")} title={title}>
-              {title + " · " + status(rev, t)}
+              {title + " · " + completionLabel(rev.outcome, t)}
             </span>
             {(boundary || task.space?.kind === "doorway") && (
               <span className={boundary ? "rv-closure" : "rv-warning"}>

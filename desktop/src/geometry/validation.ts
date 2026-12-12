@@ -1,5 +1,5 @@
 import { CLOSURE_EVIDENCE, type Pair, type Ring } from "../model.ts";
-import { delta, distance, EPS, hasEdge, isVirtual, project } from "./projection.ts";
+import { baselineFor, delta, distance, EPS, hasEdge, isVirtual, project } from "./projection.ts";
 import type { Plan, Point3 } from "./projection.ts";
 
 export type Issue = { code: string; ids: string[]; zh: string; en: string };
@@ -71,7 +71,7 @@ function intersects(a: Plan, b: Plan, c: Plan, d: Plan) {
   );
 }
 
-export function orientation(points: Plan[]) {
+function orientation(points: Plan[]) {
   const a = points[0];
   let area = 0,
     scale = 0;
@@ -201,6 +201,73 @@ export function validateRing(ring: Ring): Issue[] {
   }
   if (n >= 3 && edges.length === n && !orientation(points as Point3[])) {
     issues.push(issue("area", [], "房间未形成有效面积。", "The room has no usable floor area."));
+  }
+  return issues;
+}
+
+export function checkStructure(
+  pairs: Pair[],
+  before: Point3[],
+  after: Point3[],
+  gentle: boolean,
+): Issue[] {
+  const n = pairs.length;
+  const issues: Issue[] = [];
+  if (orientation(before) !== orientation(after)) {
+    issues.push(
+      issue(
+        "orientation",
+        [],
+        "规整会翻转轮廓方向，请缩小范围。",
+        "The outline would flip. Select fewer walls.",
+      ),
+    );
+  }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n,
+      k = (i + n - 1) % n;
+    const a = before[i],
+      b = before[j],
+      c = after[i],
+      d = after[j];
+    const ids = [pairs[i].id, pairs[j].id];
+    if (turn(before[k], a, b) !== turn(after[k], c, d)) {
+      issues.push(
+        issue(
+          "turn",
+          [pairs[i].id],
+          "规整会改变该角的转向或凹凸，请锁定此角或调整范围。",
+          "The corner would turn differently. Lock it or adjust the selection.",
+        ),
+      );
+    }
+    if (distance(a, c) <= EPS && distance(b, d) <= EPS) continue;
+    const sign = turn(a, origin, b);
+    if (sign && sign !== turn(c, origin, d)) {
+      issues.push(
+        issue(
+          "azimuth",
+          ids,
+          "相邻墙在全景中会消失或反向，请检查墙段。",
+          "A wall would collapse or reverse in the panorama.",
+        ),
+      );
+    }
+    const baseline = baselineFor(pairs[i], pairs[j]) ?? distance(a, b);
+    if (distance(c, d) + EPS < (gentle ? 0.75 : 0.5) * baseline) {
+      issues.push(
+        issue(
+          "short",
+          ids,
+          gentle
+            ? "墙长会缩短超过四分之一，已保留原稿。"
+            : "墙长会短于人工绘制的一半，请缩小范围或锁定端点。",
+          gentle
+            ? "Wall would shorten by more than 25%."
+            : "A wall would shrink below half its drawn length. Lock the ends or reduce the range.",
+        ),
+      );
+    }
   }
   return issues;
 }

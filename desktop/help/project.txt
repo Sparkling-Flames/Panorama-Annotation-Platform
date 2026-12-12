@@ -31,7 +31,9 @@ PanoLayout  ·  项目端  |  Windows x64
 打开原项目，在“导入结果”中选择一个或多个 .panoresult。
 同一答卷重复交回只计一次。待查项须核对来源，保留处理理由。
 “尚未收到”仅描述项目端现状，不能据此推断对方没有开始。
-从“发放与回收”查看答卷。对照原始点击、规整前、建议和最终点位。
+从“发放与回收”查看答卷。对照初始点位、规整前、建议和最终点位。
+在“答卷详情” → “端点坐标”逐角核对输入方式和本次来源。拖画时上下端共用按下时的
+横坐标，分点时分别定位。后续微调可单独移动端点，以输入方式栏为准。
 需要返工时选定具体版本，填写可让本人阅读的说明，再“生成返工包”。
 将新 .panotask 发给本人。回收后可对照来源，首答保留。
 从“导出数据”保存个人答卷 JSON 和进度 CSV。活动用时是操作估计，
@@ -47,7 +49,7 @@ PanoLayout  ·  项目端  |  Windows x64
    同人同目标有多份候选时，勾选其中一份。重复接触或接触未知须另列并说明理由。
 3. 点两个角或选 A、B 编号，检查各角支持、同现和实体直连。点计数筛出对应的人，
    再点代号看该人画法。中间另有角、只画一端、虚拟封口和待核对应分别查看。
-   角数达到半数即入选。点“落选角”和局部放大区，核查短墙附近的原始点。
+   角数达到半数即入选。点“显示落选角”，在局部放大区切换“初始点位”，核查短墙附近的变化。
 4. “标记此段”保留查证结果。“调整对应”可拆分和移入另一角组，可随时看原始分组。
    “记录裁决”填写代号和依据。可暂留未决，或选算法、调整后候选、个人稿作参考。
    编辑参考只改副本。版本下拉框可切回任一裁决。“版本依据”显示当时与当前的差异。
@@ -72,6 +74,8 @@ Extract the entire ZIP and run PanoProject.exe. Select EN. Create a local
 participant codes. Set the room, notice and optional fit policy before issuing.
 Send only the PanoLabel ZIP and the matching .panotask to each participant.
 Keep your project private. Import .panoresult files into the original project.
+In Response details → Coordinates, compare initial and current points. The Input
+column records a drag or two clicks, even after individual points were edited.
 For a doorway, assign one image with two targets and request a threshold in each.
 Use candidate scopes for alternatives. In Group review, compare first submissions
 by target. Inspect corner support and direct walls separately. Mark segments and

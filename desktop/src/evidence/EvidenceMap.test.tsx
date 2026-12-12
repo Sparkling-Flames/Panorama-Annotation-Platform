@@ -1,89 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { CLOCK, INTERACTION, type Job, type Receipt } from "../contracts.ts";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
+import { mockViewport } from "../../tests/viewport.ts";
+import { row, spaceRows } from "../../tests/rows.ts";
 import { compare, type Comparison } from "../consensus/index.ts";
-import type { Row } from "../project/rows.ts";
 import { labels } from "../editor/shared.tsx";
 import { EvidenceMap } from "./EvidenceMap.tsx";
-
-function row(person: string, us: number[], opening = false): Row {
-  const task: Job = {
-    id: "assignment-" + person,
-    taskId: "room",
-    purpose: "formal",
-    assist: false,
-    target: "room",
-    instruction: "",
-    media: {
-      id: "image",
-      file: "p.jpg",
-      width: 2048,
-      height: 1024,
-      bytes: 256,
-      mime: "image/jpeg",
-    },
-  };
-  if (opening)
-    task.space = {
-      kind: "doorway",
-      key: "A",
-      label: "A",
-      groupId: "door",
-      anchor: { u: 0.25, v: 0.5 },
-    };
-  const at = "2026-12-12T01:00:00Z";
-  const answer: Receipt = {
-    recordId: "rec-" + person,
-    receivedAt: at,
-    consent: { version: "v1", at },
-    revision: {
-      assignmentId: task.id,
-      id: "rev-" + person,
-      parentId: null,
-      actual: "specified",
-      outcome: "complete",
-      createdAt: at,
-      note: "",
-      program: "1",
-      interaction: INTERACTION,
-      previews: [],
-      effort: { rule: CLOCK, sessions: [] },
-      ring: {
-        id: "outline",
-        closed: true,
-        pairs: us.map((u, i) => {
-          const end = (id: string, v: number) => ({
-            id: id + i,
-            u,
-            v,
-            source: "click" as const,
-            original: { u, v },
-          });
-          return { id: "p" + i, top: end("t", 0.25), bottom: end("b", 0.75) };
-        }),
-      },
-    },
-  };
-  if (opening)
-    answer.revision.ring.closure = { groupId: "door", from: "p3", to: "p0", evidence: "inferred" };
-  return {
-    task,
-    selected: answer,
-    receipts: [answer],
-    status: "received",
-    manifest: {
-      format: "panotask",
-      version: 1,
-      requires: opening ? ["spaces-1"] : ["single-room"],
-      participantId: person,
-      projectId: "project",
-      batchId: "batch",
-      packageId: "package-" + person,
-      notice: { version: "v1", text: "Test" },
-      tasks: [task],
-    },
-  };
-}
 
 function scene(comparison: Comparison, a?: string, b?: string, person?: string) {
   return {
@@ -101,21 +22,7 @@ const button = (name: string) => screen.getByRole("button", { name });
 const pano = () => screen.getByLabelText("复核全景");
 const plan = () => screen.getByLabelText("复核俯视图");
 
-beforeEach(() => {
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 600, 300));
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
-});
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
+mockViewport(600);
 
 test("RV4 disjoint A and B supporters can be located in both views without drawing a spurious ring", () => {
   const first = [0, 0.125, 0.25, 0.5, 0.75],
@@ -142,7 +49,7 @@ test("RV4 disjoint A and B supporters can be located in both views without drawi
   expect(plan().querySelector("[data-wall]")).toBeNull();
 });
 
-test("RV3/4 seam magnification distinguishes first clicks, submitted endpoints and rejected corners", () => {
+test("RV3/4 seam magnification distinguishes initial points, submitted endpoints and rejected corners", () => {
   const a = row("A", [0.99, 0.25, 0.5, 0.75]),
     b = row("B", [0.01, 0.25, 0.4, 0.5, 0.75]),
     c = row("C", [0, 0.25, 0.5, 0.75]);
@@ -164,7 +71,7 @@ test("RV3/4 seam magnification distinguishes first clicks, submitted endpoints a
   expect(x("下点")).toBeGreaterThan(300);
   fireEvent.focus(button("查看 C 的上点"));
   expect(button("查看 C 的下点").getAttribute("data-active")).toBe("true");
-  fireEvent.click(button("首次点击"));
+  fireEvent.click(button("初始点位"));
   expect(x("上点")).toBeLessThan(submitted);
   fireEvent.click(button("放大全景"));
   expect(pano().querySelector("image")!.getAttribute("width")).not.toBe("600");
@@ -200,10 +107,9 @@ test("RV2 individual-only comparisons do not offer a non-existent summary", () =
 });
 
 test("DR3 a doorway closure is only a dashed plan segment, also when viewing a single response", () => {
-  const report = compare(
-    ["A", "B", "C"].map((p) => row(p, [0, 0.1, 0.4, 0.5], true)),
-    "room",
-  );
+  const team = ["A", "B", "C"].flatMap((p) => spaceRows(p, "doorway", [0, 0.1, 0.4, 0.5], 3));
+  team[1].selected!.revision.ring.closure!.evidence = "inferred";
+  const report = compare(team, "right");
   const props = scene(report);
   const ui = render(<EvidenceMap {...props} />);
   for (const person of [undefined, "A"]) {

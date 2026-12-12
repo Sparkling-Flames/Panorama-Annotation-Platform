@@ -1,6 +1,6 @@
 import type { teamChanges } from "../consensus/selection.ts";
 import type { Input, Exclusion } from "../consensus/types.ts";
-import type { Decision } from "../project/decisions.ts";
+import type { Decision } from "../project/model.ts";
 import type { Row } from "../project/rows.ts";
 import { targetLabel } from "../spaces.ts";
 import { Modal, type Text } from "../ui/common.tsx";

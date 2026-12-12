@@ -11,7 +11,7 @@ import { CLOSURE_EVIDENCE, type Preview, type Ring, type UV } from "../model.ts"
 import { compareFit } from "./fitComparison.ts";
 import { unfold } from "./viewport.ts";
 
-export type Wall = { id: string; a: Point3; b: Point3 };
+type Wall = { id: string; a: Point3; b: Point3 };
 
 export function surfaces(ring: Ring, overlayFit?: Preview) {
   // Keep the full point order for projection. Only the overlaid strokes and markers are sparse.

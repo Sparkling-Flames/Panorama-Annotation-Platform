@@ -2,7 +2,7 @@ import { copyFileSync, constants } from "node:fs";
 import type { FeedbackPlan, IssuePlan } from "../contracts.ts";
 import { compare } from "../consensus/index.ts";
 import { rows } from "../project/rows.ts";
-import type { ReviewPlan } from "../project/decisions.ts";
+import type { ReviewPlan } from "../project/model.ts";
 import { ProjectFile } from "../storage/project.ts";
 import { serve, type Command } from "./channel.ts";
 

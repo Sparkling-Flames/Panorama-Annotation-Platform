@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, PanelsTopLeft, Unlink } from "lucide-react";
 import type { Space } from "../contracts.ts";
 import { CLOSURE_EVIDENCE, type Closure, type Lang, type Ring } from "../model.ts";
+import { edgeName } from "./fitComparison.ts";
 import { edgeRef, isCurrent, setClosure, toggleGap, type Edge } from "./editing.ts";
 import { closureText, evidenceLabel, labels, Tool } from "./shared.tsx";
 
@@ -38,7 +39,6 @@ export function Boundary({
   const n = pairs.length;
   const selected = choice ?? (n >= 2 ? edgeRef(ring, closure?.from ?? pairs[0].id) : undefined);
   const current = selected && isCurrent(ring, selected) ? selected : undefined;
-  const edgeName = (i: number) => i + 1 + "–" + (((i + 1) % n) + 1);
   const title = doorway ? t("门槛封口", "Threshold") : t("范围封口", "Boundary");
   const submit = closure ? t("更新封口", "Update") : t("设为封口", "Mark opening");
   const replacing = !!closure && current && current.first !== closure.from;
@@ -88,7 +88,7 @@ export function Boundary({
             )}
             {pairs.slice(0, n === 2 ? 1 : n).map((p, i) => (
               <option key={p.id} value={p.id}>
-                {edgeName(i)}
+                {edgeName(ring, i)}
               </option>
             ))}
           </select>

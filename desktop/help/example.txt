@@ -9,8 +9,10 @@ PanoLayout  ·  本机练习  |  Local practice
   Example.panoproj     练习项目，供项目端导入上面两包的结果
 
 1. 运行 PanoLabel.exe → 打开任务包。先选 DEMO-A 开头的文件并确认告知。
-2. 三张图都从空白开始。沿房间依次点墙角上端、下端。滚轮放大，拖动可跨接缝。
+2. 三张图都从空白开始。从墙顶拖到墙脚，松开画一角。上下端共用按下时的横坐标。
+   也可先点上端再点下端，分别定位。滚轮缩放，按住 Shift 拖动画面可跨接缝。
    第一张先试完整轮廓。闭合后点“曼哈顿规整” → “查看建议”，对照原图、俯视和三维。
+   默认小幅优先。点“角点位移”，选一个角，可保留它的原位重新计算。
    第二张可先选壁炉斜墙的起点，“锁定墙段”。再选其他墙的起点 → 曼哈顿规整 →
    局部，指定截止墙和方向基准。预览时点右侧墙号看哪些墙偏差缩小、哪些邻墙也动了。
    第三张请留意凹口的短墙。
@@ -18,12 +20,15 @@ PanoLayout  ·  本机练习  |  Local practice
    想先试通收发，也可以只画一对点，选“部分”并写明练习原因。
 3. 检查并定稿 → 导出结果 → 保存结果文件。记住 .panoresult 存放位置。
 4. 运行 PanoProject.exe → 打开项目 → Example.panoproj → 导入结果。
-   点“查看答卷”，核对原始点击、建议与定稿。可另试 DEMO-M，纯手工没有规整按钮。
+   点“查看答卷”，核对初始点位、建议与定稿。在“答卷详情” → “端点坐标”查看每角的输入方式。
+   可另试 DEMO-M，纯手工没有规整按钮。
 
 只在本机练习即可，不需要把结果发给任何人。正式使用请新建项目并使用新的人员代号。
 请勿将练习项目当作模板复制发放。相同包号会恢复原先保存在本机的进度。
 
 Open DEMO-A in PanoLabel for an optional fit or DEMO-M for manual drawing.
+Drag each corner from ceiling to floor or click the top then the bottom.
+Shift-drag to pan and scroll to zoom.
 Finalize, export and keep the result locally. Open Example.panoproj in
 PanoProject, then import the .panoresult. Start a new project for real work.
 

@@ -64,7 +64,12 @@ export function Issues({
                 onSelect({ id: issue.ids[0], part: indices.length > 1 ? "wall" : "bottom" });
             }}
           >
-            {location && <b>{location} </b>}
+            {location && (
+              <b>
+                {indices.length === 1 ? labels(lang)("角 ", "Corner ") : ""}
+                {location} ·{" "}
+              </b>
+            )}
             {issue[lang]}
           </button>
         );
@@ -106,11 +111,11 @@ export function Inspector({
           <MousePointerClick />
           {readOnly
             ? t("选择墙角，查看上下端点", "Select a corner for its endpoints")
-            : t("沿墙依次点上端、下端", "Go around the room, top then bottom")}
+            : t("沿墙逐角向下拖，也可分点上下端", "Drag down each corner or click top and bottom")}
         </p>
         <p>
           <Move />
-          {t("拖动平移，滚轮缩放", "Drag to pan, scroll to zoom")}
+          {t("Shift 拖动平移，滚轮缩放", "Shift + drag to pan, scroll to zoom")}
         </p>
         {!readOnly && (
           <p>
@@ -146,7 +151,7 @@ export function Inspector({
   const wallName = edgeName(ring, i);
   const source = {
     manual: t("手动调整", "Manual edit"),
-    click: t("原始点击", "Click"),
+    click: p.stroke ? t("拖画竖线", "Stroke") : t("分点标注", "Clicks"),
     assist: t("规整", "Assisted"),
     consensus: t("共识推算", "Derived from consensus"),
   }[selected.source];
@@ -293,7 +298,7 @@ export function Inspector({
           {readOnly
             ? (selected.source === "consensus"
                 ? t("推算位置 ", "Estimate ")
-                : t("首次点击 ", "Original ")) +
+                : t("初始点位 ", "Original ")) +
               Math.round(selected.original.u * width) +
               ", " +
               Math.round(selected.original.v * height) +

@@ -1,73 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CLOCK, INTERACTION, type Job, type Receipt } from "../contracts.ts";
+import { basic, corner, row, spaceRows } from "../../tests/rows.ts";
 import { unproject, validateRing } from "../geometry/index.ts";
-import type { Pair, Ring } from "../model.ts";
 import type { Row } from "../project/rows.ts";
 import { adjust, compare, wall, type Comparison } from "./index.ts";
 import { teamChanges } from "./selection.ts";
 
-const basic = [0, 0.25, 0.5, 0.75];
-function corner(i: number, u: number, top = 0.25, bottom = 0.75): Pair {
-  const point = (id: string, v: number) => ({
-    id,
-    u,
-    v,
-    original: { u, v },
-    source: "click" as const,
-  });
-  return { id: "p" + i, top: point("t" + i, top), bottom: point("b" + i, bottom) };
-}
-
-function row(person: string, us = basic, taskId = "room"): Row {
-  const id = person + "-" + taskId;
-  const task: Job = {
-    id,
-    taskId,
-    purpose: "formal",
-    assist: false,
-    target: "room",
-    instruction: "",
-    media: { id: "image", file: "p.jpg", width: 1024, height: 512, bytes: 256, mime: "image/jpeg" },
-  };
-  const ring: Ring = { id: "ring", closed: true, pairs: us.map((u, i) => corner(i, u)) };
-  const at = "2026-12-12T01:00:00Z";
-  const first: Receipt = {
-    recordId: "r-" + id,
-    receivedAt: at,
-    consent: { version: "v1", at },
-    revision: {
-      assignmentId: id,
-      id: "v-" + id,
-      parentId: null,
-      actual: "specified",
-      outcome: "complete",
-      createdAt: at,
-      note: "",
-      program: "1",
-      interaction: INTERACTION,
-      ring,
-      previews: [],
-      effort: { rule: CLOCK, sessions: [] },
-    },
-  };
-  return {
-    manifest: {
-      participantId: person,
-      projectId: "project",
-      batchId: taskId,
-      packageId: "pack-" + id,
-      format: "panotask",
-      version: 1,
-      requires: ["single-room"],
-      notice: { version: "v1", text: "test" },
-      tasks: [task],
-    },
-    task,
-    receipts: [first],
-    selected: first,
-    status: "received",
-  };
+function pendingRow(r: Row): Row {
+  return { ...r, status: "pending", receipts: [], selected: undefined };
 }
 
 function group(c: Comparison, person: string, i: number) {
@@ -121,8 +61,7 @@ test("RV2 prior issue and late trial receipt stay distinct across conditions, pa
     ring: formal.selected!.revision.ring,
     feedback: "check",
   };
-  const pending: Row = { ...trial, status: "pending", receipts: [], selected: undefined };
-  const old = compare([pending, formal, feedback], "room");
+  const old = compare([pendingRow(trial), formal, feedback], "room");
   assert.equal(old.N, 0);
   assert.deepEqual(old.excluded.map((x) => x.code).sort(), ["feedback", "purpose", "unknown"]);
   const updated = compare([trial, formal, feedback], "room");
@@ -172,13 +111,10 @@ test("RV2 optional assistance is filtered by first-version display and acceptanc
 });
 
 test("RV2 pending, disabled, incompatible and unsuitable records are not votes, including after a target decision", () => {
-  const pending = row("A"),
+  const pending = pendingRow(row("A")),
     disabled = row("B"),
     stale = row("C"),
     unsuitable = row("D");
-  pending.status = "pending";
-  pending.receipts = [];
-  pending.selected = undefined;
   disabled.status = "disabled";
   stale.selected!.revision.interaction = "old";
   unsuitable.selected!.revision.actual = "unsuitable";
@@ -194,10 +130,8 @@ test("RV2 pending, disabled, incompatible and unsuitable records are not votes, 
 
 test("RV2 prior draft or feedback even without a final distinguishes repeat from unknown", () => {
   const prior = ["A", "B", "C"].map((p): Row => ({
-    ...row(p, basic, "previous"),
+    ...pendingRow(row(p, basic, "previous")),
     status: "reported",
-    selected: undefined,
-    receipts: [],
   }));
   prior[0].reported = "draft";
   prior[1].feedbackOpenedAt = "2026-12-12T03:00:00Z";
@@ -355,28 +289,8 @@ test("RV5 an independent edit splits and restores a group and cannot double-vote
   assert.equal(swap.issues[0].code, "order");
 });
 
-function spaceRows(person: string, kind: "doorway" | "candidate", us: number[], from?: number) {
-  const a = row(person, [0.51, 0.64, 0.75, 0.89], "left"),
-    b = row(person, us, "right");
-  a.task.space = { kind, groupId: "s", label: "left", key: "A", anchor: { u: 0.6, v: 0.5 } };
-  b.task.space = { kind, groupId: "s", label: "right", key: "B", anchor: { u: 0.2, v: 0.5 } };
-  a.manifest.tasks.push(b.task);
-  a.manifest.requires = ["spaces-1"];
-  b.manifest = a.manifest;
-  a.selected!.revision.outcome = "partial";
-  if (from !== undefined)
-    b.selected!.revision.ring.closure = {
-      groupId: "s",
-      from: "p" + from,
-      to: "p" + ((from + 1) % us.length),
-      evidence: "visible",
-    };
-  return [a, b];
-}
-
 test("DR4 expert reassignment within a package never grants a person two votes for one target", () => {
   const [a, b] = spaceRows("A", "candidate", basic);
-  a.selected!.revision.outcome = "complete";
   a.selected!.revision.actual = "unclear";
   const targets = { [a.selected!.recordId]: "right" };
   const unresolved = compare([a, b], "right", { targets });
@@ -393,7 +307,6 @@ test("DR4 expert reassignment within a package never grants a person two votes f
   // The same doorway footprint is one answer for B, never a pair of distinct rooms.
   const [left, right] = spaceRows("B", "doorway", [0, 0.1, 0.4, 0.5], 3);
   Object.assign(left.selected!.revision, {
-    outcome: "complete",
     actual: "other",
     actualSpaceKey: "B",
     ring: structuredClone(right.selected!.revision.ring),
@@ -414,7 +327,6 @@ test("DR4 expert reassignment within a package never grants a person two votes f
 test("DR1/4 an explicit different self-report remains unclassified until an expert resolves it", () => {
   const [a, b] = spaceRows("A", "candidate", basic);
   Object.assign(a.selected!.revision, {
-    outcome: "complete",
     actual: "other",
     actualSpaceKey: "B",
     note: "画的是右侧",
@@ -436,9 +348,10 @@ test("DR1/4 an explicit different self-report remains unclassified until an expe
 
 test("DR3/4 same-package rooms share one exposure and a consistent physical opening survives reversal", () => {
   const us = [0, 0.1, 0.4, 0.5];
-  const team = ["A", "B", "C"].flatMap((p) =>
-    spaceRows(p, "doorway", p === "B" ? [...us].reverse() : us, 3),
-  );
+  const team = ["A", "B", "C"].flatMap((p) => {
+    const [left, right] = spaceRows(p, "doorway", p === "B" ? [...us].reverse() : us, 3);
+    return [pendingRow(left), right];
+  });
   team[1].selected!.revision.ring.closure!.evidence = "inferred";
   team[3].selected!.revision.actual = "unclear";
   const classified = { targets: { [team[3].selected!.recordId]: "right" } };
@@ -497,14 +410,12 @@ test("DR3 dropped virtual endpoint cannot silently become a physical collective 
 test("DR2/4 later revisions cannot conceal identical first room footprints", () => {
   const [a, b] = spaceRows("A", "doorway", [0, 0.1, 0.4, 0.5], 3);
   const original = a.receipts[0].revision;
-  original.outcome = "complete";
   const changed = structuredClone(a.receipts[0]);
   changed.recordId = "changed";
   changed.revision.id = "v2";
   changed.revision.parentId = original.id;
   a.receipts.push(changed);
   a.selected = changed;
-  changed.revision.ring.closure = { groupId: "s", from: "p3", to: "p0", evidence: "visible" };
   original.ring = structuredClone(b.selected!.revision.ring);
   for (const { top, bottom } of original.ring.pairs) {
     top.u = top.original.u = (top.u + 0.01) % 1;

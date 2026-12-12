@@ -7,8 +7,10 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from "react";
 import type { UV } from "../model.ts";
+import { delta } from "../geometry/index.ts";
 import { reposition, type End, type Selection } from "./editing.ts";
 import { sampleWall, surfaces, type Room } from "./projections.ts";
 import { labels, useMeasure, type Common } from "./shared.tsx";
@@ -37,100 +39,116 @@ const Layer = memo(function Layer({ room, w, h, selected, ghost }: LayerProps) {
     () => room.walls.map((wall) => ({ id: wall.id, ...sampleWall(wall) })),
     [room],
   );
+  // Draw every wrapped wall below every handle, including across the panorama seam.
+  function copies(content: ReactNode) {
+    return [0, -1, 1].map((i) => (
+      <g key={i} data-copy={i} transform={"translate(" + i * w + " 0)"}>
+        {content}
+      </g>
+    ));
+  }
   return (
     <g className={ghost ? "pe-overlay" : "pe-drawing"}>
-      {walls.map((wall) => (
-        <g
-          key={wall.id}
-          data-pair={wall.id}
-          data-part="wall"
-          className={selected?.id === wall.id && selected.part === "wall" ? "pe-picked" : ""}
-        >
-          {[wall.top, wall.bottom].map((path, j) => (
-            <g key={j}>
-              {!ghost && <polyline className="pe-hit" points={points(path)} />}
-              <polyline className="pe-stroke" points={points(path)} />
-            </g>
-          ))}
-        </g>
-      ))}
-      {room.ring.pairs.map((p, i) => {
-        if (room.moved && !room.moved.has(p.id)) return null;
-        const tag = tags[i];
-        const picked = selected?.id === p.id && selected.part !== "wall";
-        const column = unfold([p.top, p.bottom]);
-        const du = column[1].u - column[0].u;
-        const halfTurn = Math.abs(Math.abs(du) - 0.5) < 1e-9;
-        const dx = (du * w) / 2;
-        return (
+      {copies(
+        walls.map((wall) => (
           <g
-            key={p.id}
-            className={(picked ? "pe-picked " : "") + (room.points[i] ? "" : "pe-invalid")}
+            key={wall.id}
+            data-pair={wall.id}
+            data-part="wall"
+            className={selected?.id === wall.id && selected.part === "wall" ? "pe-picked" : ""}
           >
-            {!halfTurn && <polyline className="pe-stroke pe-vertical" points={points(column)} />}
-            {!ghost && room.points[i] && Math.abs(dx) > 3 && (
-              <path
-                className="pe-offset"
-                d={
-                  "M" +
-                  column[0].u * w +
-                  " " +
-                  p.top.v * h +
-                  "h" +
-                  dx +
-                  "M" +
-                  column[1].u * w +
-                  " " +
-                  p.bottom.v * h +
-                  "h" +
-                  -dx
-                }
-              />
-            )}
-            {(["top", "bottom"] as const).map((part) => (
-              <g
-                key={part}
-                data-pair={p.id}
-                data-part={part}
-                transform={"translate(" + pixels(p[part].u * w) + " " + pixels(p[part].v * h) + ")"}
-              >
-                {part === "top" && tag && tag.x !== 0 && (
-                  <line x2={tag.x} y2={tag.y} className="pe-leader" />
-                )}
-                {picked && selected?.part === part && !ghost && (
-                  <circle r="10" className="pe-target" />
-                )}
-                <circle r={ghost ? 4 : 5} className="pe-end" />
-                {!ghost && (
-                  <>
-                    <circle r="11" fill="transparent" />
-                    {part === "top" && (
-                      <g transform={`translate(${tag.x} ${tag.y})`} className="pe-index">
-                        <rect x="-11" y="-9" width="22" height="18" rx="5" />
-                        <text y="4" textAnchor="middle">
-                          {i + 1}
-                        </text>
-                      </g>
-                    )}
-                    {p.locked && (
-                      <path
-                        d="M7 -4 v-3 a3 3 0 0 1 6 0 v3 M6 -4 h8 v7 h-8z"
-                        className="pe-padlock"
-                      />
-                    )}
-                  </>
-                )}
+            {[wall.top, wall.bottom].map((path, j) => (
+              <g key={j}>
+                {!ghost && <polyline className="pe-hit" points={points(path)} />}
+                <polyline className="pe-stroke" points={points(path)} />
               </g>
             ))}
           </g>
-        );
-      })}
+        )),
+      )}
+      {copies(
+        room.ring.pairs.map((p, i) => {
+          if (room.moved && !room.moved.has(p.id)) return null;
+          const tag = tags[i];
+          const picked = selected?.id === p.id && selected.part !== "wall";
+          const column = unfold([p.top, p.bottom]);
+          const du = column[1].u - column[0].u;
+          const halfTurn = Math.abs(Math.abs(du) - 0.5) < 1e-9;
+          const dx = (du * w) / 2;
+          return (
+            <g
+              key={p.id}
+              className={(picked ? "pe-picked " : "") + (room.points[i] ? "" : "pe-invalid")}
+            >
+              {!halfTurn && <polyline className="pe-stroke pe-vertical" points={points(column)} />}
+              {!ghost && room.points[i] && Math.abs(dx) > 3 && (
+                <path
+                  className="pe-offset"
+                  d={
+                    "M" +
+                    column[0].u * w +
+                    " " +
+                    p.top.v * h +
+                    "h" +
+                    dx +
+                    "M" +
+                    column[1].u * w +
+                    " " +
+                    p.bottom.v * h +
+                    "h" +
+                    -dx
+                  }
+                />
+              )}
+              {(["top", "bottom"] as const).map((part) => (
+                <g
+                  key={part}
+                  data-pair={p.id}
+                  data-part={part}
+                  transform={
+                    "translate(" + pixels(p[part].u * w) + " " + pixels(p[part].v * h) + ")"
+                  }
+                >
+                  {part === "top" && tag && tag.x !== 0 && (
+                    <line x2={tag.x} y2={tag.y} className="pe-leader" />
+                  )}
+                  {picked && (ghost || selected?.part === part) && (
+                    <circle r="10" className="pe-target" />
+                  )}
+                  {picked && ghost && <path d="M-17 0h10M7 0h10" className="pe-fixed" />}
+                  <circle r={ghost ? 4 : 5} className="pe-end" />
+                  {!ghost && (
+                    <>
+                      <circle r="11" fill="transparent" />
+                      {part === "top" && (
+                        <g transform={`translate(${tag.x} ${tag.y})`} className="pe-index">
+                          <rect x="-11" y="-9" width="22" height="18" rx="5" />
+                          <text y="4" textAnchor="middle">
+                            {i + 1}
+                          </text>
+                        </g>
+                      )}
+                      {p.locked && (
+                        <path
+                          d="M7 -4 v-3 a3 3 0 0 1 6 0 v3 M6 -4 h8 v7 h-8z"
+                          className="pe-padlock"
+                        />
+                      )}
+                    </>
+                  )}
+                </g>
+              ))}
+            </g>
+          );
+        }),
+      )}
     </g>
   );
 });
 
 type ImageProps = Pick<Common, "room" | "proposal" | "selection" | "src" | "anchors"> & {
   frame: Frame;
+  snapped?: Selection | null;
   onLoad: () => void;
   onError: () => void;
 };
@@ -161,6 +179,7 @@ const PanoramaImage = memo(function PanoramaImage({
   anchors,
   proposal,
   selection,
+  snapped = null,
   src,
   frame,
   onLoad,
@@ -214,23 +233,24 @@ const PanoramaImage = memo(function PanoramaImage({
             </g>
           );
         })}
-        {[0, -1, 1].map((i) => (
-          <g key={i} transform={"translate(" + (x + i * w) + " " + y + ")"}>
-            <Layer room={room} w={w} h={h} selected={selection} />
-            {proposal && <Layer room={proposal} w={w} h={h} selected={null} ghost />}
-          </g>
-        ))}
+        <g transform={"translate(" + x + " " + y + ")"}>
+          <Layer room={room} w={w} h={h} selected={selection} />
+          {proposal && <Layer room={proposal} w={w} h={h} selected={snapped} ghost />}
+        </g>
       </g>
     </>
   );
 });
 
+type Handle = { id: string; part: End };
+type Motion = Handle | "pan" | "stroke";
 type Drag = {
   pointer: number;
   x: number;
   y: number;
   target?: Selection;
-  moving: boolean;
+  moving?: Motion;
+  start: UV;
   view: View;
   panOnly: boolean;
 };
@@ -240,7 +260,9 @@ type CanvasProps = Common & {
   half?: UV;
   add: boolean;
   readOnly: boolean;
+  snap?: { id: string; apply: () => void };
   onClickAt: (point: UV, target?: Selection) => void;
+  onStroke: (top: UV, bottomV: number) => void;
   onMove: (id: string, end: End, p: UV) => void;
   onDragging: (busy: boolean) => void;
   onHover?: (p: UV) => void;
@@ -267,14 +289,23 @@ export function Panorama(props: CanvasProps) {
   const drag = useRef<Drag | null>(null);
   const [cursor, setCursor] = useState<UV | null>(null);
   const photo = usePhoto(props.src, lang);
-  const [moving, setMoving] = useState<Selection | "pan" | null>(null);
+  const [moving, setMoving] = useState<Motion | null>(null);
+  const [alt, setAlt] = useState(false);
+  function nearSnap(handle: Handle, point: UV, free: boolean) {
+    if (free || props.snap?.id !== handle.id) return false;
+    const end = props.proposal?.ring.pairs.find((p) => p.id === handle.id)?.[handle.part];
+    if (!end) return false;
+    return Math.hypot(delta(point.u, end.u) * frame.w, (point.v - end.v) * frame.h) <= 8;
+  }
+  const handle = typeof moving === "string" ? null : moving;
+  const snapped = handle && cursor && nearSnap(handle, cursor, alt) ? handle : null;
   // A drag is transient. Only pointer release sends an edit to history and storage.
   const display = useMemo(() => {
-    if (!cursor || !moving || moving === "pan" || moving.part === "wall") return props.room;
-    return surfaces(reposition(props.room.ring, moving.id, moving.part, cursor));
-  }, [moving, cursor, props.room]);
+    if (snapped || !cursor || !handle) return props.room;
+    return surfaces(reposition(props.room.ring, handle.id, handle.part, cursor));
+  }, [handle, cursor, props.room, snapped]);
   const tip = cursor ? toScreen(frame, cursor) : null;
-  const start = half ? toScreen(frame, half) : null;
+  const start = half ? toScreen(frame, half) : moving === "stroke" ? drag.current : null;
   const reset = () => {
     drag.current = null;
     onDragging(false);
@@ -292,32 +323,37 @@ export function Panorama(props: CanvasProps) {
     return () => el.removeEventListener("wheel", wheel);
   }, [view, size, setView]);
   useEffect(() => {
-    function escape(e: KeyboardEvent) {
-      if (e.key === "Escape" && drag.current) {
+    function dragKey(e: KeyboardEvent) {
+      if (!drag.current) return;
+      if (e.key === "Alt") setAlt(e.type === "keydown");
+      if (e.key === "Escape" && e.type === "keydown") {
         e.stopPropagation();
         reset();
       }
     }
-    window.addEventListener("keydown", escape, true);
+    window.addEventListener("keydown", dragKey, true);
+    window.addEventListener("keyup", dragKey, true);
     const loseFocus = () => {
       if (drag.current) reset();
     };
     window.addEventListener("blur", loseFocus);
     return () => {
-      window.removeEventListener("keydown", escape, true);
+      window.removeEventListener("keydown", dragKey, true);
+      window.removeEventListener("keyup", dragKey, true);
       window.removeEventListener("blur", loseFocus);
     };
   });
   const pointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
     if (!photo.ready || drag.current) return;
     const p = pointIn(e.currentTarget, e);
-    if (!toWorld(frame, p.x, p.y)) return;
+    const start = toWorld(frame, p.x, p.y);
+    if (!start) return;
     e.currentTarget.focus({ preventScroll: true });
     e.currentTarget.setPointerCapture?.(e.pointerId);
     drag.current = {
       pointer: e.pointerId,
       ...p,
-      moving: false,
+      start,
       view,
       target: selectionAt(e.target),
       panOnly: e.button !== 0 || e.shiftKey,
@@ -327,32 +363,48 @@ export function Panorama(props: CanvasProps) {
     const { x, y } = pointIn(e.currentTarget, e);
     const d = drag.current;
     if (d && d.pointer !== e.pointerId) return;
-    const uv = toWorld(frame, x, y, !!d);
+    // Tick adjustments can be smaller than the normal pan/click threshold.
+    const tick =
+      props.snap && d?.target?.id === props.snap.id && d.target.part !== "wall" && !d.panOnly;
+    if (d && !d.moving && Math.hypot(x - d.x, y - d.y) >= (tick ? 1 : 4)) {
+      d.moving = "pan";
+      if (!d.panOnly && !readOnly) {
+        if (add && !half) d.moving = "stroke";
+        else if (!add && d.target && d.target.part !== "wall") {
+          d.moving = { id: d.target.id, part: d.target.part };
+          props.onSelect(d.target);
+        }
+      }
+      setMoving(d.moving);
+      if (d.moving !== "pan") onDragging(true);
+    }
+    if (d?.moving === "pan") {
+      setView(pan(size, d.view, x - d.x, y - d.y));
+      return;
+    }
+    const uv = toWorld(frame, d?.moving === "stroke" ? d.x : x, y, !!d);
+    if (d && props.snap) setAlt(e.altKey);
     setCursor(uv);
     if (uv) onHover?.(uv);
-    if (!d || (!d.moving && Math.hypot(x - d.x, y - d.y) < 4)) return;
-    const justStarted = !d.moving;
-    d.moving = true;
-    if (d.target && d.target.part !== "wall" && !add && !d.panOnly && !readOnly) {
-      setMoving(d.target);
-      onDragging(true);
-      if (justStarted) props.onSelect(d.target);
-    } else {
-      setMoving("pan");
-      setView(pan(size, d.view, x - d.x, y - d.y));
-    }
   };
   const pointerUp = (e: ReactPointerEvent<SVGSVGElement>) => {
     const d = drag.current;
     if (!d || e.pointerId !== d.pointer) return;
     const { x, y } = pointIn(e.currentTarget, e);
-    const uv = toWorld(frame, x, y, d.moving);
     reset();
-    if (!uv || d.panOnly) return;
+    if (d.panOnly || d.moving === "pan") return;
+    if (d.moving === "stroke") {
+      const foot = toWorld(frame, d.x, y);
+      if (foot && y - d.y >= 4 && add) props.onStroke(d.start, foot.v);
+      return;
+    }
+    const uv = toWorld(frame, x, y, !!d.moving);
+    if (!uv) return;
     if (!d.moving) {
       if (Math.hypot(x - d.x, y - d.y) < 4) onClickAt(uv, d.target);
-    } else if (d.target && d.target.part !== "wall" && !add && !readOnly) {
-      onMove(d.target.id, d.target.part, uv);
+    } else if (!readOnly) {
+      if (nearSnap(d.moving, uv, e.altKey)) props.snap?.apply();
+      else onMove(d.moving.id, d.moving.part, uv);
     }
   };
   return (
@@ -380,6 +432,7 @@ export function Panorama(props: CanvasProps) {
           anchors={props.anchors}
           src={props.src}
           proposal={props.proposal}
+          snapped={snapped}
           selection={props.selection}
           frame={frame}
           onLoad={photo.onLoad}
@@ -388,6 +441,9 @@ export function Panorama(props: CanvasProps) {
         {start && (
           <g className="pe-ghost">
             <line x1={start.x} x2={start.x} y1={frame.y} y2={frame.y + frame.h} />
+            {moving === "stroke" && tip && tip.y > start.y && (
+              <path className="pe-stroke" d={`M${start.x} ${start.y}V${tip.y}`} />
+            )}
             <circle cx={start.x} cy={start.y} r="5" />
           </g>
         )}

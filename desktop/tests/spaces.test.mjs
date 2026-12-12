@@ -191,5 +191,14 @@ test("DR1 同一实景三个候选，重叠范围逐圈作答，身份各异", {
   await b(owner.page, "导入结果").click();
   await clean(owner.page);
   assert.equal(await b(owner.page, "查看答卷").count(), 3);
+  await b(owner.page, "多人复核").click();
+  await owner.page.getByText("仅对照个人答卷", { exact: true }).waitFor();
+  const otherTargets = await owner.page.locator(".ev-excluded").allTextContents();
+  for (const { space } of items.slice(1)) {
+    assert.ok(
+      otherTargets.some((label) => label.includes(space.key + " · " + space.label)),
+      "须区分未纳入的同人同批候选 " + space.key,
+    );
+  }
   await owner.exercise(join(root, "实景演练.panoproj"), "three-scopes");
 });

@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
+import { mockViewport } from "../../tests/viewport.ts";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { CLOCK, INTERACTION, RELEASE } from "../contracts.ts";
 import type { Job, Manifest, Receipt, Revision } from "../contracts.ts";
 import { fit, ENGINE_VERSION, updateBaselines } from "../geometry/index.ts";
@@ -118,32 +119,7 @@ const point = (overlay = false) =>
     .querySelector(`.${overlay ? "pe-overlay" : "pe-drawing"} [data-pair="p0"][data-part="top"]`)
     ?.getAttribute("transform");
 
-beforeEach(() => {
-  const bounds = {
-    x: 0,
-    y: 0,
-    width: 800,
-    height: 400,
-    left: 0,
-    top: 0,
-    right: 800,
-    bottom: 400,
-    toJSON: () => ({}),
-  };
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(bounds);
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-      unobserve() {}
-    },
-  );
-});
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+mockViewport();
 
 test("RV1/MA4: current answer, clicks and actual shown suggestions are distinct read-only layers", () => {
   const row = rowForReview();

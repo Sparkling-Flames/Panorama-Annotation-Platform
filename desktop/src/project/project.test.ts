@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CLOCK, INTERACTION, RELEASE } from "../contracts.ts";
-import type { Asset, IssuePlan, Job, Manifest, Project, Result, Revision } from "../contracts.ts";
+import type { Asset, IssuePlan, Job, Manifest, Result, Revision } from "../contracts.ts";
+import type { Project } from "./model.ts";
 import type { Endpoint, Ring } from "../model.ts";
 import { ENGINE_VERSION, fit } from "../geometry/index.ts";
 import { validateManifest, validateResult } from "../validation/index.ts";

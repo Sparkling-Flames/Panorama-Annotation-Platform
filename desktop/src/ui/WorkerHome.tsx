@@ -163,8 +163,8 @@ export function Notice({ shell, setWork, m }: { m: Manifest } & Props) {
           <h3>{t("会记录哪些内容", "What is recorded")}</h3>
           <p>
             {t(
-              "交回文件含你的代号、定稿和修订、首次点击、显示和采用过的规整建议、实际目标、说明、活动时间估计和本次确认。不会包含全景原图或未定稿的草稿。",
-              "Your return file contains your code, finalized versions, initial clicks, displayed suggestions, decisions, target, notes, estimated active time and this acknowledgement. It excludes original photos and unfinished drafts.",
+              "交回文件含你的代号、定稿和修订、初始点位、输入方式（拖画或分点）、显示和采用过的规整建议、实际目标、说明、活动时间估计和本次确认。不会包含全景原图或未定稿的草稿。",
+              "Your return file contains your code, finalized versions, initial points, input method (drag or two clicks), displayed suggestions, decisions, target, notes, estimated active time and this acknowledgement. It excludes original photos and unfinished drafts.",
             )}
           </p>
           <p>

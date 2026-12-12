@@ -9,6 +9,7 @@ import {
   startApp,
   visiblePhoto,
   drawPairs,
+  imageClicks,
   beginTask,
   cleanup,
   exportResult,
@@ -64,7 +65,14 @@ test(
     annotator = await startApp("PanoLabel", root);
     const w = annotator.page;
     await beginTask(annotator, join(root, task));
-    const width = await drawPairs(w, corners);
+    const { position } = await imageClicks(w);
+    const [x0, top0, bottom0] = corners[0];
+    await w.mouse.move(...position(x0 / 1024, top0 / 512));
+    await w.mouse.down();
+    await w.mouse.move(...position((x0 + 9) / 1024, bottom0 / 512), { steps: 5 });
+    await annotator.capture("stroke");
+    await w.mouse.up();
+    const width = await drawPairs(w, corners.slice(1));
     await b(w, "闭合轮廓").click();
     await show(w, "本机已保存");
     await b(w, "三维").click();
@@ -91,9 +99,12 @@ test(
     for (const [i, [x, top, bottom]] of corners.entries()) {
       const pair = revision.ring.pairs[i];
       assert.equal(pair.id, revision.previews[0].input.pairs[i].id);
+      assert.equal(!!pair.stroke, i === 0);
+      if (i === 0) assert.equal(pair.top.original.u, pair.bottom.original.u, "拖画共享方位");
+      if (i === 1) assert.notEqual(pair.top.original.u, pair.bottom.original.u, "分点保留横差");
       for (const [point, px, py] of [
         [pair.top, x, top],
-        [pair.bottom, x + 1, bottom],
+        [pair.bottom, i === 0 ? x : x + 1, bottom],
       ]) {
         assert.ok(
           Math.abs(point.original.u - px / 1024) <= 1.5 / width &&
@@ -103,10 +114,6 @@ test(
       }
     }
     assert.deepEqual(revision.previews[0].actions, ["shown", "accepted", "undone", "redone"]);
-    assert.notEqual(
-      revision.ring.pairs[0].top.original.u,
-      revision.ring.pairs[0].bottom.original.u,
-    );
     assert.equal(JSON.stringify(answer).includes(sample), false);
     await owner.pick(returned);
     await b(p, "导入结果").click();

@@ -30,12 +30,11 @@ export async function visiblePhoto(page) {
 export async function imageClicks(page) {
   const box = await (await visiblePhoto(page)).boundingBox();
   const width = Math.min(box.width, box.height * 2);
-  const click = (u, v) =>
-    page.mouse.click(
-      box.x + box.width / 2 + (u - 0.5) * width,
-      box.y + box.height / 2 + ((v - 0.5) * width) / 2,
-    );
-  return { width, click };
+  const position = (u, v) => [
+    box.x + box.width / 2 + (u - 0.5) * width,
+    box.y + box.height / 2 + ((v - 0.5) * width) / 2,
+  ];
+  return { width, position, click: (u, v) => page.mouse.click(...position(u, v)) };
 }
 
 export async function drawPairs(page, points) {

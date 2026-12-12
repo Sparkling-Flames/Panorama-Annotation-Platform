@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, FileJson, FileSpreadsheet, Send } from "lucide-react";
-import type { Project } from "../contracts.ts";
+import type { Project } from "../project/model.ts";
 import type { Text } from "./common.tsx";
 import { Modal } from "./common.tsx";
 type Base = { t: Text; onClose: () => void };

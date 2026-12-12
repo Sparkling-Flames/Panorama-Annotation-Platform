@@ -1,4 +1,3 @@
-import type { Decision } from "./project/decisions.ts";
 import pkg from "../package.json" with { type: "json" };
 import type { Drawing, Preview, Ring, UV } from "./model.ts";
 
@@ -32,7 +31,7 @@ export type Policy = {
   target: string;
   instruction: string;
 };
-export type Source = {
+type Source = {
   assignmentId: string;
   revisionId: string;
   recordId: string;
@@ -57,7 +56,7 @@ export type Job = Policy & {
   media: Media;
   source?: Source;
 };
-export type Identity = {
+type Identity = {
   projectId: string;
   batchId: string;
   packageId: string;
@@ -142,21 +141,14 @@ export type Receipt = {
   revision: Revision;
   feedbackOpenedAt?: string;
 };
-export type Project = {
-  id: string;
-  name: string;
-  assets: Asset[];
-  packages: Manifest[];
-  received: Receipt[];
-  reviews?: Decision[];
-  reported: Record<string, ResponseItem["state"]>;
-  disabled: string[];
-  choices: {
-    assignmentId: string;
-    recordId: string;
-    reason: string;
-    at: string;
-    knownRecordIds?: string[];
-  }[];
+export type Row = {
+  manifest: Manifest;
+  task: Job;
+  receipts: Receipt[];
+  selected?: Receipt;
+  reported?: ResponseItem["state"];
+  feedbackOpenedAt?: string;
+  status: "pending" | "reported" | "received" | "conflict" | "disabled";
+  reason?: string;
 };
 export type FeedbackPlan = { recordId: string; feedback: string };

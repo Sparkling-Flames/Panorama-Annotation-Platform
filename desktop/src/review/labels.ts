@@ -39,14 +39,6 @@ export function target(rev: Revision, t: Text, group?: Job[]) {
   return t("结构不适用", "Unsuitable geometry");
 }
 
-export function status(rev: Revision, t: Text) {
-  return {
-    complete: t("完整", "Complete"),
-    partial: t("部分", "Partial"),
-    unable: t("无法绘制", "Unable to draw"),
-  }[rev.outcome];
-}
-
 export function duration(rev: Revision, t: Text) {
   const sessions = rev.effort.sessions;
   if (!sessions.length) return t("无计时记录", "Not timed");

@@ -5,8 +5,8 @@ import type { Preview, Ring, UV } from "../model.ts";
 import { closureText } from "../editor/shared.tsx";
 import { degrees, edgeName } from "../editor/fitComparison.ts";
 import type { Row } from "../project/index.ts";
-import { Modal, type Text } from "../ui/common.tsx";
-import { actionName, duration, kind, status, target } from "./labels.ts";
+import { completionLabel, Modal, type Text } from "../ui/common.tsx";
+import { actionName, duration, kind, target } from "./labels.ts";
 
 type Props = {
   record: Receipt;
@@ -86,7 +86,7 @@ function Summary({ t, record, row, reason, current, stageTitle }: Props) {
           </>
         )}
         <dt>{t("完成程度", "Completion")}</dt>
-        <dd>{status(rev, t)}</dd>
+        <dd>{completionLabel(rev.outcome, t)}</dd>
         <dt>{t("估计活跃时长", "Est. active time")}</dt>
         <dd>{parts.join(" · ")}</dd>
         <dt>{t("任务条件", "Condition")}</dt>
@@ -169,7 +169,7 @@ function coordinate(point: UV) {
 
 function Coordinates({ t, current, title }: { t: Text; current: Ring; title: string }) {
   const source = {
-    click: t("原始点击", "Click"),
+    click: t("初始点位", "As drawn"),
     manual: t("手动调整", "Manual edit"),
     assist: t("规整", "Fit"),
     consensus: t("集体轮廓", "Consensus"),
@@ -180,8 +180,8 @@ function Coordinates({ t, current, title }: { t: Text; current: Ring; title: str
         {title +
           " · " +
           t(
-            "原图左上角为原点，u 向右、v 向下。仅列本图层保留点对的首次点击。",
-            "Normalized coordinates from the top left. First clicks cover the pairs retained in this layer.",
+            "原图左上角为原点，u 向右、v 向下。仅列本图层保留的点对。拖画时上下端共用起点的横坐标，分点时可分别选定。",
+            "Normalized from the top left, u right and v down. Only retained pairs are shown. A drag gives both points the starting u. Two clicks set each u independently.",
           )}
       </p>
       {!current.pairs.length ? (
@@ -192,8 +192,9 @@ function Coordinates({ t, current, title }: { t: Text; current: Ring; title: str
             <tr>
               <th>{t("转角", "Corner")}</th>
               <th>{t("端点", "Point")}</th>
-              <th>{t("首次点击", "First click")} (u, v)</th>
+              <th>{t("初始点位", "Initial points")} (u, v)</th>
               <th>{title} (u, v)</th>
+              <th>{t("输入方式", "Input")}</th>
               <th>{t("本次来源", "Source")}</th>
             </tr>
           </thead>
@@ -207,6 +208,7 @@ function Coordinates({ t, current, title }: { t: Text; current: Ring; title: str
                   </td>
                   <td>{coordinate(p[side].original)}</td>
                   <td>{coordinate(p[side])}</td>
+                  <td>{p.stroke ? t("拖画", "Drag") : t("分点", "Two clicks")}</td>
                   <td>{source[p[side].source]}</td>
                 </tr>
               )),
@@ -244,9 +246,14 @@ function Timeline({
             p.input,
             p.input.pairs.findIndex((q) => q.id === id),
           );
-        const axis = p.options.axis
-          ? t("基准墙 ", "Reference wall ") + edge(p.options.axis)
-          : t("自动方向", "Automatic axes");
+        const { method, keep } = p.options;
+        const held = p.input.pairs.findIndex((q) => q.id === keep);
+        const axis =
+          method === "right"
+            ? t("单角直角", "Local right angle")
+            : p.options.axis
+              ? t("基准墙 ", "Reference wall ") + edge(p.options.axis)
+              : t("自动方向", "Automatic axes");
         const range = p.options.edges
           ? t("局部 ", "Range ") + p.options.edges.map(edge).join(", ")
           : t("整圈适用墙", "All eligible walls");
@@ -257,9 +264,15 @@ function Timeline({
             <div>
               <strong>{p.actions.map((a) => actionName(a, t)).join(" → ")}</strong>
               <p>
-                {[range, axis, heading.toFixed(2) + "° ⊥ " + (heading + 90).toFixed(2) + "°"].join(
-                  " · ",
-                )}
+                {[
+                  method === "gentle" && t("小幅优先", "Small shifts"),
+                  held >= 0 && t("保留角 ", "Keep #") + (held + 1),
+                  range,
+                  axis,
+                  heading.toFixed(2) + "° ⊥ " + (heading + 90).toFixed(2) + "°",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
               <small>{p.engine + " · " + p.id}</small>
             </div>

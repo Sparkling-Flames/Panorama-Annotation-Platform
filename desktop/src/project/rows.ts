@@ -1,28 +1,9 @@
-import type { Job, Manifest, Project, Receipt, ResponseItem } from "../contracts.ts";
+import type { Receipt, Row } from "../contracts.ts";
 import { checkRooms } from "../spaces.ts";
+import type { Project } from "./model.ts";
 
-export type Row = {
-  manifest: Manifest;
-  task: Job;
-  receipts: Receipt[];
-  selected?: Receipt;
-  reported?: ResponseItem["state"];
-  feedbackOpenedAt?: string;
-  status: "pending" | "reported" | "received" | "conflict" | "disabled";
-  reason?: string;
-};
+export type { Row };
 type Choice = Project["choices"][number];
-
-export function groupBy<T, K>(records: T[], key: (record: T) => K): Map<K, T[]> {
-  const groups = new Map<K, T[]>();
-  for (const record of records) {
-    const value = key(record);
-    const list = groups.get(value);
-    if (list) list.push(record);
-    else groups.set(value, [record]);
-  }
-  return groups;
-}
 
 const missing = "缺少父版本 / Missing parent";
 const ambiguous = "同号异稿的后继无法确定父版 / Ambiguous parent";
@@ -37,8 +18,8 @@ function selection(
   receipts: Receipt[],
   choice?: Choice,
 ): Pick<Row, "status" | "reason" | "selected"> {
-  const versions = groupBy(receipts, (r) => r.revision.id);
-  const children = groupBy(receipts, (r) => r.revision.parentId);
+  const versions = Map.groupBy(receipts, (r) => r.revision.id);
+  const children = Map.groupBy(receipts, (r) => r.revision.parentId);
   let unresolved: string | undefined;
   for (const parentId of children.keys()) {
     if (parentId === null) continue;
@@ -81,7 +62,7 @@ function selection(
 }
 
 export function rows(project: Project): Row[] {
-  const byAssignment = groupBy(project.received, (r) => r.revision.assignmentId);
+  const byAssignment = Map.groupBy(project.received, (r) => r.revision.assignmentId);
   const disabled = new Set(project.disabled);
   const choices = new Map(project.choices.map((c) => [c.assignmentId, c]));
   return project.packages.flatMap((manifest) =>
@@ -114,7 +95,7 @@ export function checkSelectedRooms(list: Row[], packageId?: string) {
     ({ task, manifest }) =>
       task.space?.kind === "doorway" && (!packageId || manifest.packageId === packageId),
   );
-  for (const [manifest, pair] of groupBy(rooms, (r) => r.manifest)) {
+  for (const [manifest, pair] of Map.groupBy(rooms, (r) => r.manifest)) {
     checkRooms(manifest, (id) => pair.find((r) => r.task.id === id)?.selected?.revision);
   }
 }

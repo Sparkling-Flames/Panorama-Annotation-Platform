@@ -1,7 +1,6 @@
-import type { Policy, ResponseItem, Space, Submission } from "../contracts.ts";
+import type { Policy, ResponseItem, Row, Space, Submission } from "../contracts.ts";
 import type { Issue } from "../geometry/index.ts";
 import type { Pair, Ring } from "../model.ts";
-import type { Row } from "../project/rows.ts";
 
 export type Exposure = "independent" | "repeat" | "unknown";
 export type Filter = {

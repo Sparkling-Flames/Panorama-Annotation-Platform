@@ -1,16 +1,17 @@
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Package, ShieldCheck } from "lucide-react";
-import { limits, MiB, type Asset, type IssuePlan, type Project } from "../contracts.ts";
+import { limits, MiB, type Asset, type IssuePlan, type Row } from "../contracts.ts";
 import type { Lang } from "../model.ts";
 import { matchesInitialPolicy } from "../project/issue.ts";
-import { rows, type Row } from "../project/rows.ts";
+import type { Project } from "../project/model.ts";
 import { participantCode } from "../validation/fields.ts";
 import { Modal, Thumbnail, type Text } from "../ui/common.tsx";
 import { initialSpaces, prepareSpaces, SpacePicker, type Selection } from "./SpacePicker.tsx";
 import "./allocation.css";
 
 type Props = {
-  project: Project;
+  project: Pick<Project, "assets" | "packages">;
+  history: Row[];
   initialIds: string[];
   lang: Lang;
   onClose: () => void;
@@ -32,7 +33,7 @@ function inspectHistory(history: Row[], plan: IssuePlan) {
   return { matches, repeat };
 }
 
-export function Allocation({ project, initialIds, lang, onClose, onSubmit }: Props) {
+export function Allocation({ project, history, initialIds, lang, onClose, onSubmit }: Props) {
   const t: Text = (zh, en) => (lang === "zh" ? zh : en);
   const [spaces, changeSpaces] = useState<Selection>();
   const selection = spaces && prepareSpaces(spaces, t);
@@ -86,7 +87,6 @@ export function Allocation({ project, initialIds, lang, onClose, onSubmit }: Pro
     instruction: instruction.trim(),
     notice: notice.trim(),
   };
-  const history = useMemo(() => rows(project), [project]);
   const { matches, repeat } = inspectHistory(history, plan);
   const counts = new Map<string, number>();
   const totals = plan.allocations.map(({ assetIds }) =>

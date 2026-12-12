@@ -1,6 +1,5 @@
-import { FORMAT, INTERACTION, type Job, type Receipt } from "../contracts.ts";
+import { FORMAT, INTERACTION, type Job, type Receipt, type Row } from "../contracts.ts";
 import { validateRing } from "../geometry/index.ts";
-import { groupBy, type Row } from "../project/rows.ts";
 import { missingClosure, sameSpace, sameFloor } from "../spaces.ts";
 import { check, text } from "../validation/fields.ts";
 import type { Comparison, Exclusion, Exposure, Filter, Input } from "./types.ts";
@@ -10,7 +9,7 @@ function firstRecord(row: Row): Receipt | undefined {
   if (row.status !== "received") return;
   let record = row.selected;
   if (!record?.revision.parentId) return record;
-  const versions = groupBy(row.receipts, (r) => r.revision.id);
+  const versions = Map.groupBy(row.receipts, (r) => r.revision.id);
   const seen = new Set<string>();
   while (record.revision.parentId) {
     const parents = versions.get(record.revision.parentId);
@@ -218,13 +217,13 @@ export function selectTeam(rows: Row[], taskId: string, filter: Filter) {
       targets: Object.fromEntries(Object.entries(targets).filter(([id]) => records.has(id))),
     };
   }
-  const people = groupBy(image, (r) => r.manifest.participantId);
+  const people = Map.groupBy(image, (r) => r.manifest.participantId);
   const inputs: Input[] = [],
     excluded: Exclusion[] = [];
   for (const person of [...people.keys()].sort()) {
     const candidates: Input[] = [],
       prior: Row[] = [];
-    for (const packet of groupBy(people.get(person)!, (r) => r.manifest.packageId).values()) {
+    for (const packet of Map.groupBy(people.get(person)!, (r) => r.manifest.packageId).values()) {
       const identical = identicalRooms(packet, filter);
       for (const row of packet) {
         const item = candidate(row, task, prior, filter, identical);

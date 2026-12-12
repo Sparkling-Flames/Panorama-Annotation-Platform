@@ -416,21 +416,26 @@ function Session({
             {job.source && <div className="tip warn note-text">{job.source.feedback}</div>}
             {job.instruction && <p className="note-text">{job.instruction}</p>}
             <div className="tip">
+              {t(
+                "从墙顶向下拖到墙脚，松开画一对。上下端共用按下时的横坐标，也可先点上端再点下端，分别定位。按住 Shift 拖动画面，滚轮缩放。",
+                "Drag from ceiling to floor and release to mark a corner. Both points use the starting horizontal position. Or click the top, then the bottom, separately. Shift-drag to pan and scroll to zoom.",
+              )}
+              <br />
               {job.space?.kind === "doorway"
                 ? t(
-                    "每侧单独画一圈。先点门槛两端的墙角，每角先点房间墙顶再点墙脚。选择相邻两角设为封口。看得清选「可见」，有遮挡时选最合理的位置并标「推测」。补齐这一圈并闭合后才能定稿。",
-                    "Outline each room separately. Mark both ends of the threshold from ceiling to floor. Select the two adjacent corners and mark the opening as Visible, or Inferred for your best estimate. Close this outline before finalizing.",
+                    "每侧单独画一圈。先画门槛两端的墙角，上端取房间墙顶，避开门楣。选择这两个相邻角设为封口。看得清选「可见」，有遮挡时选最合理的位置并标「推测」。补齐并闭合后才能定稿。",
+                    "Outline each room separately. Mark both ends of the threshold up to the room ceiling above the lintel. Select these two adjacent corners and mark the opening as Visible, or Inferred for your best estimate. Close the outline before finalizing.",
                   )
                 : t(
-                    "沿同一方向逐角标记，先点墙角上端，再点下端。可滚轮缩放，拖动画面平移。看不清的墙可断开。确认所有角后再闭合轮廓。",
-                    "Follow the room around in order. Click top then bottom. Scroll to zoom or drag to pan. Leave gaps for hidden walls. Close the outline after the last pair.",
+                    "沿同一方向逐角标记，看不清的墙可断开。确认所有角后再闭合轮廓。",
+                    "Mark corners in order around the room. You can leave gaps for hidden walls. Close the outline after the last pair.",
                   )}
             </div>
             {job.assist && (
               <p>
                 {t(
-                  "闭合后可预览整圈或局部规整。核对短墙、凹口和真实斜墙后自行决定是否采用。",
-                  "Preview optional adjustments after closing the room. Check short walls, recesses and slanted walls before applying.",
+                  "闭合后点「曼哈顿规整」查看小幅建议。点「角点位移」选角，可保留原位重算。也能先在原稿选一个角，只调这一角。采用前请核对短墙、凹口和真实斜墙。",
+                  "After closing, open Manhattan fit. Under Corner shifts, select a corner to keep it in place. To adjust just one corner, select it in the original. Check short walls, recesses and slanted walls before applying.",
                 )}
               </p>
             )}

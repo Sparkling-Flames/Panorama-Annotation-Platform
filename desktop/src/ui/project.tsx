@@ -14,9 +14,10 @@ import {
   Users,
   X,
 } from "lucide-react";
-import type { Asset, IssuePlan, Project } from "../contracts.ts";
+import type { Asset, IssuePlan, Row } from "../contracts.ts";
+import type { Project } from "../project/model.ts";
 import type { ImportReport } from "../storage/project.ts";
-import { rows, type Row } from "../project/index.ts";
+import { rows } from "../project/rows.ts";
 import { Allocation } from "../allocation/Allocation.tsx";
 import { companionOf } from "../spaces.ts";
 import { Study } from "../evidence/Study.tsx";
@@ -370,6 +371,7 @@ function ProjectApp() {
       {sheet === "allocate" && (
         <Allocation
           project={project}
+          history={records}
           initialIds={chosen}
           lang={lang}
           onClose={close}

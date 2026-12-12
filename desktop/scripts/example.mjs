@@ -58,7 +58,7 @@ function generate(dir) {
           assist,
           target: "相机所在的房间 / Main room",
           instruction:
-            "依次点墙角上端和下端。留意斜墙和短墙，遮挡处可在定稿时备注。 / Mark each top and bottom in order. Keep angled walls and short returns. Note any inferred corners.",
+            "从墙顶拖到墙脚画一角，也可先点上端再点下端。留意斜墙和短墙，遮挡处可在定稿时备注。 / Drag each corner from ceiling to floor, or click the top then the bottom. Keep angled walls and short returns. Note any inferred corners.",
         });
       }
     }

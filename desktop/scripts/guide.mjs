@@ -29,6 +29,9 @@ for (const [file, name] of Object.entries(local)) {
   if (!existsSync(dest)) copyFileSync(join(evidence, file), dest);
 }
 for (const file of [
+  "PanoLabel-stroke",
+  "PanoLabel-gentle",
+  "PanoLabel-snap",
   "PanoLabel-setup",
   "PanoLabel-oblique",
   "PanoLabel-door-plan",

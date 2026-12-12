@@ -1,6 +1,7 @@
 import { FORMAT, RELEASE } from "../contracts.ts";
-import type { Project, Receipt } from "../contracts.ts";
-import { groupBy, rows } from "./rows.ts";
+import type { Receipt } from "../contracts.ts";
+import type { Project } from "./model.ts";
+import { rows } from "./rows.ts";
 
 function version(receipt: Receipt) {
   const { previews, ring, effort } = receipt.revision;
@@ -36,7 +37,7 @@ function batchRows(project: Project, batchId?: string) {
 
 /** One assignment per row. An explicit record ID distinguishes same-version collisions. */
 export function exportData(project: Project, batchId?: string) {
-  const choices = groupBy(project.choices, (c) => c.assignmentId);
+  const choices = Map.groupBy(project.choices, (c) => c.assignmentId);
   const selected = batchRows(project, batchId);
   return {
     format: "panorama-individual-responses",

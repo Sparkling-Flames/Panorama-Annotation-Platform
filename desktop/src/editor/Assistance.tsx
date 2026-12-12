@@ -8,7 +8,7 @@ import { Issues } from "./Inspector.tsx";
 import { labels, Tool, type Common } from "./shared.tsx";
 
 export { FitReview };
-export type Constraints = { edges?: Edge[]; axis?: Edge };
+export type Constraints = { edges?: Edge[]; axis?: Edge; all?: true };
 
 export function staleSelection(ring: Ring, scope: Constraints) {
   const usable = (edge: Edge) =>
@@ -25,9 +25,12 @@ export function staleSelection(ring: Ring, scope: Constraints) {
   );
 }
 
+export type FitProblems = { issues: Issue[]; singles?: number[] };
+
 type AssistanceProps = Common & {
+  width: number;
   scope: Constraints;
-  problems: Issue[];
+  problems?: FitProblems;
   change: (scope: Constraints) => void;
   preview?: Preview;
   show: boolean;
@@ -54,11 +57,12 @@ export function Assistance(props: AssistanceProps) {
   const locked = lockIds.every((id) => pairs.some((p) => p.id === id && p.locked));
   const stale = staleSelection(ring, scope);
   const local = !!scope.edges;
+  const gentle = !scope.all && !local;
   const first = scope.edges?.[0].first;
   const last = scope.edges?.at(-1)?.first;
-  const activeIssues = problems.length
-    ? problems
-    : room.issues.filter((issue) => issue.code !== "open" && issue.code !== "count");
+  const activeIssues =
+    problems?.issues ??
+    room.issues.filter((issue) => issue.code !== "open" && issue.code !== "count");
   const label = t("查看建议", "Preview fit");
 
   // A closure cuts the cycle into a single ordered run. A normal room can wrap.
@@ -85,6 +89,11 @@ export function Assistance(props: AssistanceProps) {
           : [walls[a]];
     change({ ...scope, edges: run.map((j) => edgeRef(ring, pairs[j].id)!) });
   }
+  function previewCorner(index: number) {
+    const p = pairs[index];
+    onSelect({ id: p.id, part: "bottom" });
+    props.request({ method: "right", edges: [pairs.at(index - 1)!.id, p.id] });
+  }
   const selected = walls.includes(i) ? chosen : pairs[walls[0]];
   const editable = ring.closed && !stale && !!walls.length && !room.issues.length;
   return (
@@ -99,6 +108,20 @@ export function Assistance(props: AssistanceProps) {
       </div>
       <div className="pe-fit-options">
         <Issues issues={activeIssues} ring={ring} lang={lang} onSelect={onSelect} />
+        {!!problems?.singles?.length && (
+          <div className="pe-scope">
+            <span>{t("可单独预览", "Preview one corner")}</span>
+            {problems.singles.map((j) => (
+              <Tool
+                key={pairs[j].id}
+                label={t("预览单角 ", "Preview corner ") + (j + 1)}
+                onClick={() => previewCorner(j)}
+              >
+                {t("角 ", "#") + (j + 1)}
+              </Tool>
+            ))}
+          </div>
+        )}
         {stale ? (
           <div className="pe-stale">
             <p>
@@ -120,17 +143,28 @@ export function Assistance(props: AssistanceProps) {
             {!activeIssues.length && (
               <p>
                 {t(
-                  "将墙段调至平行或垂直，采用前保留原稿。",
-                  "Preview parallel or perpendicular walls. Apply to update your points.",
+                  gentle
+                    ? "尽量少动接近直角的点。整圈偏移过大时，只试两墙平行或垂直。选角可单独调。"
+                    : "按指定范围对齐，不限制像素位移。采用前请检查原稿。",
+                  gentle
+                    ? "Small shifts first. Try two walls if a full fit moves too far. Select a corner to refine it alone."
+                    : "No pixel limit in this mode. Check the original before applying.",
                 )}
               </p>
             )}
             <div className="pe-scope">
               <span>{t("范围", "Scope")}</span>
               <Tool
+                label={t("小幅优先", "Small shifts")}
+                active={gentle}
+                onClick={() => change({ axis: scope.axis })}
+              >
+                {t("小幅优先", "Small shifts")}
+              </Tool>
+              <Tool
                 label={t("整圈", "All walls")}
-                active={!local}
-                onClick={() => change({ ...scope, edges: undefined })}
+                active={!!scope.all && !local}
+                onClick={() => change({ axis: scope.axis, all: true })}
               >
                 {t("整圈", "All")}
               </Tool>
@@ -166,9 +200,7 @@ export function Assistance(props: AssistanceProps) {
                     {options(ends)}
                   </select>
                 </>
-              ) : (
-                <span className="pe-caption">{t("跳过锁定墙", "Skip locked walls")}</span>
-              )}
+              ) : null}
             </div>
             <div className="pe-axis">
               <span>{t("方向基准", "Reference")}</span>
@@ -218,12 +250,27 @@ export function Assistance(props: AssistanceProps) {
         )}
       </div>
       <div className="pe-actions">
+        {!problems?.singles?.length &&
+          chosen &&
+          !wall &&
+          !locked &&
+          walls.includes(i) &&
+          walls.includes((i + n - 1) % n) && (
+            <Tool
+              label={t("只调这一角", "Only this corner")}
+              disabled={!editable}
+              hint={t("锁住邻角，沿当前方位找直角", "Keep the neighbours and the camera bearing")}
+              onClick={() => previewCorner(i)}
+            >
+              {t("只调角 ", "Only #") + (i + 1)}
+            </Tool>
+          )}
         <Tool
           label={label}
           kind="pe-primary"
           disabled={!editable}
           onClick={() => {
-            const options: FitOptions = {};
+            const options: FitOptions = gentle ? { method: "gentle" } : {};
             if (scope.edges) options.edges = scope.edges.map((e) => e.first);
             if (scope.axis) options.axis = scope.axis.first;
             props.request(options);

@@ -10,5 +10,6 @@ export {
   type Point3,
 } from "./projection.ts";
 export { validateRing, type Issue } from "./validation.ts";
-export { fit, type FitResult } from "./fit.ts";
-export const ENGINE_VERSION = "manhattan-1";
+export { fit, suggest } from "./fit.ts";
+export { imageShift } from "./displacement.ts";
+export const ENGINE_VERSION = "manhattan-2";

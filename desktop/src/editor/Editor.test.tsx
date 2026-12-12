@@ -1,8 +1,13 @@
 import { useState } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
+import { mockViewport } from "../../tests/viewport.ts";
 import type { Drawing, Ring } from "../model.ts";
 import { Editor } from "./Editor.tsx";
+import { Panorama } from "./Panorama.tsx";
+import { surfaces } from "./projections.ts";
+import { FULL } from "./viewport.ts";
+import { checkDrawing } from "../validation/drawing.ts";
 import { addPair, closeRing } from "./editing.ts";
 import { unproject, updateBaselines } from "../geometry/index.ts";
 
@@ -12,6 +17,15 @@ const room = closeRing(
     (r, u) => addPair(r, { u, v: 0.26 }, { u: u + 0.002, v: 0.76 }),
     blank,
   ),
+);
+
+const measuredRoom = closeRing(
+  [
+    [101, 190, 310],
+    [408, 191, 309],
+    [612, 191, 309],
+    [922, 191, 310],
+  ].reduce((r, [u, t, b]) => addPair(r, { u: u / 1024, v: t / 512 }, b / 512), blank),
 );
 
 function harness(ring = blank, assist = false, readOnly = false, loaded = true) {
@@ -53,41 +67,7 @@ function pointer(canvas: Element, x: number, y: number) {
   fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, clientX: x, clientY: y });
   fireEvent.pointerUp(canvas, { pointerId: 1, button: 0, clientX: x, clientY: y });
 }
-beforeEach(() => {
-  const bounds = {
-    x: 0,
-    y: 0,
-    width: 800,
-    height: 400,
-    left: 0,
-    top: 0,
-    right: 800,
-    bottom: 400,
-    toJSON: () => ({}),
-  };
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(bounds);
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      cb: ResizeObserverCallback;
-      constructor(cb: ResizeObserverCallback) {
-        this.cb = cb;
-      }
-      observe(target: Element) {
-        this.cb(
-          [{ target, contentRect: bounds } as ResizeObserverEntry],
-          this as unknown as ResizeObserver,
-        );
-      }
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-});
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+mockViewport();
 test("ED1 loading an 8K panorama cannot leave a pair drawn on an empty background", () => {
   const { canvas, save } = harness(blank, false, false, false);
   pointer(canvas, 200, 100);
@@ -146,6 +126,30 @@ test("ED1 consecutive points commit once per pair; cancelling a half pair, dragg
   click("重做");
   expect(last().ring.pairs).toHaveLength(2);
 });
+test("ED1/ED2 one downward stroke fixes the column and creates one undoable pair", () => {
+  const { canvas, save, last } = harness();
+  const start = { pointerId: 1, button: 0, clientX: 797, clientY: 77 };
+  const end = { ...start, clientX: 819, clientY: 303 };
+  for (const action of ["cancel", "pan", "draw"]) {
+    fireEvent.pointerDown(canvas, { ...start, shiftKey: action === "pan" });
+    fireEvent.pointerMove(canvas, { ...end, buttons: 1 });
+    expect(save).not.toHaveBeenCalled();
+    if (action === "cancel") fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.pointerUp(canvas, end);
+    if (action === "pan") click("恢复全景");
+  }
+  expect(save).toHaveBeenCalledTimes(1);
+  const [p] = last().ring.pairs;
+  expect(p.stroke).toBe(true);
+  expect(p.top.u).toBeCloseTo(797 / 800);
+  expect(p.bottom.u).toBe(p.top.u);
+  expect(p.bottom.v).toBeCloseTo(303 / 400);
+  click("撤销");
+  expect(last().ring.pairs).toEqual([]);
+  click("重做");
+  expect(last().ring.pairs[0]).toEqual(p);
+  checkDrawing(last(), false);
+});
 test("ED1/ED3 control the gap before the next pair, then explicitly fill and close", () => {
   const { canvas, last } = harness();
   for (const x of [89, 300, 500, 700]) {
@@ -186,20 +190,133 @@ test("ED4 dragging is one edit; Escape and typing in a text field cannot edit co
   fireEvent.keyDown(window, { key: "ArrowRight", shiftKey: true });
   expect(last().ring.pairs[0].top.u).toBeCloseTo(0.185 + 10 / 1600);
 });
+test("MA2 a corner snaps across the seam only on release near its own endpoint, Alt keeps the pointer", () => {
+  const original = structuredClone(room);
+  const p = original.pairs[0];
+  p.top.u = p.bottom.u = 790 / 800;
+  const candidate = structuredClone(original);
+  candidate.pairs[0].top.u = candidate.pairs[0].bottom.u = 2 / 800;
+  const apply = vi.fn(),
+    move = vi.fn();
+  render(
+    <Panorama
+      src="local.jpg"
+      lang="zh"
+      room={surfaces(original)}
+      proposal={surfaces(candidate)}
+      snap={{ id: p.id, apply }}
+      view={FULL}
+      selection={null}
+      add={false}
+      readOnly={false}
+      onMove={move}
+      onSelect={vi.fn()}
+      onClickAt={vi.fn()}
+      onStroke={vi.fn()}
+      onDragging={vi.fn()}
+      setView={vi.fn()}
+    />,
+  );
+  const canvas = screen.getByTestId("panorama");
+  fireEvent.load(canvas.querySelector("image")!);
+  const near = { pointerId: 1, button: 0, clientX: 798, clientY: 104 };
+  function drag() {
+    fireEvent.pointerDown(canvas.querySelector('.pe-drawing [data-part="top"]')!, {
+      ...near,
+      clientX: 790,
+    });
+    fireEvent.pointerMove(canvas, near);
+    expect(canvas.querySelector(".pe-overlay .pe-target")).toBeTruthy();
+  }
+  drag();
+  fireEvent.keyDown(window, { key: "Alt", altKey: true });
+  expect(canvas.querySelector(".pe-overlay .pe-target")).toBeNull();
+  fireEvent.pointerUp(canvas, { ...near, altKey: true });
+  expect(move).toHaveBeenCalledWith(p.id, "top", { u: 798 / 800, v: 104 / 400 });
+  drag();
+  fireEvent.pointerUp(canvas, { ...near, clientX: 780 });
+  expect(move).toHaveBeenCalledTimes(2);
+  drag();
+  expect(apply).not.toHaveBeenCalled();
+  fireEvent.pointerUp(canvas, near);
+  expect(apply).toHaveBeenCalledTimes(1);
+  expect(move).toHaveBeenCalledTimes(2);
+});
 test("MA1/MA4 opening the panel alone never changes geometry; an adopted preview can be undone and logged", () => {
-  const { save, last } = harness(room, true);
+  const { save, last } = harness(measuredRoom, true);
   click("曼哈顿规整");
   expect(save).not.toHaveBeenCalled();
   click("查看建议");
   const shown = last();
   expect(shown.previews).toHaveLength(1);
+  expect(shown.previews[0].options.method).toBe("gentle");
+  expect(screen.getByText(/最大位移.*px/)).toBeTruthy();
+  checkDrawing(shown, true);
   expect(shown.previews[0].actions).toEqual(["shown"]);
   expect(shown.ring).toEqual(shown.previews[0].input);
-  click("采用建议");
+  const apply = button("采用建议");
+  apply.focus();
+  fireEvent.click(apply);
   expect(last().ring).toEqual(shown.previews[0].output);
-  click("撤销");
+  fireEvent.keyDown(document.activeElement!, { key: "z", ctrlKey: true });
   expect(last().ring).toEqual(shown.ring);
   expect(last().previews[0].actions).toEqual(["shown", "accepted", "undone"]);
+});
+test("MA5 recomputing from the sketch retains B and its stroke history", () => {
+  const { last } = harness(measuredRoom, true);
+  click("选择第 2 个角");
+  click("曼哈顿规整");
+  click("查看建议");
+  click("保留此角");
+  const [first, revised] = last().previews;
+  expect(first.actions).toEqual(["shown", "invalidated"]);
+  expect(revised.input).toEqual(first.input);
+  expect(revised.output.pairs[1]).toEqual(first.input.pairs[1]);
+  click("选择第 4 个角");
+  expect(screen.queryByRole("button", { name: "保留此角" })).toBeNull();
+  click("采用建议");
+  const copy: Drawing = JSON.parse(JSON.stringify(last()));
+  checkDrawing(copy, true);
+  const mislabeled: Drawing = structuredClone(copy);
+  mislabeled.previews[1].output.pairs[1].top.source = "assist";
+  mislabeled.ring.pairs[1].top.source = "assist";
+  expect(() => checkDrawing(mislabeled, true)).toThrow();
+  delete copy.ring.pairs[1].stroke;
+  expect(() => checkDrawing(copy, true)).toThrow();
+});
+test("MA6 offering a safe single after a failed fit does not count as a viewed proposal", () => {
+  const mixed = closeRing(
+    measuredRoom.pairs.reduce((r, { top, bottom }, i) => {
+      const offset = i % 2 ? 0 : 0.015;
+      return addPair(r, { u: top.u - offset, v: top.v }, { u: bottom.u + offset, v: bottom.v });
+    }, blank),
+  );
+  const { save, last } = harness(mixed, true);
+  click("曼哈顿规整");
+  click("查看建议");
+  expect(save).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "采用建议" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "只调这一角" })).toBeNull();
+  click("预览单角 2");
+  const { previews, ring } = last();
+  expect(previews).toHaveLength(1);
+  expect(previews[0].options.method).toBe("right");
+  expect(previews[0].options.edges?.[1]).toBe(ring.pairs[1].id);
+  expect(previews[0].input).toEqual(ring);
+});
+test("MA6 single-corner refinement keeps the neighbours and changes only the selected depth", () => {
+  const { last } = harness(measuredRoom, true);
+  click("选择第 3 个角");
+  click("曼哈顿规整");
+  click("只调这一角");
+  const p = last().previews[0];
+  expect(p.options.method).toBe("right");
+  expect(screen.getByText(/夹角 .*° → 90°/)).toBeTruthy();
+  expect(screen.getAllByRole("button", { name: /定位墙段/ })[0].textContent).toContain("2–3");
+  const { pairs } = p.output;
+  expect(pairs.filter((pair, i) => pair !== p.input.pairs[i])).toEqual([pairs[2]]);
+  expect(pairs[2].bottom.u).toBeCloseTo(612 / 1024);
+  checkDrawing(last(), true);
 });
 test("ED5 missing WebGL preserves an editable main view, read-only review cannot trigger any edits", () => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
@@ -267,6 +384,7 @@ test("ED4/MA4 splitting a referenced wall invalidates the fit scope until undo o
   click("关闭规整面板");
   click("选择第 1 个角");
   click("插入转角");
+  expect((button("曼哈顿规整") as HTMLButtonElement).disabled).toBe(true);
   pointer(canvas, 200, 80);
   pointer(canvas, 200, 320);
   expect(last().ring.pairs).toHaveLength(5);
@@ -281,7 +399,7 @@ test("ED4/MA4 splitting a referenced wall invalidates the fit scope until undo o
   expect((button("查看建议") as HTMLButtonElement).disabled).toBe(false);
 });
 test("MA4 manual edit after a preview invalidates the suggestion and the displayed overlay", () => {
-  const { canvas, last } = harness(room, true);
+  const { canvas, last } = harness(measuredRoom, true);
   click("选择第 1 个角");
   click("曼哈顿规整");
   click("查看建议");
@@ -316,7 +434,7 @@ test("RV1 read-only toolbar, invalid geometry and loupe still expose original co
   expect(screen.queryByRole("button", { name: "显示对照" })).toBeNull();
   expect(screen.getByTestId("panorama").querySelector(".pe-overlay")).not.toBeNull();
   click("选择第 1 个角");
-  expect(screen.getByText(/手动调整.*首次点击.*200, 608/)).toBeTruthy();
+  expect(screen.getByText(/手动调整.*初始点位.*200, 608/)).toBeTruthy();
   expect(screen.getByText(/下端点移到地平线下方/)).toBeTruthy();
   click("局部放大");
   expect(screen.getByText("选择端点查看细节")).toBeTruthy();
@@ -423,7 +541,7 @@ test("MA2 direction checks preserve a locked slope and expose a worse neighbouri
   expect(screen.queryByText(/整圈/)).toBeNull();
   const ghost = canvas.querySelector(".pe-overlay")!;
   const ids = (part: string) =>
-    [...ghost.querySelectorAll('[data-part="' + part + '"]')].map((mark) =>
+    [...ghost.querySelectorAll('[data-copy="0"] [data-part="' + part + '"]')].map((mark) =>
       mark.getAttribute("data-pair"),
     );
   expect(ids("wall")).toEqual([0, 1, 5].map((i) => outline.pairs[i].id));

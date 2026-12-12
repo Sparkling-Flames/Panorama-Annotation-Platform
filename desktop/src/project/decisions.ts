@@ -1,15 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
-import {
-  adjust,
-  compare,
-  wall,
-  type Adjustment,
-  type Comparison,
-  type Filter,
-  type Wall,
-} from "../consensus/index.ts";
-import { FORMAT, RELEASE, type Project } from "../contracts.ts";
-import type { Ring } from "../model.ts";
+import { adjust, compare, wall, type Comparison, type Filter } from "../consensus/index.ts";
+import { FORMAT, RELEASE, type Row } from "../contracts.ts";
 import { checkRing } from "../validation/drawing.ts";
 import {
   check,
@@ -20,40 +11,11 @@ import {
   text,
   timestamp,
 } from "../validation/fields.ts";
-import { atReview, frameAtSave } from "./reviewFrame.ts";
-import { rows, type Row } from "./rows.ts";
-
-export type ReviewPlan = {
-  taskId: string;
-  filter: Filter;
-  adjustments: Adjustment[];
-  inspected: [string, string][];
-  reviewer: string;
-  reason: string;
-  basis?: string;
-  reference?: Ring;
-};
-
-export type Decision = {
-  id: string;
-  at: string;
-  program: string;
-  frame: ReturnType<typeof frameAtSave>;
-  algorithm: Comparison;
-  adjusted?: Comparison;
-  inspected: Wall[];
-  expert: Pick<ReviewPlan, "reviewer" | "reason" | "basis" | "reference"> & {
-    state: "open" | "reference";
-  };
-};
+import { atReview, frameAtSave, type Decision, type Project, type ReviewPlan } from "./model.ts";
+import { rows } from "./rows.ts";
 
 function checkFilter(all: Row[], taskId: string, filter: Filter) {
   shape(filter, "exposure reason assist assignmentIds targets", "filter");
-  check(
-    ["independent", "repeat", "unknown"].includes(filter.exposure ?? "independent"),
-    "exposure",
-  );
-  check(["all", "unseen", "shown", "accepted"].includes(filter.assist ?? "all"), "assist");
   const target = all.find((r) => r.task.taskId === taskId)?.task;
   check(target && !target.source, "taskId");
   const sameImage = all.filter((r) => r.task.media.id === target.media.id);

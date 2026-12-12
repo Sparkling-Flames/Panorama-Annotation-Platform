@@ -688,11 +688,10 @@ function Scene(props: Props) {
                 <span className="em-spacer" />
                 <button
                   type="button"
-                  aria-label={t("首次点击", "First clicks")}
                   aria-pressed={original}
                   onClick={() => setOriginal(!original)}
                 >
-                  {t("首次点击", "First clicks")}
+                  {t("初始点位", "Initial points")}
                 </button>
                 <button
                   type="button"
@@ -743,7 +742,7 @@ function Scene(props: Props) {
                 )}
                 <span>
                   <i />
-                  {original ? t("首次点击", "First clicks") : t("首稿端点", "Submitted points")}
+                  {original ? t("初始点位", "Initial points") : t("首稿端点", "Submitted points")}
                 </span>
                 <span className="em-spacer" />
                 <span className="clip">

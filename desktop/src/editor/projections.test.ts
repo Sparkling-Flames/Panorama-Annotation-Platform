@@ -40,36 +40,38 @@ test("DR2/ED5: both rooms fit the portrait 3D pane and remain in frame when expa
     }
   }
 });
+
+function doorRoom(id: string, threshold: number, far: number) {
+  let ring: Ring = { id, closed: false, pairs: [] };
+  for (const [x, z] of [
+    [-1, threshold],
+    [1, threshold],
+    [1, far],
+    [-1, far],
+  ]) {
+    const { top, bottom } = unproject(x, z, 2);
+    ring = addPair(ring, top, bottom);
+  }
+  const [from, to] = ring.pairs;
+  ring.closure = { groupId: "door", from: from.id, to: to.id, evidence: "visible" };
+  return surfaces(closeRing(ring));
+}
+
 test("DR2/DR3: each side keeps its own dashed boundary and three physical walls, including at the camera", () => {
   const sides: Room[] = [];
   for (const [id, start, far] of [
     ["A", 0, -2],
     ["B", 0.1, 2],
   ] as const) {
-    const side = closeRing(
-      [
-        [-1, start],
-        [1, start],
-        [1, far],
-        [-1, far],
-      ].reduce<Ring>(
-        (r, [x, z]) => {
-          const p = unproject(x, z, 2);
-          return addPair(r, p.top, p.bottom);
-        },
-        { id, closed: false, pairs: [] },
-      ),
-    );
-    const [from, to] = side.pairs;
-    side.closure = { groupId: "door", from: from.id, to: to.id, evidence: "visible" };
-    const geometry = surfaces(side);
+    const geometry = doorRoom(id, start, far);
+    const { pairs } = geometry.ring;
     assert.deepEqual(geometry.issues, []);
     assert.equal(geometry.faces.length, 2);
     assert.deepEqual(
       geometry.walls.map((wall) => wall.id),
-      side.pairs.slice(1).map((p) => p.id),
+      pairs.slice(1).map((p) => p.id),
     );
-    assert.equal(geometry.closure?.id, from.id);
+    assert.equal(geometry.closure?.id, pairs[0].id);
     assert.ok(Math.abs(geometry.closure!.a.z - start) < 1e-9);
     sides.push(geometry);
   }
@@ -90,31 +92,8 @@ test("DR2/DR3: each side keeps its own dashed boundary and three physical walls,
 });
 
 test("DR2/DR3: the joint 3D scene keeps both dashed openings, with pickable walls only on the active side", () => {
-  const makeRoom = (id: string, z: number, offset: number) => {
-    const ring = closeRing(
-      [
-        [-1, offset],
-        [1, offset],
-        [1, z],
-        [-1, z],
-      ].reduce<Ring>(
-        (r, [x, y]) => {
-          const p = unproject(x, y, 2);
-          return addPair(r, p.top, p.bottom);
-        },
-        { id, closed: false, pairs: [] },
-      ),
-    );
-    ring.closure = {
-      groupId: "door",
-      from: ring.pairs[0].id,
-      to: ring.pairs[1].id,
-      evidence: "visible",
-    };
-    return surfaces(ring);
-  };
-  const side = makeRoom("A", -2, 0);
-  const companion = makeRoom("B", 2, 0.125);
+  const side = doorRoom("A", 0, -2);
+  const companion = doorRoom("B", 0.125, 2);
   const group = new Group();
   const picks = buildModel(
     group,

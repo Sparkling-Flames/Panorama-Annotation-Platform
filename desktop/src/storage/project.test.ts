@@ -31,7 +31,7 @@ import { ENGINE_VERSION, fit, unproject } from "../geometry/index.ts";
 import { handleProject } from "../main/projectEngine.ts";
 import { readJson, readPackage } from "../media/index.ts";
 import { checkDecisions } from "../project/decisions.ts";
-import { atReview } from "../project/reviewFrame.ts";
+import { atReview } from "../project/model.ts";
 import { compare } from "../consensus/index.ts";
 import { rows } from "../project/index.ts";
 import { WorkFile } from "./worker.ts";

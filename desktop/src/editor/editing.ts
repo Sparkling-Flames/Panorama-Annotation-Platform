@@ -12,10 +12,14 @@ const endpoint = ({ u, v }: UV): Endpoint => ({
   original: { u, v },
   source: "click",
 });
-const pair = (top: UV, bottom: UV, gapAfter: boolean): Pair => ({
+// A stroke specifies only the foot's height. Two clicks specify both coordinates.
+type Foot = number | UV;
+const pair = (top: UV, bottom: Foot, gapAfter: boolean): Pair => ({
   id: crypto.randomUUID(),
   top: endpoint(top),
-  bottom: endpoint(bottom),
+  ...(typeof bottom === "number"
+    ? { bottom: endpoint({ u: top.u, v: bottom }), stroke: true }
+    : { bottom: endpoint(bottom) }),
   gapAfter,
 });
 
@@ -101,7 +105,7 @@ function reconcileClosure(before: Ring, next: Ring): Ring {
   };
 }
 
-export function addPair(r: Ring, top: UV, bottom: UV, breakBefore = false): Ring {
+export function addPair(r: Ring, top: UV, bottom: Foot, breakBefore = false): Ring {
   if (r.closed) return r;
   const pairs = r.pairs.slice();
   const last = pairs.at(-1);
@@ -114,7 +118,7 @@ export function addPair(r: Ring, top: UV, bottom: UV, breakBefore = false): Ring
   return { ...r, pairs };
 }
 
-export function insertPair(r: Ring, edge: Edge, top: UV, bottom: UV): Ring {
+export function insertPair(r: Ring, edge: Edge, top: UV, bottom: Foot): Ring {
   if (!isCurrent(r, edge)) return r;
   const pairs = explicitPairs(r).slice();
   const i = pairs.findIndex((p) => p.id === edge.first);
@@ -206,7 +210,8 @@ export function reposition(r: Ring, id: string, end: End, point: UV): Ring {
   const p = r.pairs[i];
   if (!p || (p[end].u === point.u && p[end].v === point.v)) return r;
   const pairs = r.pairs.slice();
-  pairs[i] = { ...p, [end]: { ...p[end], u: point.u, v: point.v, source: "manual" } };
+  const { id: pointId, original } = p[end];
+  pairs[i] = { ...p, [end]: { id: pointId, original, u: point.u, v: point.v, source: "manual" } };
   return { ...r, pairs };
 }
 

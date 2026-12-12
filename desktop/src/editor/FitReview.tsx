@@ -1,13 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronRight, DraftingCompass, Eye, Layers, LocateFixed } from "lucide-react";
-import type { Preview } from "../model.ts";
+import { imageShift } from "../geometry/index.ts";
+import type { FitOptions, Preview } from "../model.ts";
 import { compareFit, degrees } from "./fitComparison.ts";
 import { labels, Tool, type Common } from "./shared.tsx";
 import "./fit.css";
 
 type Props = Pick<Common, "lang" | "selection" | "onSelect"> & {
+  width: number;
   preview: Preview;
-  actions?: { show: boolean; toggle: () => void; close: () => void; adopt: () => void };
+  actions?: {
+    show: boolean;
+    toggle: () => void;
+    close: () => void;
+    adopt: () => void;
+    request: (options: FitOptions) => void;
+  };
 };
 
 function deviationText(value: number | null) {
@@ -16,15 +24,45 @@ function deviationText(value: number | null) {
   return value.toFixed(2) + "°";
 }
 
-export function FitReview({ lang, selection, onSelect, preview, actions }: Props) {
+export function FitReview({ lang, selection, onSelect, width, preview, actions }: Props) {
   const t = labels(lang);
-  const { walls, moves } = useMemo(() => compareFit(preview), [preview]);
+  const { walls, moves, joint } = useMemo(() => {
+    const { walls, moves, joint } = compareFit(preview);
+    return {
+      joint,
+      walls: walls.sort(
+        (a, b) => Number(b.fitted) - Number(a.fitted) || Number(b.moved) - Number(a.moved),
+      ),
+      moves: moves
+        .map((m) => ({
+          ...m,
+          px: imageShift(
+            preview.input.pairs[m.number - 1],
+            preview.output.pairs[m.number - 1],
+            width,
+          ),
+        }))
+        .sort((a, b) => b.px - a.px),
+    };
+  }, [preview, width]);
+  const { method, keep } = preview.options;
+  const right = method === "right";
+  const canKeep =
+    !keep &&
+    method === "gentle" &&
+    selection?.part !== "wall" &&
+    moves.find((m) => m.id === selection?.id);
+  const held = preview.input.pairs.findIndex((p) => p.id === keep);
   const [positions, setPositions] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const axis = walls.find((w) => w.id === preview.options.axis);
   const angle = degrees(preview.angle);
   const count = walls.filter((w) => w.fitted).length;
-  const scope = preview.options.edges ? t("局部", "Range") : t("整圈", "All");
+  const scope = right
+    ? t("单角直角", "One corner")
+    : preview.options.edges
+      ? t("局部", "Range")
+      : t("整圈", "All");
   const before = t("原稿", "Before"),
     after = t("建议", "Proposed");
   const showWalls = t("逐墙偏差", "Wall angles");
@@ -48,15 +86,40 @@ export function FitReview({ lang, selection, onSelect, preview, actions }: Props
         )}
       </div>
       <div className="pe-fit-reference">
-        <span>{axis ? t("基准墙 ", "Reference ") + axis.name : t("自动定轴", "Auto axes")}</span>
+        <span>
+          {right
+            ? t("仅调角 ", "Only #") + moves[0]?.number
+            : axis
+              ? t("基准墙 ", "Reference ") + axis.name
+              : t("自动定轴", "Auto axes")}
+        </span>
         <b>
-          {t("主轴 ", "Axes ")}
-          {Number(angle.toFixed(2))}° ⊥ {Number((angle + 90).toFixed(2))}°
+          {joint !== null ? (
+            t("夹角 ", "Angle ") + joint.toFixed(2) + "° → 90°"
+          ) : (
+            <>
+              {t("主轴 ", "Axes ")}
+              {Number(angle.toFixed(2))}° ⊥ {Number((angle + 90).toFixed(2))}°
+            </>
+          )}
         </b>
+      </div>
+      <div className="pe-fit-reference">
+        <span>{t("最大位移 ", "Max shift ") + (moves[0]?.px ?? 0).toFixed(2) + " px"}</span>
+        {right && actions && actions.show ? (
+          <span>{t("轻拖对齐或点采用建议", "Snap or click Apply fit")}</span>
+        ) : held >= 0 ? (
+          <span>{t("保留角 ", "Keep #") + (held + 1)}</span>
+        ) : (
+          method === "gentle" && <span>{t("小幅优先", "Small shifts")}</span>
+        )}
       </div>
       {positions ? (
         <p className="pe-fit-columns">
-          {t("角点平面位移 · 以相机高度为单位", "Plan distance in camera heights")}
+          {t(
+            "原图最大端点偏移 · 平面位移（相机高度）",
+            "Max pixel shift · plan shift in camera heights",
+          )}
         </p>
       ) : (
         <div
@@ -78,7 +141,7 @@ export function FitReview({ lang, selection, onSelect, preview, actions }: Props
       )}
       <div className="pe-fit-list" ref={list} key={preview.id + positions}>
         {positions
-          ? moves.map(({ id, number, shift }) => (
+          ? moves.map(({ id, number, shift, px }) => (
               <button
                 key={id}
                 type="button"
@@ -86,7 +149,9 @@ export function FitReview({ lang, selection, onSelect, preview, actions }: Props
                 onClick={() => onSelect({ id, part: "bottom" })}
               >
                 <b>{t("转角 ", "Corner ") + number}</b>
-                <span>{shift.toPrecision(3)}</span>
+                <span>
+                  {px.toFixed(2)} px · {shift.toPrecision(3)}
+                </span>
               </button>
             ))
           : walls.map((wall) => {
@@ -136,6 +201,21 @@ export function FitReview({ lang, selection, onSelect, preview, actions }: Props
       </div>
       {actions && (
         <div className="pe-actions">
+          {canKeep && (
+            <Tool
+              label={t("保留此角", "Keep this corner")}
+              hint={t("固定在原稿位置并重算", "Recalculate from the original")}
+              onClick={() =>
+                actions.request({
+                  method: "gentle",
+                  ...(axis ? { axis: axis.id } : {}),
+                  keep: canKeep.id,
+                })
+              }
+            >
+              {t("保留角 ", "Keep #") + canKeep.number}
+            </Tool>
+          )}
           <Tool label={t("放弃建议", "Discard")} onClick={actions.close}>
             {t("放弃建议", "Discard")}
           </Tool>

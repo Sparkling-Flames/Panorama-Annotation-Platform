@@ -130,8 +130,8 @@ export function Welcome({
                     "Import panoramas and assign tasks. Review each returned corner and adjustment on the original image.",
                   )
                 : t(
-                    "打开你的 .panotask 文件，依次标记墙角的上下端。进度保存在本机，定稿后导出结果交回。",
-                    "Open your .panotask file and mark the top and bottom of each corner. Your work is saved locally. Export your results when ready.",
+                    "打开你的 .panotask 文件。从墙顶拖到墙脚画一角，也可先点上端再点下端。进度保存在本机，定稿后导出结果交回。",
+                    "Open your .panotask file. Drag each corner from ceiling to floor, or click the top then the bottom. Progress is saved locally. Finalize and export your results to return them.",
                   )}
             </p>
             <div className="inline">

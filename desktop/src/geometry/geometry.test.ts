@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import type { Endpoint, FitOptions, Pair, Ring } from "../model.ts";
 import { closeRing, openRing, reposition, setStart, toggleGap } from "../editor/editing.ts";
+import { rightAngles } from "./rightAngle.ts";
 import {
   delta,
   fit,
@@ -466,4 +467,18 @@ test("MA3: a temporary invalid ceiling height cannot reset an unchanged floor ed
   const corrected = updateBaselines(pole, reposition(pole, "B", "top", top));
   failure(corrected, { axis: "E", edges: ["C"] }, "short", "B");
   close(corrected.pairs[1].baseline!, 1);
+});
+
+test("MA6: a corner stays on its ray and keeps both roots for the pixel comparison", () => {
+  // The circle with diameter AC has center (5, 3) and crosses the x-axis at 1 and 9.
+  const a = { x: 2, z: 7, h: 2 };
+  const c = { x: 8, z: -1, h: 2 };
+  const at = (x: number) => rightAngles([{ x, z: 0, h: 2.4 }, c, a], 0);
+  for (const x of [1.2, 5, 8.9]) {
+    assert.deepEqual(at(x), [
+      { x: 1, z: 0, h: 2.4 },
+      { x: 9, z: 0, h: 2.4 },
+    ]);
+  }
+  assert.deepEqual(at(-1), []);
 });

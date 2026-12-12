@@ -1,7 +1,7 @@
 import type { Pair, UV } from "../model.ts";
 import { delta, wrap } from "../geometry/index.ts";
 
-export type Size = { width: number; height: number };
+type Size = { width: number; height: number };
 export type View = UV & { zoom: number };
 export const FULL: View = { u: 0.5, v: 0.5, zoom: 1 };
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));

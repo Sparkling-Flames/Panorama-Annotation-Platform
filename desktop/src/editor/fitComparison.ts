@@ -1,5 +1,6 @@
 import type { Preview, Ring } from "../model.ts";
 import { hasEdge, isVirtual, project, protectedPair, type Point3 } from "../geometry/index.ts";
+import { cornerAngle } from "../geometry/displacement.ts";
 import { EPS, distance } from "../geometry/projection.ts";
 
 export function edgeName(ring: Ring, i: number) {
@@ -45,5 +46,9 @@ export function compareFit({ input, output, angle, options }: Preview) {
       },
     ];
   });
-  return { walls, moves };
+  const joint =
+    options.method === "right" && moves.length === 1
+      ? cornerAngle(before, moves[0].number - 1)
+      : null;
+  return { walls, moves, joint };
 }

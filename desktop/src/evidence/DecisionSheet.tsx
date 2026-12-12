@@ -4,7 +4,7 @@ import type { Comparison } from "../consensus/types.ts";
 import type { Job } from "../contracts.ts";
 import { Editor } from "../editor/Editor.tsx";
 import type { Lang, Ring } from "../model.ts";
-import type { Decision, ReviewPlan } from "../project/decisions.ts";
+import type { Decision, ReviewPlan } from "../project/model.ts";
 import { media } from "../ui/bridge.ts";
 import { Modal, type Text } from "../ui/common.tsx";
 import { ReferenceEditor } from "./ReferenceEditor.tsx";

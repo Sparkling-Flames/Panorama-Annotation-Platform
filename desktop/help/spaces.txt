@@ -6,11 +6,12 @@ PanoLayout  ·  多空间练习  |  Local practice
 
 DEMO-D-….panotask　门洞两侧的房间
 
-1. 先选 A 或 B，核对房间名和图里的位置标记。逐个标出门槛两端对应的墙角，
-   每个角先点墙顶、再点地面。上点取房间的墙顶，避开门楣。
+1. 先选 A 或 B，核对房间名和图里的位置标记。逐个标出门槛两端对应的墙角。
+   从房间墙顶向下拖到墙脚，松开画一角。上端避开门楣。也可先点墙顶再点墙脚。
+   按住 Shift 拖动画面，滚轮缩放。
 2. 在“门槛封口”选 1–2。看得清选“可见”，有遮挡就沿门框或墙脚选定最合理的位置，
    标为“推测”。点“设为封口”，虚线处没有实体墙。每侧须单独闭合，未完成可留草稿。
-3. 沿这个房间继续点角，闭合、检查并定稿。切到另一侧，单独画第二圈和封口。
+3. 沿这个房间继续画角，闭合、检查并定稿。切到另一侧，单独画第二圈和封口。
    两边各自定稿。点“联看两室”可在俯视图或三维里核对两圈与相机的位置。
    两个房间始终分开。封口夹角和中点距便于核对点位，中点距以相机高度为单位，
    不能据此认定墙厚。使用曼哈顿规整时，封口两端保持固定。
@@ -29,7 +30,8 @@ DEMO-C-….panotask　同一张图的三个候选范围
 
 Open DEMO-D in PanoLabel. Trace both rooms separately, marking a threshold in
 each room. Confirm one visible or inferred opening before finalizing each side.
-Use floor and ceiling points, avoiding the door lintel. Choose
+Drag each corner from the room ceiling above the lintel to the floor, or click
+the top then the bottom. Shift-drag to pan and scroll to zoom. Choose
 “Both rooms” to inspect the two outlines together. Open DEMO-C to trace three
 alternative scopes. Overlap is allowed. Finalize each outline and export one
 .panoresult per package. Open Spaces.panoproj in PanoProject to import both.

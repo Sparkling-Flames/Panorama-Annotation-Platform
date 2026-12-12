@@ -9,7 +9,6 @@ import type {
   Job,
   Manifest,
   Media,
-  Project,
   Receipt,
 } from "../contracts.ts";
 import {
@@ -22,7 +21,8 @@ import {
   writePackage,
 } from "../media/index.ts";
 import { exportData, feedback, issue, progressCSV, receive, resolve } from "../project/index.ts";
-import { checkDecisions, decide, exportReviews, type ReviewPlan } from "../project/decisions.ts";
+import { checkDecisions, decide, exportReviews } from "../project/decisions.ts";
+import type { Project, ReviewPlan } from "../project/model.ts";
 import { checkLinks } from "../project/receive.ts";
 import { checkSelectedRooms, rows } from "../project/rows.ts";
 import { check, id, shape, text, timestamp } from "../validation/fields.ts";

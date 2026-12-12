@@ -1,7 +1,7 @@
 import { delta, isVirtual, validateRing, wrap, type Issue } from "../geometry/index.ts";
 import { issue } from "../geometry/validation.ts";
 import type { Ring } from "../model.ts";
-import type { Row } from "../project/rows.ts";
+import type { Row } from "../contracts.ts";
 import { algorithm, clusters, distance } from "./matching.ts";
 import { selectTeam } from "./selection.ts";
 import type { Adjustment, Comparison, Corner, Filter, Member, Wall } from "./types.ts";

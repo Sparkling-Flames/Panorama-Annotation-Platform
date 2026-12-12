@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
+import { mockViewport } from "../../tests/viewport.ts";
 import type { Space } from "../contracts.ts";
 import type { Drawing, Ring } from "../model.ts";
 import { addPair, closeRing, setClosure, edgeRef } from "./editing.ts";
@@ -29,21 +30,7 @@ const other = addPair(
 const companion = setClosure(other, edgeRef(other, other.pairs[0].id)!, "g", "inferred");
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 
-beforeEach(() => {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 800, 400));
-});
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
+mockViewport();
 
 test("DR1/ED1: the same anchor crosses the seam and joint preview does not cancel a half pair", () => {
   const save = setup(a);

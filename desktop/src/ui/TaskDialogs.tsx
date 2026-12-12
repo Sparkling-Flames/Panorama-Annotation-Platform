@@ -6,7 +6,7 @@ import { closureText } from "../editor/shared.tsx";
 import { pending } from "../core/history.ts";
 import { validateRing } from "../geometry/index.ts";
 import { AlertTriangle, Check, CircleCheck, Download, Pencil, TimerReset } from "lucide-react";
-import { Modal, Thumbnail, type Text } from "./common.tsx";
+import { completionLabel, Modal, Thumbnail, type Text } from "./common.tsx";
 
 export function progress(item: WorkItem, t: Text) {
   return {
@@ -16,13 +16,6 @@ export function progress(item: WorkItem, t: Text) {
     final: t("已定稿", "Final"),
     revising: t("修订中", "Revising"),
   }[stateOf(item)];
-}
-function completionLabel(value: Submission["outcome"], t: Text) {
-  return {
-    complete: t("完整", "Complete"),
-    partial: t("部分", "Partial"),
-    unable: t("无法绘制", "Unable to draw"),
-  }[value];
 }
 function targetLabel(value: Exclude<Submission["actual"], "other">, t: Text) {
   return {

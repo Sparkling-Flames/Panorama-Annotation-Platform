@@ -436,40 +436,72 @@
       </details>
       <section class="hero" id="fit">
         <div class="guide">
-          <div class="kicker">01　/　标注端 · DEMO-A</div>
-          <h2>让选中的墙平行或垂直</h2>
+          <div class="kicker">01　/　标注端 · 小幅优先</div>
+          <h2>先画墙角，再核对直角</h2>
           <p>
-            在 <code>PanoLabel.exe</code> 打开 <code>Example</code> 里的
-            DEMO-A。沿同一方向点墙角上端、下端，最后点“闭合轮廓”。下面的编号对应这张壁炉图。
+            从空白练习开始，请打开 <code>Example</code> 内的
+            DEMO-A。想复现图中的数值，请恢复上面的壁炉草稿。
           </p>
           <ol>
             <li>
-              <b>先锁住真实斜墙</b>
-              <p>选 5 号角，点“锁定墙段”。壁炉墙 5–6 两端出现锁标记。</p>
-            </li>
-            <li>
-              <b>指定范围与方向</b>
+              <b>一笔画一个角</b>
               <p>
-                选 1 号角，点“曼哈顿规整” → “局部”。从 1–2 到 3–4，方向基准选 2–3，点“查看建议”。
+                在墙顶按下，拖到墙脚松开。上下点共用一条竖线，也可分两次点。绕房间画完后点“闭合轮廓”。
               </p>
             </li>
             <li>
-              <b>点墙号核对前后偏差</b>
-              <p>0° 表示这段墙平行或垂直于基准。检查邻墙与短墙，按“只看原稿”比较。</p>
+              <b>查看两面墙怎样联动</b>
+              <p>
+                选角 10，点“曼哈顿规整” → “查看建议”。整圈调整会牵动短墙，这次只建议调整 9–10 和
+                10–11。
+              </p>
             </li>
             <li>
-              <b>决定是否采用</b>
+              <b>贴合照片的角尽量不动</b>
               <p>
-                满意再点“采用建议”，可用
-                <kbd>Ctrl+Z</kbd> 撤销。不能保留真实形状时，放弃建议，交手工稿。
+                点“角点位移”看原图偏移。选中移动的角，点“保留角”从原稿重算。若联调不合适，可点“可单独预览”中的角号，或保留原稿。
+              </p>
+            </li>
+            <li>
+              <b>只想微调一个角</b>
+              <p>
+                放弃建议，选角 10，再进面板点“只调角 10”。拖近刻度，松手对齐。按
+                <kbd>Alt</kbd> 自由调整，<kbd>Ctrl+Z</kbd> 撤销。
               </p>
             </li>
           </ol>
         </div>
-        <div class="viewer" role="group" aria-label="让选中的墙平行或垂直 · 界面截图">
+        <div class="viewer" role="group" aria-label="画角与曼哈顿调整 · 界面截图">
           <input id="fit-wide" type="checkbox" aria-label="放大图解" class="wide" />
           <label class="expand" for="fit-wide"></label>
-          <input type="radio" name="fit" id="s-oblique" checked />
+          <input type="radio" name="fit" id="s-gentle" checked />
+          <label class="tab" for="s-gentle">小幅联调</label>
+          <figure>
+            <img src="{{gentle}}" alt="壁炉草稿中两墙联调，最大端点位移为 2.13 个原图像素" />
+            <figcaption>
+              蓝色实线为原稿，橙色虚线为建议。两面墙对齐主轴，端点最大偏移 2.13 像素。8–9
+              也跟着动了，采用前看一下这面邻墙。
+            </figcaption>
+          </figure>
+          <input type="radio" name="fit" id="s-snap" />
+          <label class="tab" for="s-snap">只调一角</label>
+          <figure>
+            <img src="{{snap}}" alt="选中第 10 角的墙脚，角度从 88.99° 变为 90°" />
+            <figcaption>
+              只沿角 10 的原视线调整，最大位移 1.16 像素，9 和 11
+              不动。两面墙在这里垂直，房间其他角不变。刻度很近时也可点“采用建议”。
+            </figcaption>
+          </figure>
+          <input type="radio" name="fit" id="s-stroke" />
+          <label class="tab" for="s-stroke">拖画</label>
+          <figure>
+            <img src="{{stroke}}" alt="从墙顶按下，向下拖出一条竖线" />
+            <figcaption>
+              拖动时横向固定在起点，松开才保存这一对。按 Esc 取消，按住 Shift
+              拖动画面。首次画角不吸附到直角。
+            </figcaption>
+          </figure>
+          <input type="radio" name="fit" id="s-oblique" />
           <label class="tab" for="s-oblique">逐墙对照</label>
           <figure>
             <img src="{{oblique}}" alt="右侧按同一基准逐段对比偏差，5–6 斜墙保持原样" />
@@ -483,7 +515,8 @@
           <figure>
             <img src="{{setup}}" alt="右侧选局部、起止墙和基准墙" />
             <figcaption>
-              选中的是当前要查看的墙。真正参与的范围和定轴用的墙，由右侧两个选择框和“方向基准”决定。
+              手选“局部”，从 1–2 到 3–4，基准选
+              2–3。“整圈”和手选“局部”不限制像素位移，采用前请对照照片。
             </figcaption>
           </figure>
           <input type="radio" name="fit" id="s-fit" />
@@ -491,7 +524,7 @@
           <figure>
             <img src="{{fit}}" alt="普通房间整圈规整前后的全景和俯视对照" />
             <figcaption>
-              常规房间可试“整圈”。如果自动方向不合适，请点一面可靠的实体墙定轴。
+              小幅优先也能给出整圈建议。点墙号看前后偏差，0° 表示该墙平行于其中一条主轴。
             </figcaption>
           </figure>
           <input type="radio" name="fit" id="s-alcove" />
@@ -656,7 +689,7 @@
           <input type="radio" name="review" id="s-review" />
           <label class="tab" for="s-review">规整回放</label>
           <figure>
-            <img src="{{review}}" alt="单份答卷的首次点击、建议与定稿" />
+            <img src="{{review}}" alt="单份答卷的原始端点、建议与定稿" />
             <figcaption>
               在“发放与回收”查看个人答卷，可对照原始落点、规整前、建议和定稿。纯手工答卷没有建议阶段。
             </figcaption>

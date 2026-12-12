@@ -9,21 +9,27 @@ PanoLayout  ·  标注端  |  Windows x64
 ----------
 1. 选“打开任务包”，选择 .panotask。核对代号、图片数、任务说明与告知。
    如代号有误或不同意告知，选“退出任务”并联系发放人。
-2. 选“确认并开始”，看清要标的房间。绕房间按同一方向依次点墙角。
-   每个角先点墙与天花板交界处，再点同一墙角与地面交界处。两次点击可有横向差异。
+2. 选“确认并开始”，看清要标的房间。绕房间按同一方向逐角画。
+   拖画时在墙顶按下，向下拖到墙脚，松开画一对。上下端共用按下时的横坐标。
+   如果墙角上下端左右错开，可先点墙顶，再点墙脚，分别定位。两种画法都能单独微调端点。
    每对完成后即可画下一角。只点完上端或仍在拖动时会显示“当前操作未保存”。
    完成或取消当前操作，等到“本机已保存”后再退出。
-3. 拖动画面可跨过全景左右接缝，滚轮缩放。切到“选择”，选端点后拖动，
+3. 按住 Shift 拖动画面可跨过全景左右接缝，滚轮缩放。切到“选择”，选端点后拖动，
    或按方向键微调 1 个原图像素，按住 Shift 时每次 10 像素。
    选中墙段可在两角之间插入。用俯视、三维和局部视图核对细节。
 4. 转完一圈后点“闭合轮廓”。不用重复点第一角。画不完可保留草稿。
    普通单房或候选范围可说明原因后交部分稿。三维不可用时仍可在全景和俯视图上操作。
-5. 如果任务允许，可在闭合后选“曼哈顿规整”，选择整圈或一段相邻墙。
-   有真实斜墙时先锁定该墙，需要时指定方向基准。点“查看建议”，
-   右侧每一行比较同一墙段在相同主轴下的偏差，0° 表示平行或垂直。点墙号在图上定位。
-   蓝线是原稿，橙色虚线是建议。留意牵动的邻墙，核对短墙和凹口。
-   点“采用建议”才会修改，可按 Ctrl+Z 撤销。也可放弃或继续手调。
-   提示无法规整时可缩小范围，或保留手工画法。纯手工任务没有这个入口。
+5. 画完再调整。允许辅助的任务闭合后选“曼哈顿规整” → “小幅优先” → “查看建议”。
+   蓝线是原稿，橙色虚线是建议。先看最大位移。整圈偏移太大时只建议相邻两墙。
+   点“角点位移”找到移动最多的角。若它已贴合照片，选“保留角”从原稿重算。
+   这次保留只对这一份建议生效。要固定多个角或真实斜墙，先在原稿中锁住它们。
+   联调未通过时，若有“可单独预览”的角号，可点其中一个看建议。没有合适的就保留原稿。
+   只想改一个角时，先选该角，再到规整面板点“只调角”。拖动原稿端点，贴近刻度松手
+   可采用这个角的直角建议。拖开或按 Alt 按鼠标位置精修单个端点，Esc 取消本次拖动。
+   “整圈”和“局部”允许自行指定约束范围及方向，位移可能较大。点墙号检查实际变化。
+   0° 表示该段与当前一条主轴平行。单角直角只保证所选夹角，不保证全屋正交。
+   可放弃建议，也可点“采用建议”，Ctrl+Z 可撤销。无法规整时仍能交手工稿。
+   纯手工任务没有规整入口。
 
 同图有多个目标时
 ----------------
@@ -43,7 +49,7 @@ PanoLayout  ·  标注端  |  Windows x64
 • “检查并定稿”时确认实际目标和完成程度。普通单房和候选范围若只交部分或无法绘制，须写明原因。
   首次定稿会保留，后续可“新建修订”。定稿和导出是两个步骤。
 • 点“导出结果”核对清单，再点“保存结果文件”。将保存的 .panoresult 按约定交回。
-  文件包含本包所有定稿版本及待办状态，含首次点击、规整经历、说明和活动时间估计。
+  文件包含本包所有定稿版本及待办状态，含初始点位、输入方式、规整经历、说明和活动时间估计。
   原图、在编草稿和完整撤销记录留在本机。分次交回时重新导出即可。程序不会代发。
 • 收到返工包时，用同一程序打开新包，查看反馈，从原答继续并另行定稿、导出。
 
@@ -60,7 +66,9 @@ English quick start
 -------------------
 Extract the entire program ZIP, run PanoLabel.exe, then select EN. Open your own
 .panotask directly. Check your code and the notice before starting.
-Mark each corner from top to bottom in order. Drag to pan, scroll to zoom.
+Drag from ceiling to floor and release to mark each corner. Both points use
+the starting horizontal position. For an offset, click the top and then the
+bottom separately. You can refine either point. Shift-drag to pan, scroll to zoom.
 Close the outline after the last pair. If enabled, preview a Manhattan fit.
 Choose a reference wall and check the angle changes. Keep short and angled walls.
 You can discard or undo. For doorways, outline and finalize each room separately.

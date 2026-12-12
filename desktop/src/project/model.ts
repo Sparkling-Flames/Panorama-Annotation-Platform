@@ -1,4 +1,48 @@
-import type { Project } from "../contracts.ts";
+import type { Adjustment, Comparison, Filter, Wall } from "../consensus/types.ts";
+import type { Asset, Manifest, Receipt, ResponseItem } from "../contracts.ts";
+import type { Ring } from "../model.ts";
+
+export type Project = {
+  id: string;
+  name: string;
+  assets: Asset[];
+  packages: Manifest[];
+  received: Receipt[];
+  reviews?: Decision[];
+  reported: Record<string, ResponseItem["state"]>;
+  disabled: string[];
+  choices: {
+    assignmentId: string;
+    recordId: string;
+    reason: string;
+    at: string;
+    knownRecordIds?: string[];
+  }[];
+};
+
+export type ReviewPlan = {
+  taskId: string;
+  filter: Filter;
+  adjustments: Adjustment[];
+  inspected: [string, string][];
+  reviewer: string;
+  reason: string;
+  basis?: string;
+  reference?: Ring;
+};
+
+export type Decision = {
+  id: string;
+  at: string;
+  program: string;
+  frame: ReturnType<typeof frameAtSave>;
+  algorithm: Comparison;
+  adjusted?: Comparison;
+  inspected: Wall[];
+  expert: Pick<ReviewPlan, "reviewer" | "reason" | "basis" | "reference"> & {
+    state: "open" | "reference";
+  };
+};
 
 // Issuance, receipt and resolution lists only grow. Store their lengths and
 // the mutable facts for this image, so a later resolution cannot rewrite a team's history.

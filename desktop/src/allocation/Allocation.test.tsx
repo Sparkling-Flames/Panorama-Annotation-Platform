@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import type { Asset, IssuePlan, Project, Receipt } from "../contracts.ts";
+import type { Asset, IssuePlan, Receipt } from "../contracts.ts";
+import type { Project } from "../project/model.ts";
 import { CLOCK, INTERACTION, RELEASE } from "../contracts.ts";
 import { issue } from "../project/issue.ts";
+import { rows } from "../project/rows.ts";
 import { validateManifest } from "../validation/index.ts";
 import { Allocation } from "./Allocation.tsx";
 
@@ -33,7 +35,7 @@ const project: Project = {
 
 function start(p = project, initialIds: string[] = [], lang: "zh" | "en" = "zh") {
   const onSubmit = vi.fn<(plan: IssuePlan) => void>();
-  const props = { project: p, initialIds, lang, onSubmit, onClose: vi.fn() };
+  const props = { project: p, history: rows(p), initialIds, lang, onSubmit, onClose: vi.fn() };
   const { rerender } = render(<Allocation {...props} />);
   return { onSubmit, switchLang: () => rerender(<Allocation {...props} lang="en" />) };
 }

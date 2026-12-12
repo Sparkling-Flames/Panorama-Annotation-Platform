@@ -24,7 +24,12 @@ function endpoint(
   path: string,
   derived: boolean,
 ) {
-  shape(value, "id u v source original", path);
+  shape(value, "id u v source original manual", path);
+  if (value.manual !== undefined) {
+    check(assist && value.source === "assist", path + ".manual");
+    shape(value.manual, "u v", path + ".manual");
+    uv(value.manual, path + ".manual");
+  }
   check(id(value.id) && !used.has(value.id), path + ".id");
   used.add(value.id);
   uv(value, path);
@@ -59,7 +64,7 @@ export function checkRing(
   const used = new Set([ring.id]);
   for (const [i, p] of ring.pairs.entries()) {
     const at = path + ".pairs[" + i + "]";
-    shape(p, "id top bottom locked gapAfter baseline", at);
+    shape(p, "id top bottom locked gapAfter baseline stroke", at);
     check(id(p.id) && !used.has(p.id), at + ".id");
     used.add(p.id);
     check(p.locked === undefined || typeof p.locked === "boolean", at + ".locked");
@@ -70,6 +75,13 @@ export function checkRing(
     );
     endpoint(p.top, assist, used, at + ".top", derived);
     endpoint(p.bottom, assist, used, at + ".bottom", derived);
+    if (p.stroke !== undefined)
+      check(
+        p.stroke === true &&
+          p.top.original.u === p.bottom.original.u &&
+          p.top.original.v < p.bottom.original.v,
+        at + ".stroke",
+      );
   }
   if (ring.closed)
     check(ring.pairs.length >= 3 && !ring.pairs.some((p) => p.gapAfter), path + ".closed");
@@ -98,7 +110,18 @@ export function checkRing(
 
 function checkSelection(options: FitOptions, ring: Ring, path: string) {
   const pairs = ring.pairs;
-  shape(options, "axis edges", path);
+  shape(options, "axis edges method keep", path);
+  const { method, keep, edges } = options;
+  check(
+    method === undefined || method === "gentle" || method === "right",
+    path + ".method",
+    incompatible,
+  );
+  if (keep !== undefined)
+    check(method === "gentle" && pairs.some((p) => p.id === keep), path + ".keep");
+  if (method === "right") check(!options.axis && edges?.length === 2, path + ".edges");
+  if (method === "gentle" && edges)
+    check(edges.length === 2 && (!keep || edges[1] === keep), path + ".edges");
   if (options.axis !== undefined)
     check(
       pairs.some((p, i) => p.id === options.axis && !isVirtual(ring, i)),
@@ -119,6 +142,9 @@ function sameUV(a: UV, b: UV) {
 
 // Check that a preview still identifies the same observations. Never infer
 // acceptance from a coordinate match or substitute a new result for the recorded fit.
+function sameManual(a: Endpoint, b: Endpoint) {
+  return a.manual && b.manual ? sameUV(a.manual, b.manual) : a.manual === b.manual;
+}
 function compareRings(input: Ring, output: Ring, path: string, exact = false, movable?: boolean[]) {
   check(
     input.id === output.id &&
@@ -132,13 +158,19 @@ function compareRings(input: Ring, output: Ring, path: string, exact = false, mo
   );
   for (const [i, p] of input.pairs.entries()) {
     const q = output.pairs[i];
-    check(p.id === q.id && !!p.locked === !!q.locked && !!p.gapAfter === !!q.gapAfter, path);
+    check(
+      p.id === q.id &&
+        p.stroke === q.stroke &&
+        !!p.locked === !!q.locked &&
+        !!p.gapAfter === !!q.gapAfter,
+      path,
+    );
     for (const side of ["top", "bottom"] as const) {
       const a = p[side],
         b = q[side];
       check(a.id === b.id && sameUV(a.original, b.original), path);
       if (exact || protectedPair(input, p.id) || movable?.[i] === false)
-        check(sameUV(a, b) && a.source === b.source, path);
+        check(sameUV(a, b) && a.source === b.source && sameManual(a, b), path);
       else if (!sameUV(a, b)) check(b.source === "assist", path + ".source");
     }
   }
@@ -154,13 +186,15 @@ export function checkPreviews(
 ) {
   check(Array.isArray(previews) && (assist || !previews.length), path);
   const seen = new Map<string, Preview>();
+  const origins = new Map(ring.pairs.map((p) => [p.id, p]));
   let previous = 0;
   for (const [i, p] of previews.entries()) {
     const at = path + "[" + i + "]";
     shape(p, "id input output options sequence angle engine actions", at);
     check(id(p.id) && !seen.has(p.id), at + ".id");
     seen.set(p.id, p);
-    check(p.engine === ENGINE_VERSION, at + ".engine", incompatible);
+    const legacy = p.engine === "manhattan-1" && !p.options?.method;
+    check(p.engine === ENGINE_VERSION || legacy, at + ".engine", incompatible);
     check(
       counter(p.sequence) &&
         p.sequence >= previous &&
@@ -172,6 +206,19 @@ export function checkPreviews(
     checkRing(p.input, assist, true, at + ".input", space);
     checkRing(p.output, assist, true, at + ".output", space);
     check(p.input.id === ring.id, at + ".input.id");
+    for (const q of p.input.pairs) {
+      const prior = origins.get(q.id);
+      if (prior)
+        check(
+          prior.stroke === q.stroke &&
+            prior.top.id === q.top.id &&
+            prior.bottom.id === q.bottom.id &&
+            sameUV(prior.top.original, q.top.original) &&
+            sameUV(prior.bottom.original, q.bottom.original),
+          at + ".input.original",
+        );
+      else origins.set(q.id, q);
+    }
     const movable = checkSelection(p.options, p.input, at + ".options");
     compareRings(p.input, p.output, at + ".output", false, movable);
     // Verify the recorded proposal against its own input, never against the edited final.
@@ -187,7 +234,10 @@ export function checkPreviews(
           const observed = p.output.pairs[i][side],
             point = pair[side];
           return (
-            Math.abs(delta(point.u, observed.u)) < 1e-9 && Math.abs(point.v - observed.v) < 1e-9
+            point.source === observed.source &&
+            (legacy ? observed.manual === undefined : sameManual(point, observed)) &&
+            Math.abs(delta(point.u, observed.u)) < 1e-9 &&
+            Math.abs(point.v - observed.v) < 1e-9
           );
         }),
       ),
@@ -235,7 +285,10 @@ export function checkOrigins(ring: Ring, previews: Preview[]) {
       if (point.source !== "assist") continue;
       const source = accepted.get(point.id);
       check(
-        source && sameUV(source, point) && sameUV(source.original, point.original),
+        source &&
+          sameUV(source, point) &&
+          sameUV(source.original, point.original) &&
+          sameManual(source, point),
         point.id,
         "找不到与该端点对应的采纳记录 / Missing accepted preview for endpoint",
       );

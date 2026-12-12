@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Eye, PackageOpen, SlidersHorizontal } from "lucide-react";
 import { targetLabel } from "../spaces.ts";
-import type { Project } from "../contracts.ts";
+import type { Project } from "../project/model.ts";
 import type { Row } from "../project/index.ts";
-import { Modal, Thumbnail, type Text } from "./common.tsx";
+import { completionLabel, Modal, Thumbnail, type Text } from "./common.tsx";
 
 export function countAssignments(rows: Row[]) {
   const valid = rows.filter((r) => !r.task.source && r.status !== "disabled");
@@ -63,11 +63,6 @@ export function Assignments({
       (status === "review" && r.receipts.length && r.status !== "disabled"),
   );
   const totals = countAssignments(filtered);
-  const outcome = {
-    complete: t("完整", "Complete"),
-    partial: t("部分", "Partial"),
-    unable: t("无法绘制", "Unable"),
-  };
   return (
     <>
       <div className="filter-bar assign-filters">
@@ -183,7 +178,7 @@ export function Assignments({
                     </span>
                     {row.selected && (
                       <small>
-                        {outcome[row.selected.revision.outcome]}
+                        {completionLabel(row.selected.revision.outcome, t)}
                         {row.selected.revision.actual !== "specified"
                           ? t(" · 目标待核实", " · Check target")
                           : ""}

@@ -20,7 +20,7 @@ import {
 import type { Space } from "../contracts.ts";
 import { missingClosure } from "../spaces.ts";
 import type { Drawing, FitOptions, Lang, Preview, Ring, UV } from "../model.ts";
-import { ENGINE_VERSION, fit, hasEdge, updateBaselines, type Issue } from "../geometry/index.ts";
+import { ENGINE_VERSION, suggest, hasEdge, updateBaselines } from "../geometry/index.ts";
 import {
   addPair,
   closeRing,
@@ -42,11 +42,17 @@ import { labels, Tool, type Common } from "./shared.tsx";
 import { Panorama } from "./Panorama.tsx";
 import { CornerStrip, PreviewPane } from "./Panels.tsx";
 import { Inspector } from "./Inspector.tsx";
-import { Assistance, FitReview, staleSelection, type Constraints } from "./Assistance.tsx";
+import {
+  Assistance,
+  FitReview,
+  staleSelection,
+  type Constraints,
+  type FitProblems,
+} from "./Assistance.tsx";
 import { Boundary } from "./Boundary.tsx";
 import "./editor.css";
 
-export type EditorProps = {
+type EditorProps = {
   src: string;
   width: number;
   height: number;
@@ -100,7 +106,7 @@ export function Editor({
   const [view, setView] = useState(FULL);
   const [panel, setPanel] = useState(false);
   const [scope, setScope] = useState<Constraints>({});
-  const [problems, setProblems] = useState<Issue[]>([]);
+  const [problems, setProblems] = useState<FitProblems>();
   const [showFit, setShow] = useState(true);
   const [expanded, setExpanded] = useState(false);
   const [joint, setJoint] = useState(false);
@@ -110,6 +116,7 @@ export function Editor({
   const supportsFit = assist && !readOnly;
   const doorway = space?.kind === "doorway";
   const blocked = missingClosure(ring, space);
+  const canFit = supportsFit && !blocked && !busy && !insertion;
   const preview = supportsFit ? pending(value) : undefined;
   const comparison = readOnly ? overlay : preview?.output;
   // Review can overlay first clicks, a final version or another response as well.
@@ -151,14 +158,14 @@ export function Editor({
     status.current?.(busy);
   }, [busy]);
   useEffect(() => () => status.current?.(false), []);
-  function select(s: Selection) {
+  function select(s: Selection, center = true) {
     if (busy) return;
     setPicked(s.part === "wall" ? { ...s, edge: edgeRef(ring, s.id) } : s);
     setAdding(false);
     setInsertion(undefined);
     setBreak(false);
     const pair = pairs.find((p) => p.id === s.id);
-    if (pair && view.zoom > 1) {
+    if (center && pair && view.zoom > 1) {
       const uv = pair[s.part === "top" ? "top" : "bottom"];
       setView({ ...uv, zoom: view.zoom });
     }
@@ -166,7 +173,7 @@ export function Editor({
   function edit(next: Ring) {
     if (readOnly || next === ring) return;
     onChange(commit(value, updateBaselines(ring, next)));
-    setProblems([]);
+    setProblems(undefined);
     setShow(true);
     if (!next.closed) setPanel(false);
   }
@@ -197,7 +204,7 @@ export function Editor({
   }
   function place(point: UV, target?: Selection) {
     if (!add) {
-      if (target) select(target);
+      if (target) select(target, false);
       else setPicked(null);
       return;
     }
@@ -207,9 +214,13 @@ export function Editor({
       else setUpper(point);
       return;
     }
+    finishPair(upper, point);
+  }
+  function finishPair(top: UV, bottom: UV | number) {
+    if (!add) return;
     const next = insertion
-      ? insertPair(ring, insertion, upper, point)
-      : addPair(ring, upper, point, breakBefore);
+      ? insertPair(ring, insertion, top, bottom)
+      : addPair(ring, top, bottom, breakBefore);
     if (next !== ring) {
       const i = insertion ? pairs.findIndex((p) => p.id === insertion.first) + 1 : n;
       edit(next);
@@ -222,30 +233,38 @@ export function Editor({
     const next = step(value);
     if (next === value) return;
     cancelPair();
-    setProblems([]);
+    setProblems(undefined);
     setPanel(false);
     setShow(true);
     if (!next.ring.pairs.length) setAdding(true);
     if (next.ring.closed) setAdding(false);
     onChange(next);
   }
-  function closePanel() {
-    if (preview) onChange(discard(value, "dismissed"));
-    setProblems([]);
+  function closePanel(action: "accepted" | "dismissed" = "dismissed") {
+    // The button loses focus when its panel unmounts. Keep undo in this editor.
+    host.current?.focus({ preventScroll: true });
+    if (preview)
+      onChange(
+        action === "accepted" ? accept(value, preview.id, supportsFit) : discard(value, action),
+      );
+    setProblems(undefined);
     setPanel(false);
     setShow(true);
   }
-  function request(options: FitOptions) {
-    if (!supportsFit || blocked || busy || staleSelection(ring, scope)) return;
-    const result = fit(ring, options);
+  function request(requested: FitOptions) {
+    if (!canFit || staleSelection(ring, scope)) return;
+    const { result, options, singles } = suggest(ring, requested);
     if (!result.ok) {
-      setProblems(result.issues);
+      if (preview) onChange(discard(value, "invalidated"));
+      setPanel(true);
+      setProblems({ issues: result.issues, singles });
       const ids = result.issues[0]?.ids;
       if (ids?.length) select({ id: ids[0], part: ids.length > 1 ? "wall" : "bottom" });
       return;
     }
-    setProblems([]);
+    setProblems(undefined);
     setShow(true);
+    host.current?.focus({ preventScroll: true });
     onChange(recordPreview(value, options, result, ENGINE_VERSION, supportsFit));
   }
   const panelVisible = supportsFit && !blocked && (panel || !!preview);
@@ -309,7 +328,12 @@ export function Editor({
           : "") +
       (upper
         ? t("请点第 " + number + " 角的下端", "Corner " + number + " · floor point")
-        : t("请点第 " + number + " 角的上端", "Corner " + number + " · ceiling point"))
+        : dragging
+          ? t("松开定墙脚，Esc 取消", "Release at floor · Esc cancels")
+          : t(
+              "第 " + number + " 角 · 从墙顶拖到墙脚",
+              "Corner " + number + " · drag top to bottom",
+            ))
     : readOnly
       ? t("只读查看，可选择墙角或墙面", "Read only · select a corner or wall")
       : dragging
@@ -317,19 +341,21 @@ export function Editor({
         : t("选中端点后拖动或用方向键微调", "Drag a point or nudge with arrow keys");
   const source = visible && comparison;
   const fitHint =
-    supportsFit && !panelVisible && !busy && !blocked && !insertion
+    canFit && !panelVisible
       ? ring.closed
         ? t(
-            "点「曼哈顿规整」选择墙段和基准，预览平行或垂直调整",
-            "Use Manhattan fit to choose walls and a reference axis.",
+            "选角后点「曼哈顿规整」可只调这一角",
+            "Select a corner, then open Manhattan fit to adjust just that corner.",
           )
-        : t(
-            "闭合后点「曼哈顿规整」选择墙段和方向",
-            "After closing, use Manhattan fit to choose walls and axes.",
-          )
+        : t("Shift 拖动平移 · 闭合后可预览曼哈顿规整", "Shift + drag to pan · Fit after closing.")
       : "";
   return (
-    <div ref={host} className={"pe-root" + (expanded ? " pe-expanded" : "")} lang={lang}>
+    <div
+      ref={host}
+      tabIndex={-1}
+      className={"pe-root" + (expanded ? " pe-expanded" : "")}
+      lang={lang}
+    >
       <div className="pe-main">
         <div className={readOnly ? "pe-toolbar pe-readonly" : "pe-toolbar"}>
           {!readOnly ? (
@@ -396,7 +422,7 @@ export function Editor({
                   label={fitLabel}
                   kind="pe-assist-button"
                   active={panelVisible}
-                  disabled={busy || blocked}
+                  disabled={!canFit}
                   onClick={() => (panelVisible ? closePanel() : setPanel(true))}
                 >
                   <DraftingCompass />
@@ -447,6 +473,12 @@ export function Editor({
           readOnly={readOnly}
           half={upper}
           onClickAt={place}
+          onStroke={finishPair}
+          snap={
+            showFit && preview?.options.method === "right"
+              ? { id: preview.options.edges![1], apply: () => closePanel("accepted") }
+              : undefined
+          }
           onMove={move}
           onHover={(p) => follow.current?.(p)}
           onDragging={setDragging}
@@ -461,10 +493,20 @@ export function Editor({
               </div>
               {(preview || readOnlyFit) && (
                 <span className="pe-fit-hint">
-                  {t(
-                    "点右侧墙号查看偏差，0° 表示平行或垂直",
-                    "Select a wall to locate it. 0° means parallel or perpendicular.",
-                  )}
+                  {preview?.options.method === "right"
+                    ? t(
+                        "拖近橙色刻度，松手对齐 · Alt 自由 · Esc 取消",
+                        "Release near the orange mark to snap · Alt free · Esc cancel",
+                      )
+                    : preview?.options.method === "gentle" && !preview.options.keep
+                      ? t(
+                          "在「角点位移」中选角，可保留原位重算",
+                          "Select a shifted corner to keep it in place.",
+                        )
+                      : t(
+                          "点墙号看偏差，0° 表示平行或垂直",
+                          "Select a wall to locate it. 0° means parallel or perpendicular.",
+                        )}
                 </span>
               )}
             </>
@@ -531,29 +573,25 @@ export function Editor({
         />
         <div className="pe-inspector">
           {readOnly && readOnlyFit ? (
-            <FitReview {...common} preview={readOnlyFit} />
+            <FitReview {...common} width={width} preview={readOnlyFit} />
           ) : panelVisible ? (
             <Assistance
               {...common}
+              width={width}
               scope={scope}
               preview={preview}
               problems={problems}
-              close={closePanel}
+              close={() => closePanel()}
               edit={edit}
               show={showFit}
               toggle={() => setShow(!showFit)}
               request={request}
               change={(next) => {
                 if (preview) onChange(discard(value, "invalidated"));
-                setProblems([]);
+                setProblems(undefined);
                 setScope(next);
               }}
-              adopt={() => {
-                if (!preview) return;
-                onChange(accept(value, preview.id, supportsFit));
-                setPanel(false);
-                setShow(true);
-              }}
+              adopt={() => closePanel("accepted")}
             />
           ) : (
             <Inspector

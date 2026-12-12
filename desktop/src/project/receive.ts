@@ -1,5 +1,6 @@
-import type { Project, Receipt, ResponseItem, Result } from "../contracts.ts";
-import { checkSelectedRooms, groupBy, rows } from "./rows.ts";
+import type { Receipt, ResponseItem, Result } from "../contracts.ts";
+import type { Project } from "./model.ts";
+import { checkSelectedRooms, rows } from "./rows.ts";
 
 // Compare validated JSON values rather than serialized bytes: object key order is not identity.
 function same(a: unknown, b: unknown): boolean {
@@ -17,7 +18,7 @@ function same(a: unknown, b: unknown): boolean {
 // when validating that file alone. Do not guess a parent for a same-ID collision.
 export function checkLinks(
   receipts: Receipt[],
-  versions = groupBy(receipts, (r) => r.revision.id),
+  versions = Map.groupBy(receipts, (r) => r.revision.id),
 ) {
   for (const group of versions.values()) {
     if (group.some((r) => r.revision.assignmentId !== group[0].revision.assignmentId)) {
@@ -54,7 +55,7 @@ const evidence: Record<ResponseItem["state"], number> = {
 /** The caller has validated the input against its exact issued manifest. */
 export function receive(project: Project, result: Result) {
   const reported = { ...project.reported };
-  const versions = groupBy(project.received, (r) => r.revision.id);
+  const versions = Map.groupBy(project.received, (r) => r.revision.id);
   const opened = new Map<string, string>();
   const incoming: Receipt[] = [];
   const touched = new Map<string, ResponseItem>();
