@@ -240,6 +240,8 @@ test("WR4 replaying a discarded branch must not transfer its revising state to t
   const left = result(m, [root, revision(task, "left", "v1")]);
   const right = result(m, [root, revision(task, "right", "v1")]);
   left.items[0].state = "revising";
+  const both = result(m, [root, left.items[0].revisions[1], right.items[0].revisions[1]]);
+  both.items[0].state = "revising";
   for (const [one, two] of [
     [left, right],
     [right, left],
@@ -247,6 +249,7 @@ test("WR4 replaying a discarded branch must not transfer its revising state to t
     const branched = receive(receive(p, one).project, two).project;
     const key = branched.received.find((r) => r.revision.id === "right")!.recordId;
     const chosen = resolve(branched, task.id, key, "按本人确认选择右支");
+    assert.equal(receive(chosen, both).project.reported[task.id], undefined);
     const checked = receive(receive(chosen, right).project, left).project;
     assert.equal(rows(checked)[0].selected?.recordId, key);
     assert.equal(checked.reported[task.id], "final");
