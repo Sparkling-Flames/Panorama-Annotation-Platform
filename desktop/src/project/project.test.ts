@@ -221,6 +221,17 @@ test("WR3–4 a revising summary follows its own revision tip, regardless of clo
   }
 });
 
+test("WR4: reselecting an earlier record drops the successor's progress", () => {
+  const p = issued();
+  const m = p.packages[0], task = m.tasks[0];
+  const reply = result(m, [revision(task, "v1"), revision(task, "v2", "v1")]);
+  reply.items[0].state = "revising";
+  const current = receive(p, reply).project;
+  const earlier = resolve(current, task.id, current.received[0].recordId, "保留首稿");
+  assert.equal(exportData(earlier).assignments[0].reported, undefined);
+  assert.equal(current.reported[task.id], "revising");
+});
+
 test("WR4 replaying a discarded branch must not transfer its revising state to the selected reply", () => {
   const p = issued();
   const m = p.packages[0],
@@ -294,6 +305,12 @@ test("WR4 a fork does not block its neighbor. A fresh fork needs review after an
   const chosen = resolve(next.project, a.id, right, "按本人说明选用");
   assert.equal(chosen.choices.length, 1);
   assert.equal(rows(chosen)[1].selected?.recordId, right);
+  const reused = receive(
+    chosen,
+    result(m, [head, revision(a, "right", "parent"), revision(a, "left", "right")]),
+  );
+  assert.equal(reused.conflicts, 1);
+  assert.equal(rows(reused.project)[1].selected, undefined);
   const advanced = receive(
     chosen,
     result(m, [head, revision(a, "right", "parent"), revision(a, "next", "right")]),

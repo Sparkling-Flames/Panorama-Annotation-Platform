@@ -281,6 +281,23 @@ test("MA1/4: a live preview may be resumed only with the same draft. Finals must
     invalid(() => validateRevision({ ...final, previews: [preview] }, other));
 });
 
+test("WR1/MA4: a restored assist must match both sides of its undo step", () => {
+  const preview = shown();
+  const applied = accept(preview, preview.previews[0].id, true);
+  const check = (drawing: Drawing) => validateDraft({ ...draft, drawing }, other);
+  check(redo(undo(applied)));
+  // Serialized snapshots do not share objects with the recorded preview.
+  const damaged: Drawing = JSON.parse(JSON.stringify(applied));
+  damaged.ring.pairs.pop();
+  invalid(() => check(damaged));
+  const stale = undo(applied);
+  stale.previews[0].actions.pop();
+  invalid(() => check(stale));
+  const shortened = structuredClone(applied);
+  shortened.previews[0].output.pairs[0].baseline = 1e-9;
+  invalid(() => check(shortened));
+});
+
 test("WR5: feedback belongs to a new assignment with an explicit source record and revision", () => {
   const retry: Job = {
     ...job,
