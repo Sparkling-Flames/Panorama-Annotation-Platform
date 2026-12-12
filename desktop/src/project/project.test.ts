@@ -444,6 +444,7 @@ test("RV1, WR6, EX5 JSON distinguishes batches, conditions, original clicks, pre
   const view = exportData(after, m.batchId);
   assert.equal(view.assignments.length, 3);
   const row = view.assignments[0];
+  assert.equal(row.annotationMethod,"tools");
   assert.equal(row.selectedRecordId, after.received[1].recordId);
   assert.equal(row.versions.length, 2);
   assert.equal(row.versions[0].revision.previews[0].input.pairs[0].bottom.v, 0.72);

@@ -12,6 +12,8 @@ test("RV6 personal and GT overlays stay separate from votes and clear on the nex
   const rows = ["A", "B", "C", "D"].map((id) => row(id));
   rows[3].status = "disabled";
   rows.unshift(row("E", undefined, "trial"));
+  rows[0].manifest.notice.version = "LOCAL-REPLAY-NO-HUMAN-CONSENT-IMPORT-TIME-ONLY";
+  rows[0].receipts[0].revision.program = "历史转换-v2.1-semi";
   const { media } = rows[0].task;
   const request = vi.fn(async (_: string, { taskId }: { taskId: string }) => ({
     ok: true,
@@ -50,6 +52,12 @@ test("RV6 personal and GT overlays stay separate from votes and clear on the nex
     click("按图对照 a.jpg");
     expect((screen.getByLabelText("共识任务") as HTMLSelectElement).value).toBe("room");
     await screen.findByText("3 人纳入");
+    const method = screen.getByLabelText("筛选个人标注方式");
+    fireEvent.change(method, {target:{value:"model"}});
+    expect(screen.queryByText("A")).toBeNull();
+    expect(screen.getByText("E")).toBeTruthy();
+    expect(screen.getByText("3 人纳入")).toBeTruthy();
+    fireEvent.change(method, {target:{value:""}});
     click("查看标注 D");
     const layers = () =>
       Array.from(container.querySelectorAll(".em-lines path[data-layer]"), (el) =>
