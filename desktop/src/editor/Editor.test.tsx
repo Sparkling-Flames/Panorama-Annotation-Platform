@@ -9,9 +9,8 @@ import { surfaces } from "./projections.ts";
 import { FULL } from "./viewport.ts";
 import { checkDrawing } from "../validation/drawing.ts";
 import { addPair, closeRing } from "./editing.ts";
-import { unproject, updateBaselines } from "../geometry/index.ts";
+import { project, unproject, updateBaselines } from "../geometry/index.ts";
 import { cornerAngle } from "../geometry/displacement.ts";
-import { project } from "../geometry/index.ts";
 
 const blank: Ring = { id: "room", closed: false, pairs: [] };
 const room = closeRing(
@@ -153,28 +152,40 @@ test("ED4 moving a corner to its final number follows its ID and undoes in one s
   const { last } = harness(room);
   click("选择第 4 个角");
   fireEvent.change(screen.getByLabelText("移到第几位"), { target: { value: "2" } });
-  expect(last().ring.pairs.map(p => p.id)).toEqual([0,3,1,2].map(i => room.pairs[i].id));
+  expect(last().ring.pairs.map((p) => p.id)).toEqual([0, 3, 1, 2].map((i) => room.pairs[i].id));
   expect(button("选择第 2 个角").getAttribute("aria-pressed")).toBe("true");
   fireEvent.keyDown(document.activeElement!, { key: "z", ctrlKey: true });
-  expect(last().ring.pairs.map(p => p.id)).toEqual(room.pairs.map(p => p.id));
+  expect(last().ring.pairs.map((p) => p.id)).toEqual(room.pairs.map((p) => p.id));
 });
 
 test("MA7 close and preview fits the whole ring beyond small shifts, then replays and undoes", () => {
-  const sketch = [[-1, -1], [1, -0.94], [1.17, 1], [-0.98, 1.04]].reduce((r, [x,z]) => {
-    const {top, bottom} = unproject(x, z, 2);
+  const sketch = [
+    [-1, -1],
+    [1, -0.94],
+    [1.17, 1],
+    [-0.98, 1.04],
+  ].reduce((r, [x, z]) => {
+    const { top, bottom } = unproject(x, z, 2);
     return addPair(r, top, bottom);
   }, blank);
-  const {last} = harness(sketch, true);
+  const { last } = harness(sketch, true);
   click("闭合并预览整圈");
   const before = last().ring;
   expect(before.closed).toBe(true);
-  expect(before.pairs.map(p => p.bottom)).toEqual(sketch.pairs.map(p => p.bottom));
+  expect(before.pairs.map((p) => p.bottom)).toEqual(sketch.pairs.map((p) => p.bottom));
   expect(last().previews[0].options).toEqual({ method: "straighten" });
   expect(screen.getByText(/最大位移.*px/)).toBeTruthy();
   click("采用建议");
   expect(screen.getByText(/已采用.*4.*角/)).toBeTruthy();
+  const firstEdge = () => screen.getByTestId("plan").querySelector(".pe-plan-primary .pe-stroke")!.getAttribute("d")!.split(" ");
+  const aligned = firstEdge();
+  expect(Number(aligned[1])).toBeCloseTo(Number(aligned[3]), 6);
+  const applied = last();
+  click("切回相机方向");
+  expect(firstEdge()).not.toEqual(aligned);
+  expect(last()).toBe(applied);
   const points = last().ring.pairs.map(project);
-  expect(points.map((_, i) => cornerAngle(points, i))).toEqual([90,90,90,90]);
+  expect(points.map((_, i) => cornerAngle(points, i))).toEqual([90, 90, 90, 90]);
   checkDrawing(JSON.parse(JSON.stringify(last())), true);
   click("撤销");
   expect(last().ring).toEqual(before);
