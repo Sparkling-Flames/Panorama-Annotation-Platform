@@ -498,7 +498,7 @@ export function Editor({
                         "拖近橙色刻度，松手对齐 · Alt 自由 · Esc 取消",
                         "Release near the orange mark to snap · Alt free · Esc cancel",
                       )
-                    : preview?.options.method === "gentle" && !preview.options.keep
+                    : preview?.options.method && !preview.options.keep
                       ? t(
                           "在「角点位移」中选角，可保留原位重算",
                           "Select a shifted corner to keep it in place.",

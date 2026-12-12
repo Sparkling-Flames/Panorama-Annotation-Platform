@@ -145,10 +145,10 @@ export function Assistance(props: AssistanceProps) {
                 {t(
                   gentle
                     ? "尽量少动接近直角的点。整圈偏移过大时，只试两墙平行或垂直。选角可单独调。"
-                    : "按指定范围对齐，不限制像素位移。采用前请检查原稿。",
+                    : "只调指定范围，同样限制位移。超限时可缩小范围，或保留原稿。",
                   gentle
                     ? "Small shifts first. Try two walls if a full fit moves too far. Select a corner to refine it alone."
-                    : "No pixel limit in this mode. Check the original before applying.",
+                    : "The same motion limits apply. If a fit is blocked, reduce the range or keep the original.",
                 )}
               </p>
             )}
@@ -270,7 +270,7 @@ export function Assistance(props: AssistanceProps) {
           kind="pe-primary"
           disabled={!editable}
           onClick={() => {
-            const options: FitOptions = gentle ? { method: "gentle" } : {};
+            const options: FitOptions = { method: gentle ? "gentle" : "range" };
             if (scope.edges) options.edges = scope.edges.map((e) => e.first);
             if (scope.axis) options.axis = scope.axis.first;
             props.request(options);

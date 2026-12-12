@@ -49,7 +49,7 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
   const right = method === "right";
   const canKeep =
     !keep &&
-    method === "gentle" &&
+    (method === "gentle" || method === "range") &&
     selection?.part !== "wall" &&
     moves.find((m) => m.id === selection?.id);
   const held = preview.input.pairs.findIndex((p) => p.id === keep);
@@ -110,6 +110,8 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
           <span>{t("轻拖对齐或点采用建议", "Snap or click Apply fit")}</span>
         ) : held >= 0 ? (
           <span>{t("保留角 ", "Keep #") + (held + 1)}</span>
+        ) : method === "range" ? (
+          <span>{t("手选限幅", "Bounded range")}</span>
         ) : (
           method === "gentle" && <span>{t("小幅优先", "Small shifts")}</span>
         )}
@@ -207,8 +209,9 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
               hint={t("固定在原稿位置并重算", "Recalculate from the original")}
               onClick={() =>
                 actions.request({
-                  method: "gentle",
-                  ...(axis ? { axis: axis.id } : {}),
+                  ...(method === "range"
+                    ? preview.options
+                    : { method: "gentle", axis: preview.options.axis }),
                   keep: canKeep.id,
                 })
               }

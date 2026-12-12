@@ -284,7 +284,7 @@ test("MA5 recomputing from the sketch retains B and its stroke history", () => {
   delete copy.ring.pairs[1].stroke;
   expect(() => checkDrawing(copy, true)).toThrow();
 });
-test("MA6 offering a safe single after a failed fit does not count as a viewed proposal", () => {
+test("MA5/MA6 a manual range cannot bypass the shift limit and single options are not previews", () => {
   const mixed = closeRing(
     measuredRoom.pairs.reduce((r, { top, bottom }, i) => {
       const offset = i % 2 ? 0 : 0.015;
@@ -293,6 +293,13 @@ test("MA6 offering a safe single after a failed fit does not count as a viewed p
   );
   const { save, last } = harness(mixed, true);
   click("曼哈顿规整");
+  for (const range of ["整圈", "局部"]) {
+    click(range);
+    click("查看建议");
+    expect(screen.queryByRole("button", { name: "采用建议" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "预览单角 2" })).toBeNull();
+  }
+  click("小幅优先");
   click("查看建议");
   expect(save).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", { name: "采用建议" })).toBeNull();
@@ -480,23 +487,30 @@ test("ED4/MA3 selecting a wall exposes both endpoints and protects them without 
   expect(last().ring.pairs.every((p) => !p.locked)).toBe(true);
 });
 test("MA2 a local fit can span the seam and stores its actual selected edges and reference wall", () => {
-  const { last } = harness(room, true);
+  const { last, save } = harness(measuredRoom, true);
+  const { pairs } = measuredRoom;
   click("曼哈顿规整");
   click("局部");
   fireEvent.change(screen.getByRole("combobox", { name: "起始墙" }), {
-    target: { value: room.pairs[3].id },
+    target: { value: pairs[3].id },
   });
   fireEvent.change(screen.getByRole("combobox", { name: "截止墙" }), {
-    target: { value: room.pairs[0].id },
+    target: { value: pairs[0].id },
   });
   fireEvent.change(screen.getByRole("combobox", { name: "方向基准" }), {
-    target: { value: room.pairs[2].id },
+    target: { value: pairs[2].id },
+  });
+  click("查看建议");
+  expect(save).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByRole("combobox", { name: "方向基准" }), {
+    target: { value: pairs[1].id },
   });
   click("查看建议");
   const preview = last().previews[0];
   expect(preview.options).toEqual({
-    edges: [room.pairs[3].id, room.pairs[0].id],
-    axis: room.pairs[2].id,
+    edges: [pairs[3].id, pairs[0].id],
+    axis: pairs[1].id,
+    method: "range",
   });
   expect(preview.output.pairs[2]).toEqual(preview.input.pairs[2]);
   click("放弃建议");
@@ -507,10 +521,11 @@ test("MA2 a local fit can span the seam and stores its actual selected edges and
 test("MA2 direction checks preserve a locked slope and expose a worse neighbouring wall on the same axes", () => {
   const outline = closeRing(
     [
-      [-2, -1.8],
+      // A small correction to wall 1 leaves a larger, visible error on wall 2.
+      [-2, -1.53],
       [1, -1.5],
-      [1.6, -1],
-      [1.8, 1],
+      [1.6, -1.44],
+      [1.844, 1],
       [-1.5, 1],
       [-2, 0.6],
     ].reduce<Ring>((r, [x, z]) => {
@@ -534,8 +549,8 @@ test("MA2 direction checks preserve a locked slope and expose a worse neighbouri
   expect(save).toHaveBeenCalledTimes(1);
   click("查看建议");
   expect(screen.getByText(/局部.*1 段/)).toBeTruthy();
-  expect(button("定位墙段 1–2").textContent).toMatch(/参与规整.*5\.71°.*0\.00°/);
-  expect(button("定位墙段 2–3").textContent).toMatch(/牵动邻墙.*39\.81°.*42\.71°/);
+  expect(button("定位墙段 1–2").textContent).toMatch(/参与规整.*0\.57°.*0\.00°/);
+  expect(button("定位墙段 2–3").textContent).toMatch(/牵动邻墙.*5\.71°.*7\.88°/);
   expect(button("定位墙段 3–4").textContent).toMatch(/选区外.*5\.71°.*5\.71°/);
   expect(button("定位墙段 5–6").textContent).toMatch(/已锁定.*38\.66°.*38\.66°/);
   expect(screen.queryByText(/整圈/)).toBeNull();

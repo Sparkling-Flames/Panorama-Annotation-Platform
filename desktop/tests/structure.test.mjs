@@ -114,6 +114,11 @@ test(
     await b(w, "局部").click();
     await w.getByLabel("截止墙", { exact: true }).selectOption({ label: "3–4" });
     await w.getByLabel("方向基准", { exact: true }).selectOption({ label: "2–3" });
+    await b(w, "查看建议").click();
+    await w.locator(".pe-issues").waitFor();
+    assert.equal(await b(w, "采用建议").count(), 0, "手选范围也要检查端点位移");
+    await w.getByLabel("起始墙", { exact: true }).selectOption({ label: "11–1" });
+    await w.getByLabel("截止墙", { exact: true }).selectOption({ label: "2–3" });
     await active.capture("setup");
     await b(w, "查看建议").click();
     await b(w, "采用建议").waitFor();
@@ -193,7 +198,11 @@ test(
     assert.deepEqual(single.actions, ["shown", "accepted", "undone"]);
     assert.deepEqual(preview.input, small.input);
     assert.deepEqual(preview.actions, ["shown", "accepted", "undone", "redone"]);
-    assert.equal(preview.options.edges.length, 3);
+    assert.equal(preview.options.method, "range");
+    assert.deepEqual(
+      preview.options.edges,
+      [10, 0, 1].map((i) => preview.input.pairs[i].id),
+    );
     assert.equal(a.ring.pairs.length, oblique.length);
     for (const index of [4, 5]) {
       assert.ok(a.ring.pairs[index].locked);
@@ -209,7 +218,7 @@ test(
     );
     const point = c.ring.pairs.map(project);
     const diff = Math.hypot(point[1].x - point[2].x, point[1].z - point[2].z);
-    assert.ok(diff > 0 && diff >= c.ring.pairs[1].baseline * 0.5);
+    assert.ok(diff > 0 && diff >= c.ring.pairs[1].baseline * 0.75);
     const projectFile = ProjectFile.open(path);
     try {
       const [received] = projectFile.receive([result]);

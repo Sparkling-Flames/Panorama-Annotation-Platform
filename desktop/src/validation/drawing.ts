@@ -113,12 +113,15 @@ function checkSelection(options: FitOptions, ring: Ring, path: string) {
   shape(options, "axis edges method keep", path);
   const { method, keep, edges } = options;
   check(
-    method === undefined || method === "gentle" || method === "right",
+    method === undefined || method === "gentle" || method === "range" || method === "right",
     path + ".method",
     incompatible,
   );
   if (keep !== undefined)
-    check(method === "gentle" && pairs.some((p) => p.id === keep), path + ".keep");
+    check(
+      (method === "gentle" || method === "range") && pairs.some((p) => p.id === keep),
+      path + ".keep",
+    );
   if (method === "right") check(!options.axis && edges?.length === 2, path + ".edges");
   if (method === "gentle" && edges)
     check(edges.length === 2 && (!keep || edges[1] === keep), path + ".edges");

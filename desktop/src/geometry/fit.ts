@@ -341,6 +341,8 @@ export function suggest(
   ring: Ring,
   options: FitOptions,
 ): { result: FitResult; options: FitOptions; singles?: number[] } {
+  // Unmarked options are legacy only when replayed via fit. New requests are always bounded.
+  if (!options.method) options = { ...options, method: "range" };
   if (options.method !== "gentle" || options.edges || !ring.closed)
     return { result: fit(ring, options), options };
   const issues = validateRing(ring);

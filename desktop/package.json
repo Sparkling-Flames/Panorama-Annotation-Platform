@@ -1,6 +1,6 @@
 {
   "name": "panorama-layout-offline",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "description": "Windows 离线全景多空间标注与结构复核",
