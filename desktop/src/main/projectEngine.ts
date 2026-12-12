@@ -4,11 +4,13 @@ import { compare } from "../consensus/index.ts";
 import { rows } from "../project/rows.ts";
 import type { ReviewPlan } from "../project/model.ts";
 import { ProjectFile } from "../storage/project.ts";
+import { snapshot, storage, restoreVersion, restoreCopy } from "../storage/snapshots.ts";
 import { serve, type Command } from "./channel.ts";
 
 let active: ProjectFile | undefined;
 
-export function handleProject({ action, data, paths = [], folder }: Command) {
+export function handleProject({ action, data, paths = [], folder, backupRoot }: Command) {
+  if (action === "recover") return restoreCopy(paths[0], paths[1]);
   if (action === "image") return active?.image(String(data));
   if (action === "close") {
     active?.close();
@@ -21,6 +23,10 @@ export function handleProject({ action, data, paths = [], folder }: Command) {
     else throw Error("请先打开项目 / Open a project");
     return { project: active.state, path: active.path };
   }
+  if (action === "storage" && backupRoot) return storage(active, backupRoot);
+  if (action === "restoreCopy" && backupRoot)
+    return restoreVersion(active, backupRoot, String(data), paths[0]);
+  const before = active.state;
   let report: unknown;
   switch (action) {
     case "addImages":
@@ -81,6 +87,14 @@ export function handleProject({ action, data, paths = [], folder }: Command) {
     default:
       throw Error("未知项目操作 / Invalid project operation");
   }
-  return { project: active.state, path: active.path, report };
+  let warning: string | undefined;
+  if (backupRoot && active.state !== before && action !== "backup") {
+    try {
+      snapshot(active, backupRoot);
+    } catch (error) {
+      warning = "项目已保存，自动备份未完成 / Saved, automatic backup failed · " + String(error);
+    }
+  }
+  return { project: active.state, path: active.path, report, warning };
 }
 serve(handleProject);

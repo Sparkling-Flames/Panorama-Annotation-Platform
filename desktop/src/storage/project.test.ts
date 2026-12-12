@@ -92,10 +92,10 @@ test("EX6 autosaves keep five independent copies, restore without overwriting an
     assert.equal(result.project.assets.length, 7);
     assert.throws(() => send("restoreCopy", [project], "../bad"));
     send("close");
-    send("open",[restored]);
-    const other=send("storage");
+    send("open", [restored]);
+    const other = send("storage");
     assert.ok(other && "snapshots" in other);
-    assert.equal(other.snapshots.length,0);
+    assert.equal(other.snapshots.length, 0);
   } finally {
     send("close");
   }
@@ -195,9 +195,9 @@ test("EX2–5 WR3–5 MA4 RV1 real project → worker → project roundtrip and 
     assert.ok(err.error);
     assert.equal(ok.added, 1);
     assert.equal(repeat.duplicates, 1);
-    const unchanged=db.state;
+    const unchanged = db.state;
     db.receive([first]);
-    assert.equal(db.state,unchanged,"duplicate import must not rotate backups");
+    assert.equal(db.state, unchanged, "duplicate import must not rotate backups");
     const prior = rows(db.state)[0].selected!;
     assert.deepEqual(prior.revision.previews[0].actions, ["shown", "accepted"]);
     const again = db.feedback({ recordId: prior.recordId, feedback: "复核短墙" }, outgoing);

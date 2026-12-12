@@ -23,6 +23,7 @@ import { Study } from "../evidence/Study.tsx";
 import { Review } from "../review/Review.tsx";
 import { Frame, useShell } from "../ui/common.tsx";
 import { Welcome } from "../ui/Welcome.tsx";
+import { RecentProjects, Storage } from "../ui/Storage.tsx";
 import { request } from "../ui/bridge.ts";
 import { Assignments, countAssignments, emptyFilters } from "../ui/Assignments.tsx";
 import { Exports, NewProject } from "../ui/ProjectActions.tsx";
@@ -30,7 +31,7 @@ import { ProjectLibrary } from "../ui/ProjectLibrary.tsx";
 import "../ui/project.css";
 
 type Session = { project: Project; path: string };
-type Dialog = "new" | "allocate" | "export" | null;
+type Dialog = "new" | "allocate" | "export" | "storage" | null;
 function ProjectApp() {
   const shell = useShell("project");
   const { t, lang, run, info } = shell;
@@ -50,6 +51,15 @@ function ProjectApp() {
   const companion = here && companionOf(here.manifest, here.task);
   const sibling = companion && records.find((r) => r.task.id === companion.id);
   const close = () => setSheet(null);
+  const storageButton = (
+    <button className="btn quiet" onClick={() => setSheet("storage")}>
+      <HardDrive />
+      {t("存储管理", "Storage")}
+    </button>
+  );
+  const storage = sheet === "storage" && (
+    <Storage shell={shell} path={session?.path} close={close} />
+  );
   function exec<T = string>(
     label: string,
     action: string,
@@ -57,22 +67,32 @@ function ProjectApp() {
     completed?: (report: T) => void,
   ) {
     void run(label, async () => {
-      const value = await request<(Session & { report: T }) | undefined>(action, data);
+      const value = await request<(Session & { report: T; warning?: string }) | undefined>(
+        action,
+        data,
+      );
       if (!value) return;
       setSession({ path: value.path, project: value.project });
       close();
       setIssues([]);
       completed?.(value.report);
+      if (value.warning) shell.report(value.warning);
     });
   }
   if (!project || !session) {
     return (
-      <Frame shell={shell}>
+      <Frame shell={shell} actions={storageButton}>
         <Welcome
           shell={shell}
           create={() => setSheet("new")}
           open={() => exec(t("正在打开项目", "Opening project"), "open")}
-        />
+        >
+          <RecentProjects
+            shell={shell}
+            open={(path) => exec(t("正在打开项目", "Opening project"), "recent", path)}
+          />
+        </Welcome>
+        {storage}
         {sheet === "new" && (
           <NewProject
             t={t}
@@ -198,6 +218,7 @@ function ProjectApp() {
       actions={
         here || study ? null : (
           <>
+            {storageButton}
             <button
               className="btn quiet"
               onClick={() => exec(t("正在备份项目", "Backing up"), "backup", undefined, saved)}
@@ -367,6 +388,7 @@ function ProjectApp() {
           </div>
         )
       )}
+      {storage}
       {sheet === "allocate" && (
         <Allocation
           project={project}

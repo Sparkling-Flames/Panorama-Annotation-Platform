@@ -653,6 +653,7 @@ export function Editor({
           setExpanded={setExpanded}
           axis={readOnly ? readOnlyFit?.angle : showFit ? preview?.angle : undefined}
           bearing={planFit?.options.method === "straighten" ? planFit.angle : undefined}
+          adopted={!preview && !showBoth ? applied : undefined}
           follow={follow}
           point={selectedPoint ?? upper ?? view}
           fallback={upper ?? view}

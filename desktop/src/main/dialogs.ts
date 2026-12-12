@@ -4,17 +4,19 @@ import type { Lang } from "../model.ts";
 
 export function dialogs(win: BrowserWindow, lang: Lang) {
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
-  async function file(title: string, extensions: string[], multi = false) {
+  async function file(title: string, extensions: string[], multi = false, defaultPath?: string) {
     const picked = await dialog.showOpenDialog(win, {
       title,
+      defaultPath,
       properties: multi ? ["openFile", "multiSelections"] : ["openFile"],
       filters: [{ name: title, extensions }],
     });
     return picked.canceled ? [] : picked.filePaths;
   }
-  async function directory(title: string) {
+  async function directory(title: string, defaultPath?: string) {
     const picked = await dialog.showOpenDialog(win, {
       title,
+      defaultPath,
       properties: ["openDirectory", "createDirectory"],
     });
     return picked.canceled ? undefined : picked.filePaths[0];

@@ -1,0 +1,122 @@
+.welcome:has(.recent-projects) .drawing-board {
+  min-height: 230px;
+  max-height: 288px;
+}
+.welcome:has(.recent-projects) .room-drawing {
+  max-height: 250px;
+}
+.welcome:has(.recent-projects) .intro {
+  padding: 30px 44px;
+}
+.recent-projects {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+}
+.recent-projects h3,
+.storage-head,
+.snapshot-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.recent-projects h3 svg {
+  color: var(--accent);
+}
+.recent-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.recent-tile {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding-right: 9px;
+}
+.recent-tile:hover {
+  border-color: #91adff;
+}
+.recent-open {
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink);
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  padding: 16px 10px 16px 19px;
+}
+.recent-open svg {
+  color: var(--accent);
+  flex: none;
+}
+.recent-open > span {
+  flex: 1;
+}
+.recent-open small {
+  display: block;
+  color: var(--muted);
+  margin-top: 5px;
+  font-size: 12px;
+}
+.recent-tile .icon-btn {
+  color: var(--muted);
+}
+.storage-info {
+  display: grid;
+  gap: 11px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.storage-info code {
+  font: inherit;
+  overflow-wrap: anywhere;
+  color: #345899;
+  user-select: text;
+}
+.storage-head h3 {
+  margin-right: auto;
+}
+.storage-info > h3,
+.storage-info > .storage-head:not(:first-child) {
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
+  padding-top: 15px;
+}
+.storage-info [role="alert"] {
+  color: var(--danger);
+}
+.storage-breakdown {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.storage-breakdown span {
+  background: var(--light);
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.storage-breakdown b {
+  display: block;
+  font-size: 17px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.snapshot-row {
+  border-bottom: 1px solid var(--border);
+  padding: 5px 0;
+  font-variant-numeric: tabular-nums;
+}
+.snapshot-row span {
+  margin-left: auto;
+  color: var(--muted);
+}

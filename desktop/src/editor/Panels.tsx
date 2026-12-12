@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   Box,
   Check,
@@ -15,7 +15,7 @@ import type { Selection } from "./editing.ts";
 import { evidenceLabel, labels, Tool, type Common } from "./shared.tsx";
 import { Loupe } from "./Panorama.tsx";
 import { Plan } from "./Plan.tsx";
-import { thresholdDifference } from "./projections.ts";
+import { surfaces, thresholdDifference } from "./projections.ts";
 import { ModelPane } from "./ModelPane.tsx";
 
 type StripProps = {
@@ -160,6 +160,7 @@ type PreviewProps = Common & {
   setExpanded: (e: boolean) => void;
   axis?: number;
   bearing?: number;
+  adopted?: Preview;
   follow: RefObject<((point: UV) => void) | null>;
   point: UV;
   fallback: UV;
@@ -174,6 +175,7 @@ export function PreviewPane({
   setExpanded,
   axis,
   bearing,
+  adopted,
   follow,
   point,
   fallback,
@@ -183,6 +185,16 @@ export function PreviewPane({
   const t = labels(common.lang);
   const [tab, setTab] = useState<"plan" | "model" | "loupe">("plan");
   const [openedModel, setOpenedModel] = useState(false);
+  const replay = useMemo(
+    () =>
+      openedModel && adopted
+        ? {
+            room: surfaces(adopted.input),
+            proposal: surfaces(adopted.output, adopted),
+          }
+        : undefined,
+    [openedModel, adopted],
+  );
   const [aligned, setAligned] = useState(true);
   const [hover, setHover] = useState<UV>();
   const otherEvidence = common.companion?.ring.closure?.evidence;
@@ -243,7 +255,7 @@ export function PreviewPane({
         {tab === "plan" && <Plan {...common} axis={axis} bearing={aligned ? bearing : undefined} />}
         {openedModel && (
           <div className="pe-three-slot" hidden={tab !== "model"}>
-            <ModelPane {...common} readOnly={readOnly} />
+            <ModelPane {...common} {...replay} readOnly={readOnly} />
           </div>
         )}
         {tab === "loupe" && (

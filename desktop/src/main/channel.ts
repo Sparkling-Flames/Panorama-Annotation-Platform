@@ -6,6 +6,7 @@ export type Command = {
   data?: unknown;
   paths?: string[];
   folder?: string;
+  backupRoot?: string;
 };
 type Incoming = { id: number; command: Command };
 type Outgoing = { id: number; error?: string; value?: unknown };

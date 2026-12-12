@@ -211,6 +211,10 @@ export class ProjectFile {
     this.store.close();
   }
 
+  snapshot(path: string) {
+    this.store.snapshot(path);
+  }
+
   private bytes(media: Media) {
     const bytes = this.store.image(media.id);
     if (!this.verified.has(media.id)) {
@@ -329,7 +333,7 @@ export class ProjectFile {
         const manifest = this.state.packages.find((m) => m.packageId === raw?.packageId);
         check(manifest, "packageId", "当前项目没有发放此包 / Unknown package in this project");
         const { project, ...report } = receive(this.state, validateResult(raw, manifest));
-        this.store.commit(project);
+        if (!isDeepStrictEqual(project, this.state)) this.store.commit(project);
         return { file, ...report };
       } catch (err) {
         return { file, added: 0, duplicates: 0, conflicts: 0, error: message(err) };
@@ -341,6 +345,7 @@ export class ProjectFile {
     const manifest = this.state.packages.find((m) => m.tasks.some((t) => t.id === assignmentId));
     check(typeof disabled === "boolean" && manifest, "assignmentId");
     const ids = new Set(this.state.disabled);
+    if (ids.has(assignmentId) === disabled) return;
     if (disabled) ids.add(assignmentId);
     else ids.delete(assignmentId);
     const next = { ...this.state, disabled: [...ids] };

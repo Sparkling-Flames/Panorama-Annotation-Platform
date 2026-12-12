@@ -105,6 +105,9 @@ export class Store<T> {
       throw err;
     }
   }
+  snapshot(path: string) {
+    this.db.prepare("VACUUM INTO ?").run(path);
+  }
   close() {
     this.db.close();
   }
