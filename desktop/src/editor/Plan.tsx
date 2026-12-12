@@ -12,7 +12,8 @@ export function Plan({
   onSelect,
   lang,
   axis,
-}: Common & { axis?: number }) {
+  bearing = 0,
+}: Common & { axis?: number; bearing?: number }) {
   const t = labels(lang);
   const ref = useRef<SVGSVGElement>(null);
   const { width: w, height: h } = useMeasure(ref);
@@ -21,8 +22,13 @@ export function Plan({
     ...(proposal?.points ?? []),
     ...(companion?.points ?? []),
   ].filter((p): p is Point3 => !!p);
-  const xs = [0, ...visible.map((p) => p.x)],
-    zs = [0, ...visible.map((p) => p.z)];
+  // Rotate the view about the camera before fitting its bounds. Labels stay upright.
+  const cos = Math.cos(bearing),
+    sin = Math.sin(bearing);
+  const across = (p: Point3) => p.x * cos + p.z * sin;
+  const down = (p: Point3) => p.z * cos - p.x * sin;
+  const xs = [0, ...visible.map(across)],
+    zs = [0, ...visible.map(down)];
   const left = Math.min(...xs),
     right = Math.max(...xs),
     top = Math.min(...zs),
@@ -31,10 +37,13 @@ export function Plan({
     0.0001,
     Math.min((w - 58) / (right - left || 1), (h - 56) / (bottom - top || 1)),
   );
-  const x = (a: number) => w / 2 + scale * (a - (left + right) / 2);
-  const y = (b: number) => h / 2 + scale * (b - (top + bottom) / 2);
+  const cx = w / 2 - (scale * (left + right)) / 2;
+  const cy = h / 2 - (scale * (top + bottom)) / 2;
+  const x = (p: Point3) => cx + scale * across(p);
+  const y = (p: Point3) => cy + scale * down(p);
+  const camera = `translate(${cx} ${cy}) rotate(${(-bearing * 180) / Math.PI})`;
   const labelsAt = planLabels(
-    room.points.map((p) => p && { x: x(p.x), y: y(p.z) }),
+    room.points.map((p) => p && { x: x(p), y: y(p) }),
     w,
     h,
   );
@@ -44,10 +53,10 @@ export function Plan({
     return (
       <g className={"pe-plan-" + layer}>
         {!!r.faces.length && (
-          <polygon points={r.points.map((p) => x(p!.x) + "," + y(p!.z)).join(" ")} />
+          <polygon points={r.points.map((p) => x(p!) + "," + y(p!)).join(" ")} />
         )}
         {edges.map(({ a, b, id }) => {
-          const path = "M" + x(a.x) + " " + y(a.z) + " L" + x(b.x) + " " + y(b.z);
+          const path = "M" + x(a) + " " + y(a) + " L" + x(b) + " " + y(b);
           return (
             <g
               key={id}
@@ -68,12 +77,12 @@ export function Plan({
           if (!p) return null;
           const { id } = r.ring.pairs[i];
           if (r.moved && !r.moved.has(id)) return null;
-          const picked = active && selection?.id === id && selection.part !== "wall";
+          const picked = layer !== "companion" && selection?.id === id && selection.part !== "wall";
           return (
             <g
               key={id}
               className={"pe-plan-point " + (picked ? "pe-picked" : "")}
-              transform={"translate(" + x(p.x) + " " + y(p.z) + ")"}
+              transform={"translate(" + x(p) + " " + y(p) + ")"}
               onClick={
                 active
                   ? () =>
@@ -84,7 +93,7 @@ export function Plan({
               {layer === "companion" ? (
                 <rect className="pe-end" x="-3.5" y="-3.5" width="7" height="7" />
               ) : (
-                <circle className="pe-end" r={active ? 5 : 3} />
+                <circle className="pe-end" r={active || picked ? 5 : 3} />
               )}
               {active && (
                 <>
@@ -107,18 +116,14 @@ export function Plan({
     <div className="pe-plan">
       <svg ref={ref} aria-label={t("俯视轮廓", "Floor plan")} data-testid="plan">
         {axis !== undefined && (
-          <g
-            transform={
-              "translate(" + x(0) + " " + y(0) + ") rotate(" + (axis * 180) / Math.PI + ")"
-            }
-          >
+          <g transform={camera + " rotate(" + (axis * 180) / Math.PI + ")"}>
             <path d="M-2000 0h4000M0 -2000v4000" className="pe-axes" />
           </g>
         )}
         {companion && shape(companion, "companion")}
         {shape(room, "primary")}
         {proposal && shape(proposal, "ghost")}
-        <g transform={"translate(" + x(0) + " " + y(0) + ")"} className="pe-camera">
+        <g transform={camera} className="pe-camera">
           <path d="M0 0L-9 -15Q0 -20 9 -15Z" />
           <circle r="4" />
         </g>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronRight, DraftingCompass, Eye, Layers, LocateFixed } from "lucide-react";
-import { imageShift } from "../geometry/index.ts";
+import { largestShift } from "../geometry/index.ts";
 import type { FitOptions, Preview } from "../model.ts";
 import { compareFit, degrees } from "./fitComparison.ts";
 import { labels, Tool, type Common } from "./shared.tsx";
@@ -36,7 +36,7 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
       moves: moves
         .map((m) => ({
           ...m,
-          px: imageShift(
+          ...largestShift(
             preview.input.pairs[m.number - 1],
             preview.output.pairs[m.number - 1],
             width,
@@ -53,7 +53,7 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
     selection?.part !== "wall" &&
     moves.find((m) => m.id === selection?.id);
   const held = preview.input.pairs.findIndex((p) => p.id === keep);
-  const [positions, setPositions] = useState(false);
+  const [positions, setPositions] = useState(method === "straighten");
   const list = useRef<HTMLDivElement>(null);
   const axis = walls.find((w) => w.id === preview.options.axis);
   const angle = degrees(preview.angle);
@@ -74,7 +74,13 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
     <div className="pe-fit-review">
       <div className="pe-heading">
         <DraftingCompass className="pe-indicator" />
-        <strong>{scope + " · " + count + t(" 段", count === 1 ? " wall" : " walls")}</strong>
+        <strong>
+          {scope +
+            " · " +
+            count +
+            (!preview.options.edges && count < walls.length ? "/" + walls.length : "") +
+            t(" 段", count === 1 ? " wall" : " walls")}
+        </strong>
         <span className="pe-grow" />
         {actions ? (
           <Tool label={t("显示建议", "Show fit")} active={actions.show} onClick={actions.toggle}>
@@ -112,6 +118,8 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
           <span>{t("保留角 ", "Keep #") + (held + 1)}</span>
         ) : method === "range" ? (
           <span>{t("手选限幅", "Bounded range")}</span>
+        ) : method === "straighten" ? (
+          <span>{t("整圈拉直", "Straighten room")}</span>
         ) : (
           method === "gentle" && <span>{t("小幅优先", "Small shifts")}</span>
         )}
@@ -143,12 +151,12 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
       )}
       <div className="pe-fit-list" ref={list} key={preview.id + positions}>
         {positions
-          ? moves.map(({ id, number, shift, px }) => (
+          ? moves.map(({ id, number, shift, px, part }) => (
               <button
                 key={id}
                 type="button"
                 aria-pressed={selection?.id === id && selection.part !== "wall"}
-                onClick={() => onSelect({ id, part: "bottom" })}
+                onClick={() => onSelect({ id, part })}
               >
                 <b>{t("转角 ", "Corner ") + number}</b>
                 <span>

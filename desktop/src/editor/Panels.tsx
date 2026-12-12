@@ -9,8 +9,8 @@ import {
   Unlink,
   ZoomIn,
 } from "lucide-react";
-import type { Lang, Ring, UV } from "../model.ts";
-import { isVirtual, protectedPair } from "../geometry/index.ts";
+import type { Lang, Ring, UV, Preview } from "../model.ts";
+import { isVirtual, protectedPair, imageShift } from "../geometry/index.ts";
 import type { Selection } from "./editing.ts";
 import { evidenceLabel, labels, Tool, type Common } from "./shared.tsx";
 import { Loupe } from "./Panorama.tsx";
@@ -24,18 +24,37 @@ type StripProps = {
   selection: Selection | null;
   busy: boolean;
   select: (s: Selection) => void;
+  reorder?: (id: string, to: number) => void;
+  fit?: Preview;
+  applied: boolean;
+  width: number;
 };
 
-export function CornerStrip({ lang, ring, selection, busy, select }: StripProps) {
+export function CornerStrip({
+  lang,
+  ring,
+  selection,
+  busy,
+  select,
+  reorder,
+  fit,
+  applied,
+  width,
+}: StripProps) {
   const t = labels(lang);
   const { pairs } = ring;
   const n = pairs.length;
   const gaps = pairs.filter((p, i) => p.gapAfter && i < n - 1).length;
   const strip = useRef<HTMLDivElement>(null);
+  const selected = pairs.findIndex((p) => p.id === selection?.id);
+  const shifts = fit?.input.pairs.map((p, i) => imageShift(p, fit.output.pairs[i], width));
+  const count = shifts?.filter(Boolean).length;
+  const [target, setTarget] = useState<number>();
+  const draggable = !!reorder && n > 1;
   useEffect(() => {
     const el = strip.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
     if (el) el.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-  }, [selection?.id]);
+  }, [selection?.id, selected]);
 
   return (
     <div className="pe-ribbon">
@@ -53,9 +72,35 @@ export function CornerStrip({ lang, ring, selection, busy, select }: StripProps)
           <div
             key={p.id}
             className={p.gapAfter ? "pe-break" : isVirtual(ring, i) ? "pe-threshold" : ""}
+            draggable={draggable}
+            data-drop={target === i || undefined}
+            onDragStart={(e) => {
+              e.dataTransfer.setData("application/x-panopair", p.id);
+              e.dataTransfer.effectAllowed = "move";
+            }}
+            onDragOver={(e) => {
+              if (!draggable || !e.dataTransfer.types.includes("application/x-panopair")) return;
+              e.preventDefault();
+              setTarget(i);
+            }}
+            onDragEnd={() => setTarget(undefined)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setTarget(undefined);
+              const id = e.dataTransfer.getData("application/x-panopair");
+              if (pairs.some((p) => p.id === id)) reorder?.(id, i);
+            }}
           >
             <Tool
               label={t("选择第 " + (i + 1) + " 个角", "Select corner " + (i + 1))}
+              kind={shifts?.[i] ? "pe-shifted" : ""}
+              hint={
+                shifts?.[i]
+                  ? shifts[i].toFixed(2) + " px"
+                  : draggable
+                    ? t("拖动改序", "Drag to reorder")
+                    : undefined
+              }
               disabled={busy}
               active={selection?.id === p.id}
               onClick={() => select({ id: p.id, part: "bottom" })}
@@ -67,6 +112,34 @@ export function CornerStrip({ lang, ring, selection, busy, select }: StripProps)
           </div>
         ))}
       </div>
+      {count ? (
+        <span className="pe-changed" role="status">
+          {applied ? t("已采用", "Applied") : t("预览", "Preview")}
+          {" · " + count + t(" 个角移动", " moved")}
+        </span>
+      ) : null}
+      {draggable && (
+        <label className="pe-reorder">
+          {t("拖动改序", "Drag to reorder")}
+          {selection && selected >= 0 && (
+            <>
+              {t(" · 移到第", " · Move to")}
+              <select
+                aria-label={t("移到第几位", "Move to position")}
+                value={selected + 1}
+                onChange={(e) => reorder(selection.id, Number(e.target.value) - 1)}
+              >
+                {pairs.map((p, i) => (
+                  <option key={p.id} value={i + 1}>
+                    {i + 1}
+                  </option>
+                ))}
+              </select>
+              {t("位", "")}
+            </>
+          )}
+        </label>
+      )}
       <span className={"pe-count" + (ring.closed ? " pe-closed" : "")}>
         {ring.closed && <Check />}
         {ring.closed
@@ -86,6 +159,7 @@ type PreviewProps = Common & {
   expanded: boolean;
   setExpanded: (e: boolean) => void;
   axis?: number;
+  bearing?: number;
   follow: RefObject<((point: UV) => void) | null>;
   point: UV;
   fallback: UV;
@@ -99,6 +173,7 @@ export function PreviewPane({
   expanded,
   setExpanded,
   axis,
+  bearing,
   follow,
   point,
   fallback,
@@ -108,6 +183,7 @@ export function PreviewPane({
   const t = labels(common.lang);
   const [tab, setTab] = useState<"plan" | "model" | "loupe">("plan");
   const [openedModel, setOpenedModel] = useState(false);
+  const [aligned, setAligned] = useState(true);
   const [hover, setHover] = useState<UV>();
   const otherEvidence = common.companion?.ring.closure?.evidence;
   const difference =
@@ -164,7 +240,7 @@ export function PreviewPane({
         </Tool>
       </div>
       <div className="pe-views">
-        {tab === "plan" && <Plan {...common} axis={axis} />}
+        {tab === "plan" && <Plan {...common} axis={axis} bearing={aligned ? bearing : undefined} />}
         {openedModel && (
           <div className="pe-three-slot" hidden={tab !== "model"}>
             <ModelPane {...common} />
@@ -189,6 +265,13 @@ export function PreviewPane({
             </b>
             {t("同一相机 · 虚线为封口", "Shared view · dashed openings")}
           </span>
+        ) : tab === "plan" && bearing !== undefined ? (
+          <>
+            {aligned ? t("俯视已按主轴摆正", "Aligned to axes") : t("相机方向", "Camera view")}
+            <button type="button" onClick={() => setAligned(!aligned)}>
+              {aligned ? t("切回相机方向", "Use camera view") : t("按主轴摆正", "Align to axes")}
+            </button>
+          </>
         ) : (
           caption
         )}

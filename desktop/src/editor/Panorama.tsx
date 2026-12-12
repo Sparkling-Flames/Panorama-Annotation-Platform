@@ -27,9 +27,16 @@ import {
   type View,
 } from "./viewport.ts";
 
-type LayerProps = { room: Room; w: number; h: number; selected: Selection | null; ghost?: boolean };
+type LayerProps = {
+  room: Room;
+  w: number;
+  h: number;
+  selected: Selection | null;
+  ghost?: boolean;
+  snapping?: boolean;
+};
 const pixels = (value: number) => Math.round(value * 100) / 100;
-const Layer = memo(function Layer({ room, w, h, selected, ghost }: LayerProps) {
+const Layer = memo(function Layer({ room, w, h, selected, ghost, snapping }: LayerProps) {
   const points = (path: UV[]) => path.map((p) => pixels(p.u * w) + "," + pixels(p.v * h)).join(" ");
   const tags = useMemo(
     () => (ghost ? [] : cornerLabels(room.ring.pairs, w, h)),
@@ -112,10 +119,13 @@ const Layer = memo(function Layer({ room, w, h, selected, ghost }: LayerProps) {
                   {part === "top" && tag && tag.x !== 0 && (
                     <line x2={tag.x} y2={tag.y} className="pe-leader" />
                   )}
-                  {picked && (ghost || selected?.part === part) && (
+                  {picked && ghost && !snapping && selected?.part === part && (
+                    <circle r="8" className="pe-fit-focus" />
+                  )}
+                  {picked && (snapping || (!ghost && selected?.part === part)) && (
                     <circle r="10" className="pe-target" />
                   )}
-                  {picked && ghost && <path d="M-17 0h10M7 0h10" className="pe-fixed" />}
+                  {picked && snapping && <path d="M-17 0h10M7 0h10" className="pe-fixed" />}
                   <circle r={ghost ? 4 : 5} className="pe-end" />
                   {!ghost && (
                     <>
@@ -235,7 +245,16 @@ const PanoramaImage = memo(function PanoramaImage({
         })}
         <g transform={"translate(" + x + " " + y + ")"}>
           <Layer room={room} w={w} h={h} selected={selection} />
-          {proposal && <Layer room={proposal} w={w} h={h} selected={snapped} ghost />}
+          {proposal && (
+            <Layer
+              room={proposal}
+              w={w}
+              h={h}
+              selected={snapped ?? (proposal.moved ? selection : null)}
+              ghost
+              snapping={!!snapped}
+            />
+          )}
         </g>
       </g>
     </>
@@ -258,6 +277,7 @@ type CanvasProps = Common & {
   view: View;
   setView: (v: View) => void;
   half?: UV;
+  sameX?: boolean;
   add: boolean;
   readOnly: boolean;
   snap?: { id: string; apply: () => void };
@@ -302,9 +322,11 @@ export function Panorama(props: CanvasProps) {
   // A drag is transient. Only pointer release sends an edit to history and storage.
   const display = useMemo(() => {
     if (snapped || !cursor || !handle) return props.room;
-    return surfaces(reposition(props.room.ring, handle.id, handle.part, cursor));
-  }, [handle, cursor, props.room, snapped]);
-  const tip = cursor ? toScreen(frame, cursor) : null;
+    return surfaces(reposition(props.room.ring, handle.id, handle.part, cursor, props.sameX));
+  }, [handle, cursor, props.room, props.sameX, snapped]);
+  const tip = cursor
+    ? toScreen(frame, half && props.sameX ? { u: half.u, v: cursor.v } : cursor)
+    : null;
   const start = half ? toScreen(frame, half) : moving === "stroke" ? drag.current : null;
   const reset = () => {
     drag.current = null;
@@ -441,7 +463,7 @@ export function Panorama(props: CanvasProps) {
         {start && (
           <g className="pe-ghost">
             <line x1={start.x} x2={start.x} y1={frame.y} y2={frame.y + frame.h} />
-            {moving === "stroke" && tip && tip.y > start.y && (
+            {(moving === "stroke" || props.sameX) && tip && tip.y > start.y && (
               <path className="pe-stroke" d={`M${start.x} ${start.y}V${tip.y}`} />
             )}
             <circle cx={start.x} cy={start.y} r="5" />

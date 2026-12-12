@@ -3,9 +3,15 @@ import { delta, distance, EPS, isVirtual, project, type Point3 } from "./project
 import { issue, type Issue } from "./validation.ts";
 
 // Compare both endpoints on the original equirectangular image, not in screen pixels.
-export function imageShift(a: Pair, b: Pair, width: number) {
+export function largestShift(a: Pair, b: Pair, width: number) {
   const change = (p: UV, q: UV) => width * Math.hypot(delta(p.u, q.u), (q.v - p.v) / 2);
-  return Math.max(change(a.top, b.top), change(a.bottom, b.bottom));
+  const top = change(a.top, b.top),
+    bottom = change(a.bottom, b.bottom);
+  return { px: Math.max(top, bottom), part: top > bottom ? ("top" as const) : ("bottom" as const) };
+}
+
+export function imageShift(a: Pair, b: Pair, width: number) {
+  return largestShift(a, b, width).px;
 }
 
 function observation(p: Endpoint) {
@@ -50,8 +56,9 @@ function angleError(points: (Point3 | null)[], i: number) {
 }
 
 const NEAR_RIGHT = 3;
-function allowance(error: number) {
-  return error === 0 ? 0 : Math.min(8, 2 + 2 * error);
+function allowance(error: number, straighten: boolean) {
+  if (error === 0) return 0;
+  return straighten ? Math.min(32, 24 + 2 * error) : Math.min(8, 2 + 2 * error);
 }
 
 // Perpendicular distance to the line through the two neighbours. Counting
@@ -64,11 +71,11 @@ function bend(points: (Point3 | null)[], i: number) {
   return Math.abs((a.x - b.x) * (c.z - b.z) - (a.z - b.z) * (c.x - b.x)) / distance(a, c);
 }
 
-export function measure(pairs: Pair[], before: Point3[]) {
+export function measure(pairs: Pair[], before: Point3[], straighten = false) {
   const original = pairs.map(observed);
   const measured = original.map(project);
   const errors = before.map((_, i) => angleError(before, i));
-  const limits = errors.map((e, i) => allowance(Math.min(e, angleError(measured, i))));
+  const limits = errors.map((e, i) => allowance(Math.min(e, angleError(measured, i)), straighten));
   return { original, measured, limits, errors, near: errors.map((e) => e < NEAR_RIGHT) };
 }
 

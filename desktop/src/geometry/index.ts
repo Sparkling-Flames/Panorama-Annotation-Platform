@@ -11,5 +11,5 @@ export {
 } from "./projection.ts";
 export { validateRing, type Issue } from "./validation.ts";
 export { fit, suggest } from "./fit.ts";
-export { imageShift } from "./displacement.ts";
+export { imageShift, largestShift } from "./displacement.ts";
 export const ENGINE_VERSION = "manhattan-2";

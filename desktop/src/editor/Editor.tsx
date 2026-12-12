@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Crosshair,
+  CheckSquare,
+  Square,
   DraftingCompass,
   Eye,
   EyeOff,
@@ -20,7 +22,13 @@ import {
 import type { Space } from "../contracts.ts";
 import { missingClosure } from "../spaces.ts";
 import type { Drawing, FitOptions, Lang, Preview, Ring, UV } from "../model.ts";
-import { ENGINE_VERSION, suggest, hasEdge, updateBaselines } from "../geometry/index.ts";
+import {
+  ENGINE_VERSION,
+  suggest,
+  hasEdge,
+  largestShift,
+  updateBaselines,
+} from "../geometry/index.ts";
 import {
   addPair,
   closeRing,
@@ -28,6 +36,7 @@ import {
   edgeRef,
   insertPair,
   isCurrent,
+  movePairTo,
   nudge,
   openRing,
   reposition,
@@ -98,6 +107,7 @@ export function Editor({
   const n = pairs.length;
   const room = useMemo(() => surfaces(ring), [ring]);
   const [adding, setAdding] = useState(canAppend(ring));
+  const [sameX, setSameX] = useState(() => localStorage.getItem("sameX") === "true");
   const [insertion, setInsertion] = useState<Edge>();
   const [upper, setUpper] = useState<UV>();
   const [breakBefore, setBreak] = useState(false);
@@ -118,6 +128,9 @@ export function Editor({
   const blocked = missingClosure(ring, space);
   const canFit = supportsFit && !blocked && !busy && !insertion;
   const preview = supportsFit ? pending(value) : undefined;
+  const appliedId = supportsFit && value.past.at(-1)?.assistId;
+  const applied = appliedId ? value.previews.find((p) => p.id === appliedId) : undefined;
+  const planFit = readOnly ? readOnlyFit : (preview ?? applied);
   const comparison = readOnly ? overlay : preview?.output;
   // Review can overlay first clicks, a final version or another response as well.
   const overlayFit =
@@ -179,8 +192,16 @@ export function Editor({
   }
   function move(id: string, end: End, p: UV) {
     if (readOnly) return;
-    edit(reposition(ring, id, end, p));
+    edit(reposition(ring, id, end, p, sameX));
     setPicked({ id, part: end });
+  }
+  function reorder(id: string, to: number) {
+    select(
+      { id, part: selection?.id === id && selection.part === "top" ? "top" : "bottom" },
+      false,
+    );
+    edit(movePairTo(ring, id, to));
+    host.current?.focus({ preventScroll: true });
   }
   function cancelPair() {
     setUpper(undefined);
@@ -223,8 +244,13 @@ export function Editor({
       : addPair(ring, top, bottom, breakBefore);
     if (next !== ring) {
       const i = insertion ? pairs.findIndex((p) => p.id === insertion.first) + 1 : n;
-      edit(next);
-      setPicked({ id: next.pairs[i].id, part: "bottom" });
+      const id = next.pairs[i].id;
+      edit(
+        sameX && typeof bottom !== "number"
+          ? reposition(next, id, "bottom", { u: top.u, v: bottom.v })
+          : next,
+      );
+      setPicked({ id, part: "bottom" });
     }
     cancelPair();
   }
@@ -252,20 +278,37 @@ export function Editor({
     setShow(true);
   }
   function request(requested: FitOptions) {
-    if (!canFit || staleSelection(ring, scope)) return;
-    const { result, options, singles } = suggest(ring, requested);
+    const whole = requested.method === "straighten";
+    if (!canFit || (!whole && staleSelection(ring, scope))) return;
+    let base = value;
+    if (whole) {
+      setScope({});
+      if (!ring.closed) {
+        const closed = closeRing(ring);
+        if (!closed.closed) return;
+        base = commit(value, updateBaselines(ring, closed));
+        changeMode(false);
+      }
+    }
+    const { result, options, singles } = suggest(base.ring, requested);
     if (!result.ok) {
-      if (preview) onChange(discard(value, "invalidated"));
+      if (base !== value || preview) onChange(discard(base, "invalidated"));
       setPanel(true);
-      setProblems({ issues: result.issues, singles });
+      setProblems({ issues: result.issues, singles, whole });
       const ids = result.issues[0]?.ids;
       if (ids?.length) select({ id: ids[0], part: ids.length > 1 ? "wall" : "bottom" });
       return;
     }
     setProblems(undefined);
     setShow(true);
+    if (whole) {
+      const { id, part } = pairs
+        .map((p, i) => ({ id: p.id, ...largestShift(p, result.ring.pairs[i], width) }))
+        .reduce((a, b) => (a.px >= b.px ? a : b));
+      select({ id, part });
+    }
     host.current?.focus({ preventScroll: true });
-    onChange(recordPreview(value, options, result, ENGINE_VERSION, supportsFit));
+    onChange(recordPreview(base, options, result, ENGINE_VERSION, supportsFit));
   }
   const panelVisible = supportsFit && !blocked && (panel || !!preview);
   const onKey = (e: KeyboardEvent) => {
@@ -317,6 +360,10 @@ export function Editor({
       ? t("断开首尾", "Break last wall")
       : t("闭合轮廓", "Close outline");
   const fitLabel = t("曼哈顿规整", "Manhattan fit");
+  const straightenLabel = ring.closed
+    ? t("整圈拉直预览", "Straighten preview")
+    : t("闭合并预览整圈", "Close & preview");
+  const hasGaps = pairs.some((p, i) => i < n - 1 && p.gapAfter);
   const cancelLabel = t("取消本对", "Cancel pair");
   const insertIndex = insertion ? pairs.findIndex((p) => p.id === insertion.first) + 1 : undefined;
   const number = insertIndex !== undefined ? insertIndex + 1 : n + 1;
@@ -344,8 +391,8 @@ export function Editor({
     canFit && !panelVisible
       ? ring.closed
         ? t(
-            "选角后点「曼哈顿规整」可只调这一角",
-            "Select a corner, then open Manhattan fit to adjust just that corner.",
+            "整圈拉直预览 · 只调一角请用曼哈顿规整",
+            "Preview the whole room, or open Manhattan fit for one corner.",
           )
         : t("Shift 拖动平移 · 闭合后可预览曼哈顿规整", "Shift + drag to pan · Fit after closing.")
       : "";
@@ -381,6 +428,19 @@ export function Editor({
                 <MousePointer2 />
                 <span>{t("选择", "Select")}</span>
                 <kbd>V</kbd>
+              </Tool>
+              <Tool
+                label={t("锁定 X", "Lock X")}
+                hint={t("上下点强制同列，移动时横向联动", "Keep both points in the same column")}
+                active={sameX}
+                disabled={dragging}
+                onClick={() => {
+                  localStorage.setItem("sameX", String(!sameX));
+                  setSameX(!sameX);
+                }}
+              >
+                {sameX ? <CheckSquare /> : <Square />}
+                {t("锁定 X", "Lock X")}
               </Tool>
               <i />
               <Tool
@@ -429,6 +489,21 @@ export function Editor({
                   <span>{fitLabel}</span>
                 </Tool>
               )}
+              {supportsFit && !preview && (
+                <Tool
+                  kind="pe-primary"
+                  label={straightenLabel}
+                  hint={
+                    hasGaps
+                      ? t("请先补齐缺口", "Close gaps first")
+                      : t("曼哈顿规整 · 采用前不移动原点", "Manhattan fit · review before applying")
+                  }
+                  disabled={!canFit || n < 3 || hasGaps || breakBefore}
+                  onClick={() => request({ method: "straighten" })}
+                >
+                  {straightenLabel}
+                </Tool>
+              )}
             </>
           ) : (
             (readOnlyToolbar ?? (
@@ -472,6 +547,7 @@ export function Editor({
           add={add}
           readOnly={readOnly}
           half={upper}
+          sameX={sameX}
           onClickAt={place}
           onStroke={finishPair}
           snap={
@@ -498,15 +574,20 @@ export function Editor({
                         "拖近橙色刻度，松手对齐 · Alt 自由 · Esc 取消",
                         "Release near the orange mark to snap · Alt free · Esc cancel",
                       )
-                    : preview?.options.method && !preview.options.keep
+                    : preview?.options.method === "straighten"
                       ? t(
-                          "在「角点位移」中选角，可保留原位重算",
-                          "Select a shifted corner to keep it in place.",
+                          "橙色虚线为整圈预览，点「采用建议」生效",
+                          "Orange is the preview. Apply fit to save it.",
                         )
-                      : t(
-                          "点墙号看偏差，0° 表示平行或垂直",
-                          "Select a wall to locate it. 0° means parallel or perpendicular.",
-                        )}
+                      : preview?.options.method && !preview.options.keep
+                        ? t(
+                            "在「角点位移」中选角，可保留原位重算",
+                            "Select a shifted corner to keep it in place.",
+                          )
+                        : t(
+                            "点墙号看偏差，0° 表示平行或垂直",
+                            "Select a wall to locate it. 0° means parallel or perpendicular.",
+                          )}
                 </span>
               )}
             </>
@@ -550,7 +631,17 @@ export function Editor({
             <RotateCcw />
           </Tool>
         </div>
-        <CornerStrip lang={lang} ring={ring} selection={selection} busy={busy} select={select} />
+        <CornerStrip
+          lang={lang}
+          ring={ring}
+          selection={selection}
+          busy={busy}
+          select={select}
+          reorder={readOnly || preview || insertion || busy ? undefined : reorder}
+          fit={preview ?? applied}
+          applied={!!applied && !preview}
+          width={width}
+        />
       </div>
       <div className="pe-aside">
         <PreviewPane
@@ -561,6 +652,7 @@ export function Editor({
           expanded={expanded}
           setExpanded={setExpanded}
           axis={readOnly ? readOnlyFit?.angle : showFit ? preview?.angle : undefined}
+          bearing={planFit?.options.method === "straighten" ? planFit.angle : undefined}
           follow={follow}
           point={selectedPoint ?? upper ?? view}
           fallback={upper ?? view}

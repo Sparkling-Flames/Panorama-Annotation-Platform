@@ -113,7 +113,11 @@ function checkSelection(options: FitOptions, ring: Ring, path: string) {
   shape(options, "axis edges method keep", path);
   const { method, keep, edges } = options;
   check(
-    method === undefined || method === "gentle" || method === "range" || method === "right",
+    method === undefined ||
+      method === "gentle" ||
+      method === "range" ||
+      method === "right" ||
+      method === "straighten",
     path + ".method",
     incompatible,
   );
@@ -123,6 +127,7 @@ function checkSelection(options: FitOptions, ring: Ring, path: string) {
       path + ".keep",
     );
   if (method === "right") check(!options.axis && edges?.length === 2, path + ".edges");
+  if (method === "straighten") check(options.axis === undefined && edges === undefined, path);
   if (method === "gentle" && edges)
     check(edges.length === 2 && (!keep || edges[1] === keep), path + ".edges");
   if (options.axis !== undefined)

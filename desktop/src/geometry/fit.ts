@@ -124,7 +124,8 @@ function prepare(input: Ring, options: FitOptions) {
   const ring = needsLengths ? updateBaselines(input, input) : input;
   const { pairs } = ring;
   const before = pairs.map((p) => project(p)!);
-  const bounds = options.method ? measure(pairs, before) : undefined;
+  const straighten = options.method === "straighten";
+  const bounds = options.method ? measure(pairs, before, straighten) : undefined;
   const permanent = ring.closure
     ? pairs.map((p) => (protectedPair(ring, p.id) ? { ...p, locked: true } : p))
     : pairs;
@@ -135,21 +136,26 @@ function prepare(input: Ring, options: FitOptions) {
         bounds.limits[i] === 0 || options.keep === p.id ? { ...p, locked: true } : p,
       )
     : permanent;
-  // Estimate once. Every fallback uses the same axes and source observations.
+  // Gentle fallbacks keep the same axes. Full-room search starts from all usable walls.
   const reliable = bounds?.near.map((near, i) => near && eligible[i] && eligible[(i + n - 1) % n]);
-  const axes = reliable?.some(Boolean)
-    ? eligible.map((_, i) => reliable[i] || reliable[(i + 1) % n])
-    : eligible;
-  const ref = pairs.findIndex((p) => p.id === options.axis);
+  const axes =
+    !straighten && reliable?.some(Boolean)
+      ? eligible.map((_, i) => reliable[i] || reliable[(i + 1) % n])
+      : eligible;
+  // Two immovable ends of a participating wall determine an exact direction.
+  // A sampled axis would generally miss it, even for a simple rectangle.
+  const ref = straighten
+    ? fixed.findIndex((p, i) => eligible[i] && p.locked && fixed[(i + 1) % n].locked)
+    : pairs.findIndex((p) => p.id === options.axis);
   const a = before[ref],
     b = before[(ref + 1) % n];
   const angle =
-    options.axis === undefined
+    options.axis === undefined && ref < 0
       ? estimateAxis(before, axes)
       : !a || isVirtual(ring, ref)
         ? null
         : normalize(Math.atan2(b.z - a.z, b.x - a.x));
-  return { ring, before, bounds, eligible, fixed, angle };
+  return { ring, before, bounds, eligible, fixed, angle, anchored: ref >= 0 };
 }
 type Frame = ReturnType<typeof prepare>;
 
@@ -262,25 +268,23 @@ function solveRange(frame: Frame, options: FitOptions): FitResult {
     sin = Math.sin(angle);
   const local = before.map(({ x, z }) => ({ x: x * cos + z * sin, z: z * cos - x * sin }));
   const constraints: Constraint[] = [];
+  const maxDegrees = options.method === "straighten" ? 30 : 15;
+  const maxSlope = Math.sin((maxDegrees * Math.PI) / 180);
   for (let i = 0; i < n; i++) {
     const a = local[i],
       b = local[(i + 1) % n];
     const dx = Math.abs(b.x - a.x),
       dz = Math.abs(b.z - a.z);
     // Do not transfer a correction to the ends of a visibly oblique wall.
-    if (
-      limits &&
-      !isVirtual(ring, i) &&
-      Math.min(dx, dz) > Math.sin(Math.PI / 12) * distance(a, b)
-    ) {
+    if (limits && !isVirtual(ring, i) && Math.min(dx, dz) > maxSlope * distance(a, b)) {
       const j = (i + 1) % n;
       if (selected[i])
         return failure(
           issue(
             "oblique",
             [pairs[i].id, pairs[j].id],
-            "这段墙偏离主方向超过 15°，保留两端原位。",
-            "This wall is more than 15° off axis. Both ends stay fixed.",
+            `这段墙偏离主方向超过 ${maxDegrees}°，保留两端原位。`,
+            `This wall is more than ${maxDegrees}° off axis. Both ends stay fixed.`,
           ),
         );
       fixed[i] = { ...fixed[i], locked: true };
@@ -333,10 +337,22 @@ function solveRange(frame: Frame, options: FitOptions): FitResult {
 
 export function fit(ring: Ring, options: FitOptions = {}): FitResult {
   const issues = validateRing(ring);
-  return issues.length ? { ok: false, issues } : solveRange(prepare(ring, options), options);
+  if (issues.length) return { ok: false, issues };
+  const frame = prepare(ring, options);
+  let best = solveRange(frame, options);
+  if (options.method !== "straighten" || frame.anchored || frame.angle === null) return best;
+  // A small rotation can save a short return or spare an already accurate corner.
+  // Every trial starts at the same observations, never at the previous solution.
+  for (let step = -16; step <= 16; step++) {
+    if (!step) continue;
+    const angle = normalize(frame.angle + (step * Math.PI) / 720);
+    const trial = solveRange({ ...frame, angle }, options);
+    if (trial.ok && (!best.ok || better(trial.score, best.score))) best = trial;
+  }
+  return best;
 }
 
-// Replay uses fit on the chosen range, never another search.
+// Replay uses fit on the recorded range. Only gentle can fall back to fewer walls.
 export function suggest(
   ring: Ring,
   options: FitOptions,

@@ -177,7 +177,12 @@ test("MA7 close and preview fits the whole ring beyond small shifts, then replay
   expect(screen.getByText(/最大位移.*px/)).toBeTruthy();
   click("采用建议");
   expect(screen.getByText(/已采用.*4.*角/)).toBeTruthy();
-  const firstEdge = () => screen.getByTestId("plan").querySelector(".pe-plan-primary .pe-stroke")!.getAttribute("d")!.split(" ");
+  const firstEdge = () =>
+    screen
+      .getByTestId("plan")
+      .querySelector(".pe-plan-primary .pe-stroke")!
+      .getAttribute("d")!
+      .split(" ");
   const aligned = firstEdge();
   expect(Number(aligned[1])).toBeCloseTo(Number(aligned[3]), 6);
   const applied = last();

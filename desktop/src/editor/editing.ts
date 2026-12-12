@@ -144,20 +144,28 @@ export function deletePair(r: Ring, id: string): Ring {
 }
 
 export function movePair(r: Ring, id: string, direction: -1 | 1): Ring {
-  const i = r.pairs.findIndex((p) => p.id === id);
-  const j = i + direction;
-  if (i < 0 || !r.pairs[j]) return r;
-  const pairs = r.pairs.slice();
-  // Reorder the points, keeping the breaks between the same drawing positions.
-  pairs[i] = { ...r.pairs[j], gapAfter: !!r.pairs[i].gapAfter };
-  pairs[j] = { ...r.pairs[i], gapAfter: !!r.pairs[j].gapAfter };
-  const boundary = Math.min(i, j);
-  if (r.pairs[boundary].gapAfter) {
-    // Swapping the ends of two disconnected segments does not confirm new walls.
-    const left = (boundary + pairs.length - 1) % pairs.length;
-    pairs[left] = { ...pairs[left], gapAfter: true };
-    pairs[boundary + 1] = { ...pairs[boundary + 1], gapAfter: true };
-  }
+  return movePairTo(r, id, r.pairs.findIndex((p) => p.id === id) + direction);
+}
+
+export function movePairTo(r: Ring, id: string, to: number): Ring {
+  const from = r.pairs.findIndex((p) => p.id === id);
+  if (from < 0 || from === to || !r.pairs[to]) return r;
+  const order = r.pairs.map((_, i) => i);
+  order.splice(from, 1);
+  order.splice(to, 0, from);
+  // A rotation of a doorway ring must carry its break past the seam too.
+  if (r.closure && order.length >= 3 && Math.abs(from - to) === order.length - 1)
+    return setStart(r, r.pairs[order[0]].id);
+  const original = explicitPairs(r);
+  const crossesGap = original.slice(Math.min(from, to), Math.max(from, to)).some((p) => p.gapAfter);
+  // Keep breaks at their drawing positions. Across a gap, retain only known links.
+  const pairs = order.map((index, i) => {
+    const next = order[(i + 1) % order.length];
+    const gapAfter = crossesGap
+      ? !!original[index].gapAfter || next !== (index + 1) % order.length
+      : !!original[i].gapAfter;
+    return { ...original[index], gapAfter };
+  });
   return reconcileClosure(r, { ...r, pairs });
 }
 
@@ -205,13 +213,21 @@ export function toggleLock(r: Ring, ids: string[]): Ring {
   return { ...r, pairs: r.pairs.map((p) => (available.includes(p.id) ? { ...p, locked } : p)) };
 }
 
-export function reposition(r: Ring, id: string, end: End, point: UV): Ring {
+function manual(point: Endpoint, { u, v }: UV): Endpoint {
+  if (point.u === u && point.v === v) return point;
+  return { id: point.id, original: point.original, u, v, source: "manual" };
+}
+
+export function reposition(r: Ring, id: string, end: End, point: UV, sameX = false): Ring {
   const i = r.pairs.findIndex((p) => p.id === id);
   const p = r.pairs[i];
-  if (!p || (p[end].u === point.u && p[end].v === point.v)) return r;
+  if (!p) return r;
+  const other = end === "top" ? "bottom" : "top";
+  const moved = manual(p[end], point);
+  const linked = sameX ? manual(p[other], { u: point.u, v: p[other].v }) : p[other];
+  if (moved === p[end] && linked === p[other]) return r;
   const pairs = r.pairs.slice();
-  const { id: pointId, original } = p[end];
-  pairs[i] = { ...p, [end]: { id: pointId, original, u: point.u, v: point.v, source: "manual" } };
+  pairs[i] = { ...p, [end]: moved, [other]: linked };
   return { ...r, pairs };
 }
 

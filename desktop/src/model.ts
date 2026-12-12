@@ -28,7 +28,7 @@ export type FitOptions = {
   edges?: string[];
   axis?: string;
   // Absent only in historical previews with no motion limit.
-  method?: "gentle" | "range" | "right";
+  method?: "gentle" | "range" | "right" | "straighten";
   keep?: string;
 };
 export type Snapshot = { ring: Ring; assistId?: string };

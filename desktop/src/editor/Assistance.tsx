@@ -25,7 +25,7 @@ export function staleSelection(ring: Ring, scope: Constraints) {
   );
 }
 
-export type FitProblems = { issues: Issue[]; singles?: number[] };
+export type FitProblems = { issues: Issue[]; singles?: number[]; whole?: boolean };
 
 type AssistanceProps = Common & {
   width: number;
@@ -107,6 +107,9 @@ export function Assistance(props: AssistanceProps) {
         </Tool>
       </div>
       <div className="pe-fit-options">
+        {problems?.whole && (
+          <strong>{t("整圈未调整，已保留原点", "No full-room fit. Points unchanged.")}</strong>
+        )}
         <Issues issues={activeIssues} ring={ring} lang={lang} onSelect={onSelect} />
         {!!problems?.singles?.length && (
           <div className="pe-scope">
@@ -166,7 +169,7 @@ export function Assistance(props: AssistanceProps) {
                 active={!!scope.all && !local}
                 onClick={() => change({ axis: scope.axis, all: true })}
               >
-                {t("整圈", "All")}
+                {t("小幅整圈", "All · small shifts")}
               </Tool>
               <Tool
                 label={t("局部", "Range")}

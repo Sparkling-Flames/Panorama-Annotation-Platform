@@ -267,6 +267,7 @@ function Timeline({
                 {[
                   method === "gentle" && t("小幅优先", "Small shifts"),
                   method === "range" && t("手选限幅", "Bounded range"),
+                  method === "straighten" && t("整圈拉直", "Straighten room"),
                   held >= 0 && t("保留角 ", "Keep #") + (held + 1),
                   range,
                   axis,

@@ -417,8 +417,8 @@ function Session({
             {job.instruction && <p className="note-text">{job.instruction}</p>}
             <div className="tip">
               {t(
-                "从墙顶向下拖到墙脚，松开画一对。上下端共用按下时的横坐标，也可先点上端再点下端，分别定位。按住 Shift 拖动画面，滚轮缩放。",
-                "Drag from ceiling to floor and release to mark a corner. Both points use the starting horizontal position. Or click the top, then the bottom, separately. Shift-drag to pan and scroll to zoom.",
+                "从墙顶拖到墙脚，松开画一对。分两次点时可打开「锁定 X」让上下点同列，精修时横向联动。拖动底部角号改序，或选中角号再指定位置。按住 Shift 拖动画面，滚轮缩放。",
+                "Drag from ceiling to floor, or click both points. Lock X keeps them in one column during clicks and edits. Drag a corner number to reorder or select its new position. Shift-drag to pan and scroll to zoom.",
               )}
               <br />
               {job.space?.kind === "doorway"
@@ -434,8 +434,8 @@ function Session({
             {job.assist && (
               <p>
                 {t(
-                  "闭合后点「曼哈顿规整」查看小幅建议。点「角点位移」选角，可保留原位重算。也能先在原稿选一个角，只调这一角。采用前请核对短墙、凹口和真实斜墙。",
-                  "After closing, open Manhattan fit. Under Corner shifts, select a corner to keep it in place. To adjust just one corner, select it in the original. Check short walls, recesses and slanted walls before applying.",
+                  "点「闭合并预览整圈」或「整圈拉直预览」，对照橙色虚线与角点位移，确认后点「采用建议」。需要小幅调整或只调一角时，打开「曼哈顿规整」。采用前请核对短墙、凹口和真实斜墙。",
+                  "Use Close & preview or Straighten preview to check the orange outline and corner shifts. Click Apply fit to keep it. Open Manhattan fit for smaller shifts or a single corner. Check short walls, recesses and slanted walls.",
                 )}
               </p>
             )}
