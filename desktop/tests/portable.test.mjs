@@ -1,9 +1,38 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { _electron as electron } from "playwright";
+import { PNG } from "pngjs";
+import { ProjectFile } from "../src/storage/project.ts";
+import { button, cleanup, startApp } from "./windows.mjs";
+
+test("EX2 多行素材卡片可滚动到末图，缩略图和名称不被压扁", async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), "PanoGrid-"));
+  let owner;
+  t.after(() => cleanup(root, owner));
+  const file = path.join(root, "gallery.panoproj");
+  const image = path.join(root, "room.png");
+  writeFileSync(image, PNG.sync.write(new PNG({ width: 256, height: 128 })));
+  const project = ProjectFile.create(file, "Gallery");
+  try {
+    project.addImages(Array(36).fill(image));
+  } finally {
+    project.close();
+  }
+  owner = await startApp("PanoProject", root);
+  await owner.pick(file);
+  await button(owner.page, "打开项目").click();
+  const cards = owner.page.locator(".pano-card");
+  await cards.nth(35).waitFor();
+  for (const card of [cards.first(), cards.last()]) {
+    await card.scrollIntoViewIfNeeded();
+    assert.ok(await card.evaluate(el => el.clientHeight >= el.scrollHeight), "素材卡片内容被裁切");
+    await card.locator(".asset-check").click();
+    assert.equal(await card.locator(".asset-caption").getAttribute("aria-pressed"), "true");
+  }
+});
 
 for (const [name, role, heading] of [
   ["PanoProject", "project", "新建项目"],
