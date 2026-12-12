@@ -12,12 +12,13 @@ import {
 import type { Lang, Ring } from "../model.ts";
 import type { Receipt, Space } from "../contracts.ts";
 import type { Row } from "../project/index.ts";
+import { methodOf } from "../project/method.ts";
 import { Editor } from "../editor/Editor.tsx";
 import { closureText, labels } from "../editor/shared.tsx";
 import { media } from "../ui/bridge.ts";
 import { completionLabel } from "../ui/common.tsx";
 import { RecordAction } from "./RecordAction.tsx";
-import { decision, duration, receiptLabel, target } from "./labels.ts";
+import { decision, duration, methodLabel, receiptLabel, target } from "./labels.ts";
 import { Details, spaceName } from "./Details.tsx";
 import "./review.css";
 
@@ -159,9 +160,7 @@ function Response({
         </select>
       ) : (
         <span className="rv-no-fit clip">
-          {task.assist
-            ? t("本版未展示建议", "No proposal shown")
-            : t("纯手工 · 规整关闭", "Manual · fitting off")}
+          {task.assist ? t("本版未展示建议", "No proposal shown") : t("规整关闭", "Fitting off")}
         </span>
       )}
       <label className="rv-overlay" data-active={!!overlay}>
@@ -216,7 +215,7 @@ function Response({
           </h2>
           <div className="rv-context">
             <span className={"clip" + (warning ? " rv-warning" : "")} title={title}>
-              {title + " · " + completionLabel(rev.outcome, t)}
+              {methodLabel(methodOf(row), t)} · {title} · {completionLabel(rev.outcome, t)}
             </span>
             {(boundary || task.space?.kind === "doorway") && (
               <span className={boundary ? "rv-closure" : "rv-warning"}>

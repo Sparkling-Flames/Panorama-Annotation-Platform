@@ -355,7 +355,7 @@
 }
 .assign-filters {
   display: grid;
-  grid-template-columns: auto 1fr 1fr 1.6fr 1.1fr auto;
+  grid-template-columns: auto 1fr 1fr 1.6fr minmax(180px, 1.5fr) 1.1fr auto;
   color: var(--muted);
 }
 .assign-filters select {

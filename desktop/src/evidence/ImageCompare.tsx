@@ -7,7 +7,8 @@ import { referenceRing, type Project, type GroundTruth } from "../project/model.
 import { FULL } from "../editor/viewport.ts";
 import { media } from "../ui/bridge.ts";
 import { Overlay, type Text } from "../ui/common.tsx";
-import { receiptLabel } from "../review/labels.ts";
+import { methodOptions, receiptLabel, toolHistory } from "../review/labels.ts";
+import { methodOf, methodsByTask } from "../project/method.ts";
 import { targetLabel } from "../spaces.ts";
 import { outline, Panorama, ZoomControls, type Outline } from "./OverlayView.tsx";
 import { currentFilter, useComparison } from "./useComparison.ts";
@@ -79,6 +80,7 @@ export function ImageCompare({
     [rows, asset.id],
   );
   const tasks = useMemo(() => {
+    const methods = methodsByTask(imageRows);
     const jobs = new Map(
       imageRows.filter((r) => !r.task.source).map((r) => [r.task.taskId, r.task]),
     );
@@ -86,7 +88,7 @@ export function ImageCompare({
       .map((job) => {
         const filter = currentFilter(reviews, job);
         const n = jobs.size > 1 ? selectTeam(imageRows, job.taskId, filter).N : 0;
-        return { ...job, filter, n };
+        return { ...job, filter, n, method: methods.get(job.taskId)! };
       })
       .sort((a, b) => b.n - a.n);
   }, [imageRows, reviews]);
@@ -94,6 +96,8 @@ export function ImageCompare({
   const job = tasks.find((j) => j.taskId === taskId);
   const { value: c, error } = useComparison(taskId, job?.filter ?? {});
   const [record, pick] = useState("");
+  const [method, setMethod] = useState("");
+  const labels = methodOptions(t);
   const [showGT, toggleGT] = useState(true);
   const [showGroup, toggleGroup] = useState(true);
   const [view, setView] = useState(FULL);
@@ -103,6 +107,7 @@ export function ImageCompare({
         .flatMap((r) =>
           r.receipts.map((receipt) => ({
             person: r.manifest.participantId,
+            method: methodOf(r),
             task: r.task,
             receipt,
           })),
@@ -110,7 +115,8 @@ export function ImageCompare({
         .sort((a, b) => a.person.localeCompare(b.person)),
     [imageRows],
   );
-  const current = answers.find((a) => a.receipt.recordId === record);
+  const visible = answers.filter((a) => !method || a.method === method);
+  const current = visible.find((a) => a.receipt.recordId === record);
   const included = new Set(c?.inputs.map((i) => i.recordId));
   const layers = useMemo(() => {
     const result: Outline[] = [];
@@ -169,11 +175,10 @@ export function ImageCompare({
             >
               {tasks.map((j) => (
                 <option key={j.taskId} value={j.taskId}>
-                  {targetLabel(j)} ·{" "}
+                  {labels[j.method]} · {targetLabel(j)} ·{" "}
                   {j.purpose === "trial" ? t("试标", "Trial") : t("正式", "Formal")} ·{" "}
-                  {j.assist ? t("可选规整", "Optional") : t("手工", "Manual")}
-                  {tasks.length > 1 &&
-                    " · " + j.n + t(" 人", " people") + " · " + j.taskId.slice(0, 5)}
+                  {tasks.length > 1 && j.n + t(" 人 · ", " people · ")}
+                  {j.taskId.slice(0, 5)}
                 </option>
               ))}
             </select>
@@ -247,14 +252,36 @@ export function ImageCompare({
           <h3>
             {t("个人标注", "Responses")}
             <span>
-              {new Set(answers.map((a) => a.person)).size}
-              {t(" 人", " people")} · {answers.length}
+              {new Set(visible.map((a) => a.person)).size}
+              {t(" 人", " people")} · {visible.length}
               {t(" 份", " records")}
             </span>
           </h3>
+          <select
+            className="field"
+            aria-label={t("筛选个人标注方式", "Filter responses by method")}
+            value={method}
+            onChange={(e) => {
+              setMethod(e.target.value);
+              pick("");
+            }}
+          >
+            <option value="">
+              {t("全部标注方式", "All methods")} · {answers.length}
+            </option>
+            {Object.entries(labels).map(([key, label]) => {
+              const n = answers.filter((a) => a.method === key).length;
+              if (!n && (key === "unknown" || key === "oos")) return null;
+              return (
+                <option key={key} value={key}>
+                  {label} · {n}
+                </option>
+              );
+            })}
+          </select>
           <div className="ic-list">
-            {!answers.length && <p>{t("暂无回件", "No responses")}</p>}
-            {answers.map(({ receipt, person, task }) => {
+            {!visible.length && <p>{t("暂无回件", "No responses")}</p>}
+            {visible.map(({ receipt, person, task, method }) => {
               const { recordId: id, revision: rev } = receipt;
               const name = receiptLabel(receipt, t);
               return (
@@ -265,12 +292,16 @@ export function ImageCompare({
                   title={name + " · " + targetLabel(task) + " · " + id}
                   onClick={() => pick(id === record ? "" : id)}
                 >
-                  <b className="clip">{person}</b>
+                  <div className="ic-name">
+                    <b className="clip">{person}</b>
+                    <small>{labels[method]}</small>
+                  </div>
                   <span>
                     {rev.ring.pairs.length}
                     {t(" 角", " corners")}
                   </span>
                   <small className="clip">
+                    {method === "tools" ? toolHistory(rev.previews, t) + " · " : ""}
                     {name}
                     {task.taskId !== taskId && " · " + targetLabel(task)}
                   </small>

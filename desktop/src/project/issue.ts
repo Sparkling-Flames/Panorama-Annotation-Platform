@@ -6,6 +6,7 @@ import { spaceKey } from "../spaces.ts";
 import { checkPlan } from "../validation/spaces.ts";
 import type { Project } from "./model.ts";
 import { rows } from "./rows.ts";
+import { isReplay } from "./method.ts";
 
 // Explicit boundary: the internal name (or any future private metadata) never leaves the project.
 function publicMedia(asset: Media): Media {
@@ -87,6 +88,7 @@ export function issue(project: Project, plan: IssuePlan): Manifest[] {
   const priorTasks = new Map<string, Target[]>();
   const assigned = new Map<string, Set<string>>();
   for (const manifest of project.packages) {
+    if (isReplay(manifest)) continue;
     const people = assigned.get(manifest.participantId) ?? new Set<string>();
     const group = manifest.tasks;
     for (const task of spaces ? group.slice(0, 1) : group) {
@@ -101,7 +103,8 @@ export function issue(project: Project, plan: IssuePlan): Manifest[] {
     }
     assigned.set(manifest.participantId, people);
   }
-  const notice = project.packages.find((m) => m.notice.text === plan.notice)?.notice ?? {
+  const notice = project.packages.find((m) => !isReplay(m) && m.notice.text === plan.notice)
+    ?.notice ?? {
     text: plan.notice,
     version: crypto.randomUUID(),
   };

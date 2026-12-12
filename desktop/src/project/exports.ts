@@ -2,6 +2,7 @@ import { FORMAT, RELEASE } from "../contracts.ts";
 import type { Receipt } from "../contracts.ts";
 import type { Project } from "./model.ts";
 import { rows } from "./rows.ts";
+import { methodOf } from "./method.ts";
 
 function version(receipt: Receipt) {
   const { previews, ring, effort } = receipt.revision;
@@ -49,6 +50,7 @@ export function exportData(project: Project, batchId?: string) {
       packageId: manifest.packageId,
       participantId: manifest.participantId,
       noticeVersion: manifest.notice.version,
+      annotationMethod: methodOf({ manifest, task, receipts }),
       task,
       status,
       reason,
@@ -104,7 +106,7 @@ export function progressCSV(project: Project, batchId?: string): string {
     task.taskId,
     task.id,
     task.purpose,
-    task.assist ? "optional" : "manual",
+    methodOf({ manifest, task, receipts }),
     task.source ? "feedback" : "initial",
     status,
     project.reported[task.id] ?? "",

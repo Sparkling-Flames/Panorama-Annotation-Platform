@@ -7,16 +7,16 @@ import { adjust, compare, wall, type Comparison } from "./index.ts";
 import { teamChanges } from "./selection.ts";
 
 test("RV7 旧模型稿不与手工混投，历史 OOS 不能按手工计票", () => {
-  const team = ["A", "B", "C"].map(person=>row(person));
-  for(const r of team) {
-    r.manifest.notice.version="LOCAL-REPLAY-NO-HUMAN-CONSENT-IMPORT-TIME-ONLY";
-    r.receipts[0].revision.program="历史转换-v2.1-semi";
+  const team = ["A", "B", "C"].map((person) => row(person));
+  for (const r of team) {
+    r.manifest.notice.version = "LOCAL-REPLAY-NO-HUMAN-CONSENT-IMPORT-TIME-ONLY";
+    r.receipts[0].revision.program = "历史转换-v2.1-semi";
   }
-  assert.equal(compare(team,"room").N,3);
-  team[0].receipts[0].revision.program="历史转换-v2.1-manual";
-  assert.equal(compare(team,"room").N,0);
-  for(const r of team) r.receipts[0].revision.program="历史转换-v2.1-oos";
-  assert.equal(compare(team,"room").N,0);
+  assert.equal(compare(team, "room").N, 3);
+  team[0].receipts[0].revision.program = "历史转换-v2.1-manual";
+  assert.equal(compare(team, "room").N, 0);
+  for (const r of team) r.receipts[0].revision.program = "历史转换-v2.1-oos";
+  assert.equal(compare(team, "room").N, 0);
 });
 
 function pendingRow(r: Row): Row {

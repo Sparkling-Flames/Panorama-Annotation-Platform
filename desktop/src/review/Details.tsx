@@ -5,8 +5,9 @@ import type { Preview, Ring, UV } from "../model.ts";
 import { closureText } from "../editor/shared.tsx";
 import { degrees, edgeName } from "../editor/fitComparison.ts";
 import type { Row } from "../project/index.ts";
+import { methodOf } from "../project/method.ts";
 import { completionLabel, Modal, type Text } from "../ui/common.tsx";
-import { actionName, duration, kind, target } from "./labels.ts";
+import { actionName, duration, kind, methodLabel, target } from "./labels.ts";
 
 type Props = {
   record: Receipt;
@@ -60,7 +61,6 @@ function Summary({ t, record, row, reason, current, stageTitle }: Props) {
     ...(sessions.some((s) => s.interrupted) ? [t("有中断", "Interrupted")] : []),
     ...(sessions.some((s) => s.anomaly) ? [t("时钟异常", "Clock anomaly")] : []),
   ];
-  const condition = task.assist ? t("允许规整", "Optional fitting") : t("纯手工", "Manual");
   return (
     <div className="stack">
       {reason && <p className="tip warn">{reason}</p>}
@@ -89,12 +89,10 @@ function Summary({ t, record, row, reason, current, stageTitle }: Props) {
         <dd>{completionLabel(rev.outcome, t)}</dd>
         <dt>{t("估计活跃时长", "Est. active time")}</dt>
         <dd>{parts.join(" · ")}</dd>
-        <dt>{t("任务条件", "Condition")}</dt>
-        <dd>
-          {[task.purpose === "trial" ? t("试标", "Trial") : t("正式", "Formal"), condition].join(
-            " · ",
-          )}
-        </dd>
+        <dt>{t("标注方式", "Method")}</dt>
+        <dd>{methodLabel(methodOf(row), t)}</dd>
+        <dt>{t("任务用途", "Purpose")}</dt>
+        <dd>{task.purpose === "trial" ? t("试标", "Trial") : t("正式", "Formal")}</dd>
         <dt>{t("本版展示记录", "Previews shown")}</dt>
         <dd>{rev.previews.length || t("无", "None")}</dd>
         <dt>{t("定稿时间", "Finalized")}</dt>

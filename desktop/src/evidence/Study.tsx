@@ -7,6 +7,8 @@ import type { Lang } from "../model.ts";
 import { atReview, type Project, type ReviewPlan } from "../project/model.ts";
 import { rows as projectRows } from "../project/rows.ts";
 import { targetLabel } from "../spaces.ts";
+import { methodsByTask } from "../project/method.ts";
+import { methodLabel } from "../review/labels.ts";
 import { currentFilter, useComparison } from "./useComparison.ts";
 import { Modal, type Text } from "../ui/common.tsx";
 import { DecisionSheet, SavedReference } from "./DecisionSheet.tsx";
@@ -32,9 +34,13 @@ type Sheet = "version" | "filter" | "save" | "reference" | "leave" | null;
 type Edge = [string, string];
 
 export function Study({ initialTask, project, rows, lang, t, exit, open, save, download }: Props) {
-  const { byTask, jobs } = useMemo(() => {
+  const { byTask, jobs, methods } = useMemo(() => {
     const byTask = new Map(rows.map(({ task }) => [task.taskId, task]));
-    return { byTask, jobs: [...byTask.values()].filter((task) => !task.source) };
+    return {
+      byTask,
+      jobs: [...byTask.values()].filter((task) => !task.source),
+      methods: methodsByTask(rows),
+    };
   }, [rows]);
   const [taskId, choose] = useState(initialTask || jobs[0].taskId);
   const job = byTask.get(taskId)!;
@@ -174,8 +180,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
               <option key={j.taskId} value={j.taskId}>
                 {targetLabel(j)} ·{" "}
                 {j.purpose === "trial" ? t("试标", "Trial") : t("正式", "Formal")} ·{" "}
-                {j.assist ? t("可选规整", "Optional") : t("手工", "Manual")} ·{" "}
-                {j.taskId.slice(0, 5)}
+                {methodLabel(methods.get(j.taskId)!, t)} · {j.taskId.slice(0, 5)}
               </option>
             ))}
         </select>
@@ -288,6 +293,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
       )}
       <div className="ev-columns">
         <TeamList
+          method={methods.get(taskId)!}
           c={c}
           byTask={byTask}
           person={viewer}

@@ -1,5 +1,6 @@
 import { FORMAT, INTERACTION, type Job, type Receipt, type Row } from "../contracts.ts";
 import { validateRing } from "../geometry/index.ts";
+import { methodsByTask, methodOf, type Method } from "../project/method.ts";
 import { missingClosure, sameSpace, sameFloor } from "../spaces.ts";
 import { check, text } from "../validation/fields.ts";
 import type { Comparison, Exclusion, Exposure, Filter, Input } from "./types.ts";
@@ -87,6 +88,7 @@ function candidate(
   prior: Row[],
   filter: Filter,
   identical: boolean,
+  method: Method,
 ): Input | Exclusion {
   const { task, manifest, status, reported, feedbackOpenedAt } = row;
   const { participantId, batchId, packageId } = manifest;
@@ -137,6 +139,8 @@ function candidate(
   if (rev.actual === "unsuitable" || (!expertTarget && rev.actual === "unclear"))
     return exclude(rev.actual);
   if (rev.outcome !== "complete") return exclude(rev.outcome);
+  if (method === "unknown" || method === "oos" || methodOf(row) !== method)
+    return exclude("condition");
   if (identical) return exclude("identical");
   if (exposure !== (filter.exposure ?? "independent")) return exclude(exposure);
   if (filter.assignmentIds && !filter.assignmentIds.includes(task.id)) return exclude("filter");
@@ -218,6 +222,7 @@ export function selectTeam(rows: Row[], taskId: string, filter: Filter) {
     };
   }
   const people = Map.groupBy(image, (r) => r.manifest.participantId);
+  const method = methodsByTask(image).get(taskId)!;
   const inputs: Input[] = [],
     excluded: Exclusion[] = [];
   for (const person of [...people.keys()].sort()) {
@@ -226,7 +231,7 @@ export function selectTeam(rows: Row[], taskId: string, filter: Filter) {
     for (const packet of Map.groupBy(people.get(person)!, (r) => r.manifest.packageId).values()) {
       const identical = identicalRooms(packet, filter);
       for (const row of packet) {
-        const item = candidate(row, task, prior, filter, identical);
+        const item = candidate(row, task, prior, filter, identical, method);
         if ("code" in item) excluded.push(item);
         else candidates.push(item);
       }

@@ -1,6 +1,28 @@
 import type { Job, Receipt, Revision } from "../contracts.ts";
 import type { Preview, PreviewAction } from "../model.ts";
 import type { Text } from "../ui/common.tsx";
+import type { Method } from "../project/method.ts";
+
+export function methodOptions(t: Text): Record<Method, string> {
+  return {
+    manual: t("纯手工", "Manual"),
+    model: t("半自动（模型预标注）", "Model pre-label"),
+    tools: t("手工＋工具", "Manual + tools"),
+    oos: t("OOS（方式未明）", "OOS · unspecified"),
+    unknown: t("方式未明", "Unknown method"),
+  };
+}
+
+export function methodLabel(method: Method, t: Text) {
+  return methodOptions(t)[method];
+}
+
+export function toolHistory(previews: Preview[], t: Text) {
+  if (previews.some((p) => p.actions.includes("accepted"))) return t("采用过", "Accepted before");
+  return previews.some((p) => p.actions.includes("shown"))
+    ? t("仅预览", "Preview only")
+    : t("未看建议", "No preview");
+}
 
 export function actionName(action: PreviewAction, t: Text) {
   return {

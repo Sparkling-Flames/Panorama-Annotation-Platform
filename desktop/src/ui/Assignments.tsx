@@ -3,6 +3,8 @@ import { Eye, PackageOpen, SlidersHorizontal } from "lucide-react";
 import { targetLabel } from "../spaces.ts";
 import type { Project } from "../project/model.ts";
 import type { Row } from "../project/index.ts";
+import { methodOf } from "../project/method.ts";
+import { methodOptions } from "../review/labels.ts";
 import { completionLabel, Modal, Thumbnail, type Text } from "./common.tsx";
 
 export function countAssignments(rows: Row[]) {
@@ -16,7 +18,7 @@ export function countAssignments(rows: Row[]) {
     review: rows.filter((r) => r.receipts.length && r.status !== "disabled").length,
   };
 }
-export const emptyFilters = { person: "", batch: "", asset: "", status: "" };
+export const emptyFilters = { person: "", batch: "", asset: "", method: "", status: "" };
 type Props = {
   project: Project;
   rows: Row[];
@@ -37,7 +39,8 @@ export function Assignments({
   resend,
   toggle,
 }: Props) {
-  const { person, batch, asset, status } = filters;
+  const { person, batch, asset, method, status } = filters;
+  const methods = methodOptions(t);
   const [detail, setDetail] = useState<Row>();
   const opts = {
     pending: t("未回传", "No return"),
@@ -53,7 +56,8 @@ export function Assignments({
     (r) =>
       (!person || r.manifest.participantId === person) &&
       (!batch || r.manifest.batchId === batch) &&
-      (!asset || r.task.media.id === asset),
+      (!asset || r.task.media.id === asset) &&
+      (!method || methodOf(r) === method),
   );
   const shown = filtered.filter(
     (r) =>
@@ -106,6 +110,19 @@ export function Assignments({
         </select>
         <select
           className="field"
+          aria-label={t("筛选标注方式", "Filter annotation method")}
+          value={method}
+          onChange={(e) => onFilter({ ...filters, method: e.target.value })}
+        >
+          <option value="">{t("全部标注方式", "All methods")}</option>
+          {Object.entries(methods).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <select
+          className="field"
           aria-label={t("筛选状态", "Filter status")}
           value={status}
           onChange={(e) => onFilter({ ...filters, status: e.target.value })}
@@ -130,7 +147,7 @@ export function Assignments({
               {[
                 t("人员 / 批次", "Person / Batch"),
                 t("全景 / 目标", "Image / Target"),
-                t("任务条件", "Conditions"),
+                t("标注方式", "Method"),
                 t("回收状态", "Return"),
                 t("版本", "Versions"),
                 t("操作", "Actions"),
@@ -166,7 +183,7 @@ export function Assignments({
                     </div>
                   </td>
                   <td>
-                    {j.assist ? t("可选规整", "Optional fit") : t("纯手工", "Manual")}
+                    {methods[methodOf(row)]}
                     <small>
                       {j.purpose === "trial" ? t("试标", "Trial") : t("正式", "Formal")}
                       {j.source ? t(" · 返工", " · Feedback") : ""}
@@ -213,7 +230,7 @@ export function Assignments({
         )}
       </div>
       <div className="table-hint">
-        <b>{t("按批次、人员和图片统计", "By batch, participant and image")}</b>
+        <b>{t("按批次、人员、图片和标注方式统计", "By batch, participant, image and method")}</b>
         <span>
           {t("已收", "Received")} {totals.received}/{totals.total}
         </span>
@@ -268,6 +285,8 @@ export function Assignments({
             </h3>
             <p>{detail.task.instruction}</p>
             <dl className="assignment-ids">
+              <dt>{t("标注方式", "Method")}</dt>
+              <dd>{methods[methodOf(detail)]}</dd>
               <dt>{t("包号", "Package")}</dt>
               <dd>{detail.manifest.packageId}</dd>
               <dt>{t("分配", "Assignment")}</dt>

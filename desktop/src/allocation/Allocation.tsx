@@ -3,6 +3,8 @@ import { ArrowDown, ArrowUp, Copy, Package, ShieldCheck } from "lucide-react";
 import { limits, MiB, type Asset, type IssuePlan, type Row } from "../contracts.ts";
 import type { Lang } from "../model.ts";
 import { matchesInitialPolicy } from "../project/issue.ts";
+import { isReplay, methodOf } from "../project/method.ts";
+import { methodLabel } from "../review/labels.ts";
 import type { Project } from "../project/model.ts";
 import { participantCode } from "../validation/fields.ts";
 import { Modal, Thumbnail, type Text } from "../ui/common.tsx";
@@ -27,8 +29,8 @@ function inspectHistory(history: Row[], plan: IssuePlan) {
   const matches = history.filter(({ manifest, task }) =>
     selected.get(manifest.participantId)?.has(task.media.id),
   );
-  const repeat = matches.some(({ task, manifest }) =>
-    matchesInitialPolicy(task, plan, manifest.tasks),
+  const repeat = matches.some(
+    ({ task, manifest }) => !isReplay(manifest) && matchesInitialPolicy(task, plan, manifest.tasks),
   );
   return { matches, repeat };
 }
@@ -412,7 +414,8 @@ export function Allocation({ project, history, initialIds, lang, onClose, onSubm
           {!!matches.length && (
             <div className="tip warn alloc-history">
               <strong>{t("同一人已有同图发放记录", "Previous assignments of these images")}</strong>
-              {matches.map(({ task, manifest, receipts, status, feedbackOpenedAt }) => {
+              {matches.map((row) => {
+                const { task, manifest, receipts, status, feedbackOpenedAt } = row;
                 return (
                   <div key={task.id}>
                     <b>
@@ -422,8 +425,7 @@ export function Allocation({ project, history, initialIds, lang, onClose, onSubm
                       {t("批次 ", "Batch ")}
                       {manifest.batchId.slice(0, 8)} ·{" "}
                       {task.purpose === "trial" ? t("试标", "Trial") : t("正式", "Formal")} ·{" "}
-                      {task.assist ? t("可选曼哈顿", "Optional Manhattan") : t("纯手工", "Manual")}{" "}
-                      · {task.space?.label ?? task.target}
+                      {methodLabel(methodOf(row), t)} · {task.space?.label ?? task.target}
                     </span>
                     <span>
                       {receipts.length

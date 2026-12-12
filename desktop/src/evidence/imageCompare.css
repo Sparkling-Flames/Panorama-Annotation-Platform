@@ -37,7 +37,7 @@
   flex: 1;
 }
 .ic header select {
-  width: clamp(180px, 24vw, 400px);
+  width: clamp(285px, 33vw, 540px);
 }
 .ic-main {
   display: grid;
@@ -120,7 +120,7 @@
 }
 .ic aside {
   display: grid;
-  grid-template-rows: clamp(140px, 25vh, 280px) auto minmax(0, 1fr);
+  grid-template-rows: clamp(140px, 25vh, 280px) auto auto minmax(0, 1fr);
   min-height: 0;
 }
 .ic-plan {
@@ -144,6 +144,26 @@
 .ic-list {
   overflow: auto;
   padding: 5px;
+}
+.ic aside select {
+  margin: 8px 10px 0;
+  width: auto;
+  min-width: 0;
+  font-size: 13px;
+  padding: 5px 8px;
+  height: 34px;
+}
+.ic-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ic-name small {
+  font-size: 11px;
+  white-space: nowrap;
+  background: var(--light);
+  padding: 1px 4px;
+  border-radius: 4px;
 }
 .ic-list p {
   padding: 12px;

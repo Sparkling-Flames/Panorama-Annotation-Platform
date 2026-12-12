@@ -4,6 +4,8 @@ import type { Comparison, Filter } from "../consensus/types.ts";
 import type { Job } from "../contracts.ts";
 import type { Row } from "../project/rows.ts";
 import { targetLabel } from "../spaces.ts";
+import { methodLabel } from "../review/labels.ts";
+import type { Method } from "../project/method.ts";
 import { Modal, type Text } from "../ui/common.tsx";
 
 function exposure(filter: Filter, t: Text) {
@@ -207,6 +209,7 @@ export function ReviewOptions({
 }
 
 export function TeamList({
+  method,
   c,
   byTask,
   t,
@@ -217,6 +220,7 @@ export function TeamList({
 }: {
   c: Comparison;
   byTask: ReadonlyMap<string, Job>;
+  method: Method;
   t: Text;
   person: string;
   onPerson: (id: string) => void;
@@ -246,15 +250,16 @@ export function TeamList({
         </div>
         <span>
           {c.policy.purpose === "trial" ? t("试标", "Trial") : t("正式", "Formal")} ·{" "}
-          {!c.policy.assist
-            ? t("纯手工", "Manual")
-            : condition === "unseen"
-              ? t("未看建议", "Unseen")
-              : condition === "shown"
-                ? t("看过建议", "Seen")
-                : condition === "accepted"
-                  ? t("采用过", "Accepted")
-                  : t("可选曼哈顿", "Optional fit")}
+          {methodLabel(method, t)}
+          {c.policy.assist &&
+            condition &&
+            condition !== "all" &&
+            " · " +
+              (condition === "unseen"
+                ? t("未看建议", "Unseen")
+                : condition === "shown"
+                  ? t("看过建议", "Seen")
+                  : t("采用过", "Accepted"))}
         </span>
         {c.filter.reason && <p>{c.filter.reason}</p>}
       </div>
@@ -283,7 +288,9 @@ export function TeamList({
                   ? t("采用过", "Accepted")
                   : item.shown
                     ? t("看过建议", "Seen")
-                    : t("手工", "Manual")}
+                    : method === "tools"
+                      ? t("未看建议", "Unseen")
+                      : methodLabel(method, t)}
                 {item.expertTarget && t(" · 改判", " · Classified")}
               </small>
             </button>
