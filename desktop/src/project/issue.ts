@@ -2,7 +2,8 @@ import type { FeedbackPlan, IssuePlan, Job, Manifest, Media, Policy } from "../c
 import { FORMAT } from "../contracts.ts";
 import { participantCode } from "../validation/fields.ts";
 import { requirements, validPolicy } from "../validation/manifest.ts";
-import { checkPlan, spaceKey } from "../spaces.ts";
+import { spaceKey } from "../spaces.ts";
+import { checkPlan } from "../validation/spaces.ts";
 import type { Project } from "./model.ts";
 import { rows } from "./rows.ts";
 

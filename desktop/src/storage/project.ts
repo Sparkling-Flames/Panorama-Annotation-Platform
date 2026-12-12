@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import type {
   Asset,
   FeedbackPlan,
+  ImportReport,
   IssuePlan,
   Job,
   Manifest,
@@ -29,14 +30,6 @@ import { check, id, shape, text, timestamp } from "../validation/fields.ts";
 import { validateManifest, validateResult, validateRevision } from "../validation/index.ts";
 import { checkMediaFields, mediaFile } from "../validation/manifest.ts";
 import { Store } from "./store.ts";
-
-export type ImportReport = {
-  file: string;
-  added: number;
-  duplicates: number;
-  conflicts: number;
-  error?: string;
-};
 
 function message(err: unknown) {
   return err instanceof Error ? err.message : String(err);

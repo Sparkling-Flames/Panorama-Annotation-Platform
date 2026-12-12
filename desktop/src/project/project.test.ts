@@ -223,7 +223,8 @@ test("WR3–4 a revising summary follows its own revision tip, regardless of clo
 
 test("WR4: reselecting an earlier record drops the successor's progress", () => {
   const p = issued();
-  const m = p.packages[0], task = m.tasks[0];
+  const m = p.packages[0],
+    task = m.tasks[0];
   const reply = result(m, [revision(task, "v1"), revision(task, "v2", "v1")]);
   reply.items[0].state = "revising";
   const current = receive(p, reply).project;

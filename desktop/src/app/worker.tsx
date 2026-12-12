@@ -19,11 +19,11 @@ import type { Drawing } from "../model.ts";
 import { companionOf, targetLabel } from "../spaces.ts";
 import { current } from "../core/work.ts";
 import { Editor } from "../editor/Editor.tsx";
-import { Frame, Modal, type Shell, useShell } from "./common.tsx";
-import { Notice, WorkerHome } from "./WorkerHome.tsx";
-import { FinishDialog, TaskList, versionLabel, progress } from "./TaskDialogs.tsx";
-import { useDraft } from "./useDraft.ts";
-import { media, request } from "./bridge.ts";
+import { Frame, Modal, type Shell, useShell } from "../ui/common.tsx";
+import { Notice, WorkerHome } from "../ui/WorkerHome.tsx";
+import { FinishDialog, TaskList, versionLabel, progress } from "../ui/TaskDialogs.tsx";
+import { useDraft } from "../ui/useDraft.ts";
+import { media, request } from "../ui/bridge.ts";
 
 function WorkerApp() {
   const shell = useShell("worker");

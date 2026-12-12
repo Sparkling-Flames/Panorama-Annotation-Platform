@@ -14,21 +14,20 @@ import {
   Users,
   X,
 } from "lucide-react";
-import type { Asset, IssuePlan, Row } from "../contracts.ts";
+import type { Asset, ImportReport, IssuePlan, Row } from "../contracts.ts";
 import type { Project } from "../project/model.ts";
-import type { ImportReport } from "../storage/project.ts";
 import { rows } from "../project/rows.ts";
 import { Allocation } from "../allocation/Allocation.tsx";
 import { companionOf } from "../spaces.ts";
 import { Study } from "../evidence/Study.tsx";
 import { Review } from "../review/Review.tsx";
-import { Frame, useShell } from "./common.tsx";
-import { Welcome } from "./Welcome.tsx";
-import { request } from "./bridge.ts";
-import { Assignments, countAssignments, emptyFilters } from "./Assignments.tsx";
-import { Exports, NewProject } from "./ProjectActions.tsx";
-import { ProjectLibrary } from "./ProjectLibrary.tsx";
-import "./project.css";
+import { Frame, useShell } from "../ui/common.tsx";
+import { Welcome } from "../ui/Welcome.tsx";
+import { request } from "../ui/bridge.ts";
+import { Assignments, countAssignments, emptyFilters } from "../ui/Assignments.tsx";
+import { Exports, NewProject } from "../ui/ProjectActions.tsx";
+import { ProjectLibrary } from "../ui/ProjectLibrary.tsx";
+import "../ui/project.css";
 
 type Session = { project: Project; path: string };
 type Dialog = "new" | "allocate" | "export" | null;

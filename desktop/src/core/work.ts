@@ -11,7 +11,7 @@ import type {
 } from "../contracts.ts";
 import { validateDraft, validateResult, validateRevision } from "../validation/index.ts";
 import { spaceContext } from "../validation/manifest.ts";
-import { checkRooms } from "../spaces.ts";
+import { checkRooms } from "../validation/spaces.ts";
 import { discard } from "./history.ts";
 
 const now = () => new Date().toISOString();

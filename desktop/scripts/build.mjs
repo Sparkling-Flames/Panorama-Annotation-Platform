@@ -36,7 +36,7 @@ for (const [role, name] of Object.entries(apps)) {
     platform: "browser",
     target: "chrome138",
     format: "iife",
-    entryPoints: { app: "src/ui/" + role + ".tsx" },
+    entryPoints: { app: "src/app/" + role + ".tsx" },
     jsx: "automatic",
     metafile: true,
   });
@@ -45,7 +45,7 @@ for (const [role, name] of Object.entries(apps)) {
     (f) =>
       f.startsWith("../frontend/") ||
       (role === "worker" &&
-        /^(?:src\/(?:main|ui)\/project|src\/(?:project|evidence|consensus|review|allocation)\/)/.test(
+        /^(?:src\/(?:main|app|ui)\/project|src\/(?:project|evidence|consensus|review|allocation)\/)/.test(
           f,
         )),
   );

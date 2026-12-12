@@ -163,6 +163,7 @@ function compareRings(input: Ring, output: Ring, path: string, exact = false, mo
     const q = output.pairs[i];
     check(
       p.id === q.id &&
+        (!exact || p.baseline === q.baseline) &&
         p.stroke === q.stroke &&
         !!p.locked === !!q.locked &&
         !!p.gapAfter === !!q.gapAfter,
@@ -232,17 +233,19 @@ export function checkPreviews(
       "规整方向与原稿不符 / Inconsistent fit direction",
     );
     check(
-      expected.ring.pairs.every((pair, i) =>
-        (["top", "bottom"] as const).every((side) => {
-          const observed = p.output.pairs[i][side],
-            point = pair[side];
-          return (
-            point.source === observed.source &&
-            (legacy ? observed.manual === undefined : sameManual(point, observed)) &&
-            Math.abs(delta(point.u, observed.u)) < 1e-9 &&
-            Math.abs(point.v - observed.v) < 1e-9
-          );
-        }),
+      expected.ring.pairs.every(
+        (pair, i) =>
+          (legacy || pair.baseline === p.output.pairs[i].baseline) &&
+          (["top", "bottom"] as const).every((side) => {
+            const observed = p.output.pairs[i][side],
+              point = pair[side];
+            return (
+              point.source === observed.source &&
+              (legacy ? observed.manual === undefined : sameManual(point, observed)) &&
+              Math.abs(delta(point.u, observed.u)) < 1e-9 &&
+              Math.abs(point.v - observed.v) < 1e-9
+            );
+          }),
       ),
       at + ".output",
       "规整结果与所选墙段不符 / Inconsistent fit output",
@@ -307,16 +310,31 @@ export function checkDrawing(d: Drawing, assist: boolean, space?: Space) {
   for (const key of ["past", "future"] as const) {
     const list: Snapshot[] = d[key];
     check(Array.isArray(list), "drawing." + key);
-    for (const [i, s] of list.entries()) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      const s = list[i];
       const path = "drawing." + key + "[" + i + "]";
       shape(s, "ring assistId", path);
       checkRing(s.ring, assist, false, path + ".ring", space);
       check(s.ring.id === d.ring.id, path + ".ring.id");
       if (s.assistId !== undefined) {
         const preview = seen.get(s.assistId);
-        check(preview && preview.actions.includes("accepted"), path + ".assistId");
-        compareRings(key === "past" ? preview.input : preview.output, s.ring, path, true);
+        const action = preview?.actions.at(-1);
+        const past = key === "past";
+        check(
+          preview && (past ? action === "accepted" || action === "redone" : action === "undone"),
+          path + ".assistId",
+        );
+        seen.delete(s.assistId);
+        // Manual edits have their own steps. Only compare the two rings of this assist.
+        const adjacent = list[i + 1]?.ring ?? d.ring;
+        compareRings(preview.input, past ? s.ring : adjacent, path, true);
+        compareRings(preview.output, past ? adjacent : s.ring, path, true);
       }
     }
+  }
+  // A manual edit can discard redo history, but an active assist must remain undoable.
+  for (const preview of seen.values()) {
+    const action = preview.actions.at(-1);
+    check(action !== "accepted" && action !== "redone", "drawing.past.assistId");
   }
 }

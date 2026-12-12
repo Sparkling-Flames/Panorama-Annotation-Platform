@@ -6,7 +6,7 @@ import {
   type Policy,
   type ResponseItem,
 } from "../contracts.ts";
-import { checkGroup, checkSpace } from "../spaces.ts";
+import { checkGroup, checkSpace } from "./spaces.ts";
 import { checkRing } from "./drawing.ts";
 import { check, counter, id, incompatible, participantCode, shape, text } from "./fields.ts";
 

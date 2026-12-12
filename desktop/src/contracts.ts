@@ -122,6 +122,16 @@ export type WorkItem = {
   skipped: boolean;
   feedbackOpenedAt?: string;
 };
+export type RecentWork = {
+  file: string;
+  packageId: string;
+  person: string;
+  done: number;
+  count: number;
+  modified: number;
+  recovery: boolean;
+  error?: string;
+};
 export type Work = {
   manifest: Manifest;
   consent: Consent | null;
@@ -134,6 +144,14 @@ export type IssuePlan = Policy & {
   allocations: { participantId: string; assetIds: string[] }[];
   notice: string;
 };
+export type ImportReport = {
+  file: string;
+  added: number;
+  duplicates: number;
+  conflicts: number;
+  error?: string;
+};
+
 export type Receipt = {
   recordId: string;
   receivedAt: string;

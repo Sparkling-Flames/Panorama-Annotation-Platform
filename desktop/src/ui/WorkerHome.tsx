@@ -8,14 +8,13 @@ import {
   PackageOpen,
   ShieldCheck,
 } from "lucide-react";
-import type { Manifest, Work } from "../contracts.ts";
-import type { Recent } from "../storage/worker.ts";
+import type { Manifest, RecentWork, Work } from "../contracts.ts";
 import { Frame, type Shell } from "./common.tsx";
 import { Welcome } from "./Welcome.tsx";
 import { request } from "./bridge.ts";
 import "./worker.css";
 
-type Library = { items: Recent[]; folder: string };
+type Library = { items: RecentWork[]; folder: string };
 type Props = { shell: Shell; setWork: (w: Work | null) => void };
 
 export function WorkerHome({ shell, setWork }: Props) {

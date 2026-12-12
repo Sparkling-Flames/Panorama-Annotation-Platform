@@ -2,14 +2,12 @@ import { basename, join } from "node:path";
 import { existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { randomUUID } from "node:crypto";
-import { FORMAT, type Work, type Manifest } from "../contracts.ts";
+import { FORMAT, type Work, type Manifest, type RecentWork } from "../contracts.ts";
 import { createWork, reopen, resultFor } from "../core/work.ts";
 import { limits, readPackage, readJson, matchesMedia, atomicWrite } from "../media/index.ts";
 import { validateManifest, validateWork } from "../validation/index.ts";
 import { DatabaseSync } from "node:sqlite";
 import { Store } from "./store.ts";
-
-export type Recent = ReturnType<typeof workSummary> & { file: string; error?: string };
 
 function workKey(projectId: string, packageId: string) {
   return "work-" + projectId + "-" + packageId;
@@ -118,7 +116,7 @@ export class WorkFile {
       throw err;
     }
   }
-  static list(home: string): Recent[] {
+  static list(home: string): RecentWork[] {
     if (!existsSync(home)) return [];
     return readdirSync(home)
       .filter((name) => /^work-[a-zA-Z0-9_-]+\.panowork$/.test(name))

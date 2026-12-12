@@ -1,6 +1,7 @@
 import type { Receipt, ResponseItem, Result } from "../contracts.ts";
+import { uniqueTip } from "../revisions.ts";
 import type { Project } from "./model.ts";
-import { checkSelectedRooms, rows } from "./rows.ts";
+import { checkSelectedRooms, reportTarget, rows } from "./rows.ts";
 
 // Compare validated JSON values rather than serialized bytes: object key order is not identity.
 function same(a: unknown, b: unknown): boolean {
@@ -109,23 +110,12 @@ export function receive(project: Project, result: Result) {
 
     // A report belongs to the tip of its own chain. A delayed prefix or a
     // different branch cannot describe work on the chosen revision.
-    let tip = row.selected;
+    const tip = reportTarget(row);
     if (!tip) {
-      const parents = new Set(row.receipts.map((r) => r.revision.parentId));
-      const leaves = row.receipts.filter((r) => !parents.has(r.revision.id));
-      if (leaves.length !== 1) {
-        delete reported[id];
-        continue;
-      }
-      tip = leaves[0];
-    }
-    const candidate = item.revisions.find((rev) => rev.id === tip.revision.id);
-    if (
-      !candidate ||
-      !same(candidate, tip.revision) ||
-      item.revisions.some((rev) => rev.parentId === candidate.id)
-    )
+      delete reported[id];
       continue;
+    }
+    if (!same(uniqueTip(item.revisions), tip.revision)) continue;
     // No trusted clock orders two reports of the same revision. Keep evidence
     // of editing that revision only until a new version supersedes it.
     if (added.has(tip.recordId) || reported[id] !== "revising") reported[id] = item.state;

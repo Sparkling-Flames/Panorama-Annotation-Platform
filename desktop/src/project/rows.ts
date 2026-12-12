@@ -1,5 +1,6 @@
 import type { Receipt, Row } from "../contracts.ts";
-import { checkRooms } from "../spaces.ts";
+import { uniqueTip } from "../revisions.ts";
+import { checkRooms } from "../validation/spaces.ts";
 import type { Project } from "./model.ts";
 
 export type { Row };
@@ -29,13 +30,16 @@ function selection(
       break;
     }
   }
-  if (!choice && versions.size !== receipts.length) return conflict(collision);
   const known = new Set(choice?.knownRecordIds ?? []);
+  const unseen = choice ? receipts.filter((r) => !known.has(r.recordId)) : receipts;
+  if (
+    versions.size !== receipts.length &&
+    unseen.some((r) => versions.get(r.revision.id)!.length > 1)
+  )
+    return conflict(collision);
   let selected = choice && receipts.find((r) => r.recordId === choice.recordId);
   if (choice && !selected) return conflict(missing);
-  let remaining = selected
-    ? receipts.filter((r) => !known.has(r.recordId)).length
-    : receipts.length;
+  let remaining = unseen.length;
   if (unresolved) {
     // A person may explicitly select a known original, never a record whose own
     // ancestors are uncertain. Keep the whole assignment flagged for follow-up.
@@ -100,6 +104,10 @@ export function checkSelectedRooms(list: Row[], packageId?: string) {
   }
 }
 
+export function reportTarget(row: Row): Receipt | undefined {
+  return row.selected ?? uniqueTip(row.receipts);
+}
+
 export function resolve(
   project: Project,
   assignmentId: string,
@@ -123,7 +131,9 @@ export function resolve(
   };
   const resolution = selection(row.receipts, choice);
   if (!resolution.selected) throw new Error(resolution.reason);
+  const reported = { ...project.reported };
+  if (reportTarget(row)?.recordId !== recordId) delete reported[assignmentId];
   row.selected = resolution.selected;
   checkSelectedRooms(list, row.manifest.packageId);
-  return { ...project, choices: [...project.choices, choice] };
+  return { ...project, reported, choices: [...project.choices, choice] };
 }

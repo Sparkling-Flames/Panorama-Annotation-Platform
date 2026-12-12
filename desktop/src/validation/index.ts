@@ -1,6 +1,8 @@
 import { CLOCK, FORMAT, INTERACTION } from "../contracts.ts";
 import type { Consent, Draft, Job, Manifest, Result, Revision, Work } from "../contracts.ts";
-import { checkRooms, checkSpace, sameSpace } from "../spaces.ts";
+import { sameSpace } from "../spaces.ts";
+import { uniqueTip } from "../revisions.ts";
+import { checkRooms, checkSpace } from "./spaces.ts";
 import { checkDrawing, checkOrigins, checkPreviews, checkRing } from "./drawing.ts";
 import { check, id, incompatible, shape, text, timestamp } from "./fields.ts";
 import { spaceContext, validateManifest } from "./manifest.ts";
@@ -193,13 +195,9 @@ export function validateResult(value: unknown, manifest: Manifest): Result {
   check(all.size, "items", "没有已定稿的答卷 / No finalized responses");
   ancestry(all);
   if (manifest.tasks[0].space?.kind === "doorway") {
-    const parents = new Set(Array.from(all.values(), (rev) => rev.parentId));
-    checkRooms(manifest, (id) => {
-      const tips = r.items
-        .find((item) => item.assignmentId === id)!
-        .revisions.filter((v) => !parents.has(v.id));
-      if (tips.length === 1) return tips[0];
-    });
+    checkRooms(manifest, (id) =>
+      uniqueTip(r.items.find((item) => item.assignmentId === id)!.revisions),
+    );
   }
   return r;
 }

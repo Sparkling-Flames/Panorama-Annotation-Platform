@@ -16,7 +16,7 @@ import { Editor } from "../editor/Editor.tsx";
 import { closureText, labels } from "../editor/shared.tsx";
 import { media } from "../ui/bridge.ts";
 import { completionLabel } from "../ui/common.tsx";
-import { RecordAction } from "../ui/ProjectActions.tsx";
+import { RecordAction } from "./RecordAction.tsx";
 import { decision, duration, receiptLabel, target } from "./labels.ts";
 import { Details, spaceName } from "./Details.tsx";
 import "./review.css";
