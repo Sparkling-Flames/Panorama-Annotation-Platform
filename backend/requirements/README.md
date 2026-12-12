@@ -1,6 +1,6 @@
-# Python 依赖锁
+# 旧 Web 平台（已暂停） · Python 依赖锁
 
-`bootstrap.lock` 固定安全的 pip，`base.lock` 固定 Python 3.11 的生产依赖，`dev.lock` 固定应用、测试与质量工具依赖。锁生成环境与开发/CI 环境必须分开，因为 pip-tools 7.6.0 支持 pip 26.0 系列，但不兼容 pip 26.2 的内部 API。
+`bootstrap.lock` 固定 pip 版本，`base.lock` 固定 Python 3.11 的生产依赖，`dev.lock` 固定应用、测试与质量工具依赖。锁生成环境与开发/CI 环境必须分开，因为 pip-tools 7.6.0 支持 pip 26.0 系列，但不兼容 pip 26.2 的内部 API。
 
 更新直接依赖后，使用一次性的锁生成环境：
 
@@ -12,7 +12,7 @@ python -m venv .lock-venv
 .\.lock-venv\Scripts\pip-compile.exe --generate-hashes --resolver=backtracking --strip-extras --output-file backend\requirements\dev.lock backend\requirements\dev.in
 ```
 
-开发和 CI 安装时必须先升级到已审计 pip，再验证完整依赖哈希：
+开发和 CI 安装时先按锁文件安装 pip，再验证依赖哈希。当前安全状态需另行审计：
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install --require-hashes -r backend\requirements\bootstrap.lock

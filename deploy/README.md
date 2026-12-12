@@ -1,4 +1,6 @@
-# 生产进程与回滚
+# 旧 Web 平台（已暂停） · 生产进程与回滚
+
+仅旧服务器部署需要以下设置。生产模式（`DJANGO_DEBUG` 非 `true`）启动前必须通过运行环境注入 `DJANGO_SECRET_KEY`、`DJANGO_ALLOWED_HOSTS`、`POSTGRES_PASSWORD`、`COS_BUCKET`、`COS_REGION`、`COS_SECRET_ID` 和 `COS_SECRET_KEY`。`COS_SESSION_TOKEN` 仅在使用临时凭据时注入。任何真实值都不得提交到仓库或写入业务数据库。
 
 `Procfile` 是与托管厂商无关的最小进程合同：release 执行向前迁移，web 运行 WSGI，worker 公平轮询分析、统计快照和批次导出队列。PostgreSQL 与私有 COS 由运行环境注入现有 settings 要求的变量；不得把真实值写入仓库或业务数据库。
 

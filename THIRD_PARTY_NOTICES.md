@@ -17,7 +17,7 @@
 
 ## 练习与验收素材
 
-两份程序 ZIP 和源码不含练习照片。可选练习包由使用者提供本地图片，另行生成。本机验收选用三张 Matterport3D 实景，未导入原有标注或论文作答。含原图的练习包、项目文件和含截图的图解只留在本机。分发前请确认所选图片的使用范围。另见[本地素材说明](desktop/samples/README.md)。
+两份程序 ZIP 和源码不含练习照片。可选练习包由使用者提供本地图片，另行生成。本机基础练习使用三张 Matterport3D 全景，多空间练习另用两张。练习包不预填答案。历史手绘作答另用于本机回放，详见[回放记录](openspec/changes/rebuild-offline-panorama-platform/evidence/windows-spaces.md)。含原图的练习包、项目文件、图解和回放材料只留在本机。分发前请确认所选图片的使用范围。另见[本地素材说明](desktop/samples/README.md)。
 
 ## 历史研究工具
 
@@ -30,4 +30,4 @@
 | `HOHONET/tools/label_studio/localized/en/label_studio_view_config_en.xml` | 只读核对中英文语义对应 | 未复制 | 同上 |
 | `HOHONET/tools/label_studio/localized/en/label_studio_view_config_manual_en.xml` | 只读核对 Manual 英文语义 | 未复制 | 同上 |
 
-平台在 OpenSpec 和自身版本化 MetaSchema 中独立保存已确认的领域代码与文案，不读取上述文件，也不兼容 Label Studio XML 数据形状。未来若要复用任何第三方实现，必须先逐文件记录来源提交、许可证、必要声明和最小复制范围，再修改本清单。
+旧 Web 平台在 OpenSpec 和自身版本化 MetaSchema 中独立保存已确认的领域代码与文案，不读取上述文件，也不兼容 Label Studio XML 数据形状。未来若要复用任何第三方实现，必须先逐文件记录来源提交、许可证、必要声明和最小复制范围，再修改本清单。

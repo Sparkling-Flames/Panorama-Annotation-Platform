@@ -33,3 +33,12 @@ Thumbs.db
 
 # Local-only overrides
 *.local
+
+# Personal packages and local records must not be committed.
+*.panotask
+*.panoproj
+*.panowork
+*.panobackup
+*.panoresult
+*.panoproj-*
+*.panowork-*

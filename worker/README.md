@@ -1,4 +1,4 @@
-# 后台 worker
+# 旧 Web 平台（已暂停） · 后台 worker
 
 后台 worker 与 Web 应用共享 `backend` 领域代码和锁定依赖，并以独立进程运行 PostgreSQL Job/Outbox 消费入口：
 
