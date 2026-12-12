@@ -10,7 +10,7 @@
 | React、React DOM 19.2.8，Scheduler 0.27.0 | 界面渲染和更新 | `THIRD-PARTY.txt`，MIT |
 | Three.js 0.185.1 | 全景纹理、房间三维预览和 OrbitControls 视图操作 | `THIRD-PARTY.txt`，MIT |
 | Lucide React 1.90.0 | 工具栏和状态图标 | `THIRD-PARTY.txt`，ISC，含 Feather 派生图标的 MIT 声明 |
-| fflate 0.8.2、pngjs 7.0.0 | 任务包和 PNG 图像处理 | `THIRD-PARTY.txt`，MIT |
+| fflate 0.8.4、pngjs 7.0.0 | 任务包和 PNG 图像处理 | `THIRD-PARTY.txt`，MIT |
 | jpeg-js 0.4.4 | JPEG 解码，包入口同时引用 `lib/decoder.js` 和 `lib/encoder.js` | `THIRD-PARTY.txt`，包级 BSD-3-Clause、notmasteryet 解码器 Apache 2.0 条款、Adobe 编码器声明 |
 
 [打包脚本](desktop/scripts/package.mjs)按清单选取运行时和编译产物。[声明生成器](desktop/scripts/distribution.mjs)读取依赖的许可证原文及 JPEG 两个上游文件的版权说明。Apache 2.0 通用条款及附录取自锁定的构建依赖 `detect-libc` 的 `LICENSE`，该依赖的代码不随应用分发。
