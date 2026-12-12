@@ -9,24 +9,54 @@ import { ProjectLibrary } from "./ProjectLibrary.tsx";
 mockViewport(720);
 
 test("RV6 personal and GT overlays stay separate from votes and clear on the next image", async () => {
-  const rows = ["A","B","C","D"].map(id => row(id));
+  const rows = ["A", "B", "C", "D"].map((id) => row(id));
   rows[3].status = "disabled";
-  const {media} = rows[0].task;
-  const request = vi.fn(async () => ({ok:true, value:compare(rows,"room")}));
-  vi.stubGlobal("pano",{request});
+  rows.unshift(row("E", undefined, "trial"));
+  const { media } = rows[0].task;
+  const request = vi.fn(async (_:string, {taskId}:{taskId:string}) => ({ ok: true, value: compare(rows, taskId) }));
+  vi.stubGlobal("pano", { request });
   try {
-    const {container} = render(<ProjectLibrary t={labels("zh")} lang="zh" rows={rows}
-      assets={[{...media,name:"a.jpg"},{...media,id:"second",name:"b.jpg"}]}
-      groundTruth={{image:{source:"original",corners:[[0,.2,0,.8],[.3,.2,.3,.8],[.7,.2,.7,.8]]}}}
-      selected={[]} change={vi.fn()} add={vi.fn()} issue={vi.fn()} addGT={vi.fn()} study={vi.fn()} />);
-    const click = (name:string) => fireEvent.click(screen.getByRole("button",{name}));
+    const { container } = render(
+      <ProjectLibrary
+        t={labels("zh")}
+        lang="zh"
+        rows={rows}
+        assets={[
+          { ...media, name: "a.jpg" },
+          { ...media, id: "second", name: "b.jpg" },
+        ]}
+        groundTruth={{
+          image: {
+            source: "original",
+            corners: [
+              [0, 0.2, 0, 0.8],
+              [0.3, 0.2, 0.3, 0.8],
+              [0.7, 0.2, 0.7, 0.8],
+            ],
+          },
+        }}
+        selected={[]}
+        change={vi.fn()}
+        add={vi.fn()}
+        issue={vi.fn()}
+        addGT={vi.fn()}
+        study={vi.fn()}
+      />,
+    );
+    const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
     click("按图对照 a.jpg");
+    expect(screen.getByLabelText<HTMLSelectElement>("共识任务").value).toBe("room");
     await screen.findByText("3 人纳入");
     click("查看标注 D");
-    const layers = () => Array.from(container.querySelectorAll(".em-lines path[data-layer]"), el=>el.getAttribute("data-layer")).sort();
-    expect(layers()).toEqual(["consensus","gt","person"]);
+    const layers = () =>
+      Array.from(container.querySelectorAll(".em-lines path[data-layer]"), (el) =>
+        el.getAttribute("data-layer"),
+      ).sort();
+    expect(layers()).toEqual(["consensus", "gt", "person"]);
+    // SVG use instances at the seam only inherit classes inside the referenced subtree.
+    expect(container.querySelector(".em-lines[id] path[data-layer]")).toBeTruthy();
     click("原始 GT");
-    expect(layers()).toEqual(["consensus","person"]);
+    expect(layers()).toEqual(["consensus", "person"]);
     click("下一张");
     expect(layers()).toEqual([]);
     expect(screen.getByText("暂无回件")).toBeTruthy();

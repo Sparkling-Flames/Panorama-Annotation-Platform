@@ -132,6 +132,7 @@ test("RV6 原始 GT 按全名和尺寸原子导入，重开仍可对照且不随
     };
     assert.throws(() => load(entry, { ...entry, width: 512 }), /GT/);
     assert.throws(() => load({ ...entry, corners: gt.corners.map(() => [1, 0, 1, 0]) }), /GT/);
+    assert.throws(() => load({ ...entry, corners: [[0, 0.2, 0, 0.3], ...gt.corners] }), /GT/);
     assert.equal(saved.state.groundTruth, undefined);
     assert.equal(load(entry), 1);
     assert.equal(load(entry), 0);
