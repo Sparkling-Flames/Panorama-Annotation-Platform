@@ -2,10 +2,36 @@ import type { Adjustment, Comparison, Filter, Wall } from "../consensus/types.ts
 import type { Asset, Manifest, Receipt, ResponseItem } from "../contracts.ts";
 import type { Ring } from "../model.ts";
 
+export type GroundTruth = {
+  source: string;
+  corners: [topU: number, topV: number, bottomU: number, bottomV: number][];
+};
+
+// Geometry adapter only. The imported source and coordinates stay outside the response model.
+export function referenceRing(gt: GroundTruth): Ring {
+  const point = (id: string, u: number, v: number) => ({
+    id,
+    u,
+    v,
+    original: { u, v },
+    source: "manual" as const,
+  });
+  return {
+    id: "gt",
+    closed: true,
+    pairs: gt.corners.map(([u, v, x, y], i) => ({
+      id: "p" + i,
+      top: point("t" + i, u, v),
+      bottom: point("b" + i, x, y),
+    })),
+  };
+}
+
 export type Project = {
   id: string;
   name: string;
   assets: Asset[];
+  groundTruth?: Record<string, GroundTruth>;
   packages: Manifest[];
   received: Receipt[];
   reviews?: Decision[];

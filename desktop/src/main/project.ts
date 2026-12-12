@@ -103,6 +103,11 @@ start("project", (win) => {
           if (path) return open(path);
           return;
         }
+        case "addGT": {
+          const paths = await file(t("导入原始 GT", "Import original GT"), ["json"], false);
+          if (paths.length) return io.call({ action, paths, backupRoot });
+          return;
+        }
         case "addImages":
         case "receive": {
           const paths =

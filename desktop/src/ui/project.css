@@ -301,17 +301,34 @@
 .asset-meta {
   margin-top: 5px;
 }
-.asset-meta code,
-.asset-footer span + span {
+.asset-meta code {
   margin-left: auto;
 }
 .asset-footer {
+  width: 100%;
+  background: white;
+  border: none;
   gap: 6px;
-  padding-top: 10px;
-  margin-top: 11px;
+  padding: 10px 14px;
   border-top: 1px solid var(--border);
 }
-.asset-footer span + span,
+.asset-footer:hover {
+  background: var(--light);
+}
+.asset-footer small {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #fff0ce;
+  color: #84530b;
+}
+.asset-footer b {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+.asset-footer b,
 .chosen .asset-footer svg {
   color: var(--accent);
 }

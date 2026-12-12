@@ -29,6 +29,9 @@ export function handleProject({ action, data, paths = [], folder, backupRoot }: 
   const before = active.state;
   let report: unknown;
   switch (action) {
+    case "addGT":
+      report = active.addGT(paths[0]);
+      break;
     case "addImages":
       report = active.addImages(paths);
       break;

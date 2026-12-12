@@ -1,25 +1,13 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, Diamond, Layers2, Minus, Plus, RotateCcw } from "lucide-react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, Diamond, Layers2, Minus, Plus } from "lucide-react";
 import type { Comparison, Corner, Input } from "../consensus/types.ts";
-import type { Lang, Pair, Ring, UV } from "../model.ts";
+import type { Lang, Pair, UV } from "../model.ts";
 import { delta, project } from "../geometry/index.ts";
-import { sampleWall, surfaces } from "../editor/projections.ts";
+import { Photo, Panorama, ZoomControls, outline, type Outline } from "./OverlayView.tsx";
 import { useMeasure } from "../editor/shared.tsx";
-import {
-  cornerLabels,
-  FULL,
-  layout,
-  pan,
-  planLabels,
-  toScreen,
-  unfold,
-  zoom,
-  type Frame,
-  type View,
-} from "../editor/viewport.ts";
+import { cornerLabels, FULL, layout, planLabels, toScreen } from "../editor/viewport.ts";
 import type { Text } from "../ui/common.tsx";
 import { media } from "../ui/bridge.ts";
-import "./evidenceMap.css";
 
 type Props = {
   comparison: Comparison;
@@ -76,17 +64,6 @@ function markers({ comparison, a, b }: Props, person: Input | undefined, rejecte
   });
 }
 
-function outline(ring: Ring) {
-  const room = surfaces(ring);
-  const path = (points: UV[]) => "M" + points.map((p) => p.u + " " + p.v).join("L");
-  const walls = room.walls.map((w) => {
-    const { top, bottom } = sampleWall(w);
-    return { id: w.id, d: path(top) + path(bottom) };
-  });
-  const columns = ring.pairs.map((p) => path(unfold([p.top, p.bottom]))).join("");
-  return { room, walls, columns };
-}
-type Outline = ReturnType<typeof outline> & { active?: string };
 type Sample = { participantId: string; pair: Pair };
 
 function highlight(shape: Outline | undefined, marks: Mark[]): Outline | undefined {
@@ -98,63 +75,6 @@ function highlight(shape: Outline | undefined, marks: Mark[]): Outline | undefin
     (p, i) => ends.includes(p.id) && ends.includes(pairs[(i + 1) % pairs.length].id),
   );
   return { ...shape, active: start?.id };
-}
-
-function Photo({
-  src,
-  frame,
-  primary,
-  layers,
-  children,
-}: {
-  src: string;
-  frame: Frame;
-  primary?: Outline;
-  layers: Outline[];
-  children: ReactNode;
-}) {
-  const { x, y, w, h, left, right } = frame;
-  const clip = useId(),
-    lines = useId();
-  return (
-    <>
-      <defs>
-        <clipPath id={clip}>
-          <rect x={left} y={y} width={right - left} height={h} />
-        </clipPath>
-      </defs>
-      <g clipPath={"url(#" + clip + ")"}>
-        {[0, -1, 1].map((i) => (
-          <image
-            key={i}
-            href={src}
-            x={x + i * w}
-            y={y}
-            width={w}
-            height={h}
-            preserveAspectRatio="none"
-          />
-        ))}
-        <g className="em-lines" transform={`translate(${x} ${y}) scale(${w} ${h})`}>
-          <g id={lines}>
-            {layers.map((layer, i) => (
-              <path
-                key={i}
-                className="em-sample"
-                d={layer.columns + layer.walls.map((w) => w.d).join("")}
-              />
-            ))}
-            {primary?.walls.map((w) => (
-              <path data-wall={w.id} data-active={primary.active === w.id} key={w.id} d={w.d} />
-            ))}
-          </g>
-          <use href={"#" + lines} x="-1" />
-          <use href={"#" + lines} x="1" />
-        </g>
-        {children}
-      </g>
-    </>
-  );
 }
 
 function MarkButton({
@@ -206,137 +126,6 @@ function MarkButton({
       <title>{title}</title>
       {children}
     </g>
-  );
-}
-
-function Panorama({
-  marks,
-  primary,
-  layers,
-  src,
-  view,
-  setView,
-  select,
-  t,
-}: {
-  marks: Mark[];
-  primary?: Outline;
-  layers: Outline[];
-  src: string;
-  view: View;
-  setView: (v: View) => void;
-  select: (m: Mark) => void;
-  t: Text;
-}) {
-  const ref = useRef<SVGSVGElement>(null);
-  const size = useMeasure(ref);
-  const frame = layout(size, view);
-  const drag = useRef<{ x: number; y: number; view: View; id: number } | null>(null);
-  const [failed, setFailed] = useState(false);
-  const offsets = cornerLabels(
-    marks.map((m) => m.pair),
-    frame.w,
-    frame.h,
-  );
-  useLayoutEffect(() => {
-    const svg = ref.current!;
-    function wheel(e: WheelEvent) {
-      e.preventDefault();
-      const bounds = svg.getBoundingClientRect();
-      if (!drag.current)
-        setView(
-          zoom(
-            size,
-            view,
-            Math.exp(-Math.sign(e.deltaY) * 0.18),
-            e.clientX - bounds.left,
-            e.clientY - bounds.top,
-          ),
-        );
-    }
-    svg.addEventListener("wheel", wheel, { passive: false });
-    return () => svg.removeEventListener("wheel", wheel);
-  }, [size, view, setView]);
-  return (
-    <div className="em-pano">
-      <svg
-        ref={ref}
-        aria-label={t("复核全景", "Review panorama")}
-        onError={() => setFailed(true)}
-        onPointerDown={(e) => {
-          if (e.button !== 0 || (e.target as Element).closest('[role="button"]')) return;
-          e.currentTarget.setPointerCapture?.(e.pointerId);
-          drag.current = { x: e.clientX, y: e.clientY, view, id: e.pointerId };
-        }}
-        onPointerMove={(e) => {
-          const d = drag.current;
-          if (d && e.pointerId === d.id)
-            setView(pan(size, d.view, e.clientX - d.x, e.clientY - d.y));
-        }}
-        onLostPointerCapture={() => {
-          drag.current = null;
-        }}
-        onPointerUp={() => {
-          drag.current = null;
-        }}
-        onPointerCancel={() => {
-          drag.current = null;
-        }}
-      >
-        <Photo src={src} frame={frame} primary={primary} layers={layers}>
-          {marks.map((m, i) => {
-            const top = toScreen(frame, m.pair.top),
-              bottom = toScreen(frame, m.pair.bottom);
-            const text = m.slot ?? String(m.number);
-            const half = Math.max(10, text.length * 4 + 4);
-            const labelX = Math.min(
-              frame.right - half - 2,
-              Math.max(frame.left + half + 2, top.x + offsets[i].x),
-            );
-            const labelY = top.y + offsets[i].y;
-            const dx = delta(m.pair.top.u, m.pair.bottom.u) * frame.w;
-            return (
-              <MarkButton key={i} mark={m} select={select} t={t}>
-                {[-1, 0, 1].map((offset) => {
-                  const x = top.x + offset * frame.w;
-                  if (Math.max(x, x + dx) < frame.left || Math.min(x, x + dx) > frame.right)
-                    return null;
-                  return (
-                    <line
-                      key={offset}
-                      className="em-vertical"
-                      x1={x}
-                      y1={top.y}
-                      x2={x + dx}
-                      y2={bottom.y}
-                    />
-                  );
-                })}
-                <circle className="em-end" cx={top.x} cy={top.y} r="4" />
-                <circle className="em-end" cx={bottom.x} cy={bottom.y} r="4" />
-                {top.x >= frame.left && top.x <= frame.right && (
-                  <>
-                    <line className="em-leader" x1={top.x} y1={top.y} x2={labelX} y2={labelY} />
-                    <rect x={labelX - half} y={labelY - 9} width={2 * half} height="18" rx="5" />
-                    <text x={labelX} y={labelY + 4}>
-                      {text}
-                    </text>
-                  </>
-                )}
-              </MarkButton>
-            );
-          })}
-        </Photo>
-      </svg>
-      {failed && (
-        <span role="alert">
-          {t(
-            "全景加载失败，可继续查看俯视图。",
-            "The panorama could not load. The plan is still available.",
-          )}
-        </span>
-      )}
-    </div>
   );
 }
 
@@ -592,7 +381,6 @@ function Scene(props: Props) {
       : c.groups.length
         ? t("角组 · 未成环", "Groups only")
         : t("个人对照", "Individuals");
-  const fit = (factor: number) => setView(zoom({ width: 2, height: 1 }, view, factor));
   return (
     <div className="ev-map" lang={lang}>
       <div className="em-bar">
@@ -627,41 +415,59 @@ function Scene(props: Props) {
           </button>
         )}
         <span className="em-spacer" />
-        <button
-          type="button"
-          aria-label={t("缩小全景", "Zoom out")}
-          disabled={view.zoom <= 1}
-          onClick={() => fit(0.8)}
-        >
-          <Minus />
-        </button>
-        <span>{Math.round(view.zoom * 100)}%</span>
-        <button
-          type="button"
-          aria-label={t("放大全景", "Zoom in")}
-          disabled={view.zoom >= 24}
-          onClick={() => fit(1.25)}
-        >
-          <Plus />
-        </button>
-        <button
-          type="button"
-          aria-label={t("恢复全景", "Reset panorama")}
-          onClick={() => setView(FULL)}
-        >
-          <RotateCcw />
-        </button>
+        <ZoomControls view={view} setView={setView} t={t} />
       </div>
-      <Panorama
-        marks={marks}
-        primary={primary}
-        layers={overlay}
-        src={src}
-        view={view}
-        setView={setView}
-        select={choose}
-        t={t}
-      />
+      <Panorama primary={primary} layers={overlay} src={src} view={view} setView={setView} t={t}>
+        {(frame) => {
+          const offsets = cornerLabels(
+            marks.map((m) => m.pair),
+            frame.w,
+            frame.h,
+          );
+          return marks.map((m, i) => {
+            const top = toScreen(frame, m.pair.top),
+              bottom = toScreen(frame, m.pair.bottom);
+            const text = m.slot ?? String(m.number);
+            const half = Math.max(10, text.length * 4 + 4);
+            const labelX = Math.min(
+              frame.right - half - 2,
+              Math.max(frame.left + half + 2, top.x + offsets[i].x),
+            );
+            const labelY = top.y + offsets[i].y;
+            const dx = delta(m.pair.top.u, m.pair.bottom.u) * frame.w;
+            return (
+              <MarkButton key={i} mark={m} select={choose} t={t}>
+                {[-1, 0, 1].map((offset) => {
+                  const x = top.x + offset * frame.w;
+                  if (Math.max(x, x + dx) < frame.left || Math.min(x, x + dx) > frame.right)
+                    return null;
+                  return (
+                    <line
+                      key={offset}
+                      className="em-vertical"
+                      x1={x}
+                      y1={top.y}
+                      x2={x + dx}
+                      y2={bottom.y}
+                    />
+                  );
+                })}
+                <circle className="em-end" cx={top.x} cy={top.y} r="4" />
+                <circle className="em-end" cx={bottom.x} cy={bottom.y} r="4" />
+                {top.x >= frame.left && top.x <= frame.right && (
+                  <>
+                    <line className="em-leader" x1={top.x} y1={top.y} x2={labelX} y2={labelY} />
+                    <rect x={labelX - half} y={labelY - 9} width={2 * half} height="18" rx="5" />
+                    <text x={labelX} y={labelY + 4}>
+                      {text}
+                    </text>
+                  </>
+                )}
+              </MarkButton>
+            );
+          });
+        }}
+      </Panorama>
       <div className="em-bottom">
         <Plan marks={marks} primary={primary} select={choose} t={t} />
         <div className="em-lenses">

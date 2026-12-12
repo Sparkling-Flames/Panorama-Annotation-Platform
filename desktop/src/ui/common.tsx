@@ -166,7 +166,7 @@ function showDialog(dialog: HTMLDialogElement | null) {
   return () => dialog.close?.();
 }
 
-function Overlay({
+export function Overlay({
   title,
   busy,
   onClose,

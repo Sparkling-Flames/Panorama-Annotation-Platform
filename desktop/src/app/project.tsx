@@ -42,12 +42,13 @@ function ProjectApp() {
   const [chosen, setChosen] = useState<string[]>([]);
   const [reviewId, setReviewId] = useState("");
   const [evidence, setEvidence] = useState<{ row: Row; record?: string }>();
-  const [study, setStudy] = useState(false);
+  const [study, setStudy] = useState<string>();
   const [filters, setFilters] = useState(emptyFilters);
   const project = session?.project;
   const records = useMemo(() => (project ? rows(project) : []), [project]);
   const stats = countAssignments(records);
   const here = study ? evidence?.row : records.find((r) => r.task.id === reviewId);
+  const firstTask = records.find((r) => !r.task.source)?.task.taskId;
   const companion = here && companionOf(here.manifest, here.task);
   const sibling = companion && records.find((r) => r.task.id === companion.id);
   const close = () => setSheet(null);
@@ -249,11 +250,12 @@ function ProjectApp() {
       {study && (
         <div className="review-space" style={here ? { display: "none" } : undefined}>
           <Study
+            initialTask={study}
             project={project}
             rows={records}
             lang={lang}
             t={t}
-            exit={() => setStudy(false)}
+            exit={() => setStudy(undefined)}
             open={(row, record) => setEvidence({ row, record })}
             download={() =>
               exec(t("正在导出复核版本", "Exporting reviews"), "reviews", undefined, saved)
@@ -273,7 +275,7 @@ function ProjectApp() {
             key={here.task.id}
             row={here}
             initialRecordId={evidence?.record}
-            inStudy={study}
+            inStudy={!!study}
             companionSpace={study ? undefined : companion?.space}
             companion={study ? undefined : sibling?.selected?.revision.ring}
             lang={lang}
@@ -300,10 +302,7 @@ function ProjectApp() {
                   <PackageCheck />
                   {t("发放与回收", "Assignments")} <b>{records.length}</b>
                 </button>
-                <button
-                  disabled={!records.some((r) => !r.task.source)}
-                  onClick={() => setStudy(true)}
-                >
+                <button disabled={!firstTask} onClick={() => setStudy(firstTask)}>
                   <Users />
                   {t("多人复核", "Group review")}
                 </button>
@@ -358,6 +357,19 @@ function ProjectApp() {
               {panel === "images" ? (
                 <ProjectLibrary
                   t={t}
+                  lang={lang}
+                  groundTruth={project.groundTruth}
+                  reviews={project.reviews}
+                  study={setStudy}
+                  addGT={() =>
+                    exec<number>(
+                      t("正在核对原始 GT", "Checking reference layouts"),
+                      "addGT",
+                      undefined,
+                      (n) =>
+                        info(t("新增 " + n + " 张原始 GT", "Added " + n + " reference layouts")),
+                    )
+                  }
                   rows={records}
                   assets={project.assets}
                   selected={chosen}

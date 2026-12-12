@@ -1,11 +1,28 @@
 import { useState } from "react";
-import { Check, CheckCheck, ImagePlus, Maximize2, Plus, Search, Send, Users } from "lucide-react";
+import {
+  Check,
+  CheckCheck,
+  ImagePlus,
+  Maximize2,
+  Plus,
+  Search,
+  Send,
+  Users,
+  Layers,
+  FileInput,
+} from "lucide-react";
+import { ImageCompare } from "../evidence/ImageCompare.tsx";
+import type { Project } from "../project/model.ts";
+import type { Lang } from "../model.ts";
 import { MiB, type Asset } from "../contracts.ts";
 import { media, thumbnail } from "./bridge.ts";
 import { Modal, type Text } from "./common.tsx";
 import type { Row } from "../project/index.ts";
 
-type Props = {
+type Props = Pick<Project, "groundTruth" | "reviews"> & {
+  lang: Lang;
+  study: (taskId: string) => void;
+  addGT: () => void;
   t: Text;
   assets: Asset[];
   rows: Row[];
@@ -14,7 +31,21 @@ type Props = {
   add: () => void;
   issue: () => void;
 };
-export function ProjectLibrary({ t, assets, selected, change, add, issue, rows }: Props) {
+export function ProjectLibrary({
+  t,
+  assets,
+  selected,
+  change,
+  add,
+  issue,
+  rows,
+  lang,
+  groundTruth,
+  reviews,
+  study,
+  addGT,
+}: Props) {
+  const [index, compare] = useState<number>();
   const [image, setImage] = useState<Asset>();
   const [q, setQuery] = useState("");
   const visible = assets.filter((a) =>
@@ -112,6 +143,17 @@ export function ProjectLibrary({ t, assets, selected, change, add, issue, rows }
           )}
         </span>
         <div className="actions">
+          <button
+            className="btn"
+            onClick={addGT}
+            title={t(
+              "按完整文件名和图片尺寸匹配 JSON，仅项目端可见",
+              "Match JSON by filename and dimensions. Project only.",
+            )}
+          >
+            <FileInput />
+            {t("导入原始 GT", "Import GT")}
+          </button>
           <button className="btn" onClick={add}>
             <ImagePlus />
             {t("导入全景", "Import panoramas")}
@@ -123,7 +165,7 @@ export function ProjectLibrary({ t, assets, selected, change, add, issue, rows }
         </div>
       </div>
       <div className="asset-grid">
-        {visible.map((a) => {
+        {visible.map((a, i) => {
           const chosen = picked.has(a.id),
             index = selected.indexOf(a.id);
           const count = counts.get(a.id);
@@ -166,28 +208,44 @@ export function ProjectLibrary({ t, assets, selected, change, add, issue, rows }
                   <span>{(a.bytes / MiB).toFixed(1)} MiB</span>
                   <code>{a.id.slice(0, 6)}</code>
                 </span>
-                <span className="asset-footer">
-                  <Users size={15} />
-                  <span>
-                    {count
-                      ? t(
-                          "已分配 " + count.assigned.size + " 人",
-                          "Assigned to " + count.assigned.size,
-                        )
-                      : t("待分配", "Unassigned")}
-                  </span>
-                  {count && (
-                    <span>
-                      {t("已收", "Returned")} {count.received.size}
-                    </span>
-                  )}
+              </button>
+              <button
+                className="asset-footer"
+                aria-label={t("按图对照 ", "Compare ") + a.name}
+                onClick={() => compare(i)}
+              >
+                <Users size={15} />
+                <span>
+                  {count
+                    ? t("已收 ", "Returned ") + count.received.size + " / " + count.assigned.size
+                    : t("待分配", "Unassigned")}
                 </span>
+                {groundTruth?.[a.id] && <small>GT</small>}
+                <b>
+                  <Layers size={15} />
+                  {t("按图对照", "Compare")}
+                </b>
               </button>
             </article>
           );
         })}
         {!visible.length && <p>{t("没有匹配的全景图。", "No matching images.")}</p>}
       </div>
+      {index !== undefined && (
+        <ImageCompare
+          key={visible[index].id}
+          asset={visible[index]}
+          rows={rows}
+          gt={groundTruth?.[visible[index].id]}
+          reviews={reviews}
+          t={t}
+          lang={lang}
+          index={index}
+          count={visible.length}
+          navigate={compare}
+          study={study}
+        />
+      )}
       {image && (
         <Modal wide title={image.name} t={t} onClose={() => setImage(undefined)}>
           <img alt={image.name} src={media(image.id)} className="asset-full" />

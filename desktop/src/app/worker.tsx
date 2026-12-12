@@ -21,7 +21,13 @@ import { current } from "../core/work.ts";
 import { Editor } from "../editor/Editor.tsx";
 import { Frame, Modal, type Shell, useShell } from "../ui/common.tsx";
 import { Notice, WorkerHome } from "../ui/WorkerHome.tsx";
-import { FinishDialog, TaskList, versionLabel, progress } from "../ui/TaskDialogs.tsx";
+import {
+  FinishDialog,
+  SpecialCases,
+  TaskList,
+  versionLabel,
+  progress,
+} from "../ui/TaskDialogs.tsx";
 import { useDraft } from "../ui/useDraft.ts";
 import { media, request } from "../ui/bridge.ts";
 
@@ -245,6 +251,7 @@ function Session({
         <div className="actions">
           {draft ? (
             <>
+              <SpecialCases t={t} kind={job.space?.kind} />
               {draft.parentId ? (
                 <button className="btn quiet" disabled={blocked} onClick={() => setSheet("cancel")}>
                   {t("取消修订", "Discard revision")}

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Download, NotebookPen, Users } from "lucide-react";
-import { adjust, type Adjustment, type Comparison, type Filter } from "../consensus/index.ts";
+import { adjust, type Adjustment } from "../consensus/index.ts";
 import { teamChanges } from "../consensus/selection.ts";
-import type { Job, Row } from "../contracts.ts";
+import type { Row } from "../contracts.ts";
 import type { Lang } from "../model.ts";
 import { atReview, type Project, type ReviewPlan } from "../project/model.ts";
 import { rows as projectRows } from "../project/rows.ts";
 import { targetLabel } from "../spaces.ts";
-import { request } from "../ui/bridge.ts";
+import { currentFilter, useComparison } from "./useComparison.ts";
 import { Modal, type Text } from "../ui/common.tsx";
 import { DecisionSheet, SavedReference } from "./DecisionSheet.tsx";
 import { EvidenceMap } from "./EvidenceMap.tsx";
@@ -17,6 +17,7 @@ import { Segment } from "./Segment.tsx";
 import "./study.css";
 
 type Props = {
+  initialTask?: string;
   project: Project;
   rows: Row[];
   lang: Lang;
@@ -27,60 +28,18 @@ type Props = {
   download: () => void;
 };
 
-// An explicit classification applies to the record it named, never a replacement revision.
-function currentFilter(project: Project, job: Job): Filter {
-  const previous = project.reviews?.findLast(
-    ({ algorithm: a }) =>
-      a.taskId === job.taskId || (job.space && job.space.groupId === a.space?.groupId),
-  );
-  const targets = previous?.algorithm.filter.targets;
-  return targets ? { targets } : {};
-}
-
-// Pairwise matching runs in the project's file worker. Ignore a reply for
-// another task or filter even if the user navigates before the worker returns.
-function useComparison(
-  taskId: string,
-  filter: Filter,
-  saved?: Comparison,
-): { value?: Comparison; error?: string } {
-  const [result, set] = useState<{
-    filter: Filter;
-    taskId: string;
-    value?: Comparison;
-    error?: string;
-  }>();
-  useEffect(() => {
-    if (saved) return;
-    let current = true;
-    request<Comparison>("compare", { taskId, filter }).then(
-      (value) => {
-        if (current) set({ taskId, filter, value });
-      },
-      (error) => {
-        if (current) set({ taskId, filter, error: error.message });
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [taskId, filter, saved]);
-  if (saved) return { value: saved };
-  return result?.taskId === taskId && result.filter === filter ? result : {};
-}
-
 type Sheet = "version" | "filter" | "save" | "reference" | "leave" | null;
 type Edge = [string, string];
 
-export function Study({ project, rows, lang, t, exit, open, save, download }: Props) {
+export function Study({ initialTask, project, rows, lang, t, exit, open, save, download }: Props) {
   const { byTask, jobs } = useMemo(() => {
     const byTask = new Map(rows.map(({ task }) => [task.taskId, task]));
     return { byTask, jobs: [...byTask.values()].filter((task) => !task.source) };
   }, [rows]);
-  const [taskId, choose] = useState(jobs[0].taskId);
+  const [taskId, choose] = useState(initialTask || jobs[0].taskId);
   const job = byTask.get(taskId)!;
   const [version, setVersion] = useState("");
-  const [filter, setFilter] = useState(() => currentFilter(project, job));
+  const [filter, setFilter] = useState(() => currentFilter(project.reviews, job));
   const [sheet, setSheet] = useState<Sheet>(null);
   const [edits, change] = useState<Adjustment[]>([]);
   const [marked, mark] = useState<Edge[]>([]);
@@ -174,7 +133,7 @@ export function Study({ project, rows, lang, t, exit, open, save, download }: Pr
     navigate(() => {
       choose(id);
       setVersion("");
-      setFilter(currentFilter(project, byTask.get(id)!));
+      setFilter(currentFilter(project.reviews, byTask.get(id)!));
     });
   return (
     <section className="ev-study">
@@ -228,7 +187,7 @@ export function Study({ project, rows, lang, t, exit, open, save, download }: Pr
             const id = e.target.value;
             navigate(() => {
               setVersion(id);
-              if (!id) setFilter(currentFilter(project, job));
+              if (!id) setFilter(currentFilter(project.reviews, job));
             });
           }}
         >

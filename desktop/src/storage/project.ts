@@ -23,6 +23,7 @@ import {
 } from "../media/index.ts";
 import { exportData, feedback, issue, progressCSV, receive, resolve } from "../project/index.ts";
 import { checkDecisions, decide, exportReviews } from "../project/decisions.ts";
+import { checkGT, matchGT } from "../project/groundTruth.ts";
 import type { Project, ReviewPlan } from "../project/model.ts";
 import { checkLinks } from "../project/receive.ts";
 import { checkSelectedRooms, rows } from "../project/rows.ts";
@@ -40,7 +41,7 @@ function message(err: unknown) {
 function validateSnapshot(store: Store<Project>) {
   const p = shape<Project>(
     store.state,
-    "id name assets packages received reported disabled choices reviews",
+    "id name assets packages received reported disabled choices reviews groundTruth",
     "project",
   );
   check(id(p.id) && text(p.name), "project.id");
@@ -68,6 +69,14 @@ function validateSnapshot(store: Store<Project>) {
     assets.set(media.id, media);
   }
   check(sizes.size === assets.size, "media");
+  const gt = p.groundTruth;
+  if (gt !== undefined) {
+    check(gt && typeof gt === "object" && !Array.isArray(gt), "GT");
+    for (const [assetId, item] of Object.entries(gt)) {
+      check(assets.has(assetId), "GT.assetId");
+      checkGT(item, "GT." + assetId);
+    }
+  }
   const packages = new Set<string>();
   const jobs = new Map<string, { task: Job; manifest: Manifest }>();
   const targets = new Map<string, Omit<Job, "id">>();
@@ -261,6 +270,12 @@ export class ProjectFile {
       }
     }
     return { added, errors };
+  }
+
+  addGT(path: string) {
+    const { groundTruth, added } = matchGT(this.state, readJson(path));
+    if (added) this.store.commit({ ...this.state, groundTruth });
+    return added;
   }
 
   private stage(manifest: Manifest, path: string) {

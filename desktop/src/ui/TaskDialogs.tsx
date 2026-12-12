@@ -8,6 +8,22 @@ import { validateRing } from "../geometry/index.ts";
 import { AlertTriangle, Check, CircleCheck, Download, Pencil, TimerReset } from "lucide-react";
 import { completionLabel, Modal, Thumbnail, type Text } from "./common.tsx";
 
+export function SpecialCases({ kind, t }: { kind?: Space["kind"]; t: Text }) {
+  if (kind) return null;
+  const unavailable = t("暂未开放", "Unavailable");
+  return (
+    <div className="actions" role="group" aria-label={t("特殊情况", "Special cases")}>
+      <small className="hint">{unavailable}</small>
+      <button className="btn small" disabled title={unavailable}>
+        OOS
+      </button>
+      <button className="btn small" disabled title={unavailable}>
+        {t("门洞", "Doorway")}
+      </button>
+    </div>
+  );
+}
+
 export function progress(item: WorkItem, t: Text) {
   return {
     pending: t("待作答", "Not started"),

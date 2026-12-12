@@ -13,7 +13,10 @@ test("RV6 personal and GT overlays stay separate from votes and clear on the nex
   rows[3].status = "disabled";
   rows.unshift(row("E", undefined, "trial"));
   const { media } = rows[0].task;
-  const request = vi.fn(async (_:string, {taskId}:{taskId:string}) => ({ ok: true, value: compare(rows, taskId) }));
+  const request = vi.fn(async (_: string, { taskId }: { taskId: string }) => ({
+    ok: true,
+    value: compare(rows, taskId),
+  }));
   vi.stubGlobal("pano", { request });
   try {
     const { container } = render(
@@ -45,7 +48,7 @@ test("RV6 personal and GT overlays stay separate from votes and clear on the nex
     );
     const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
     click("按图对照 a.jpg");
-    expect(screen.getByLabelText<HTMLSelectElement>("共识任务").value).toBe("room");
+    expect((screen.getByLabelText("共识任务") as HTMLSelectElement).value).toBe("room");
     await screen.findByText("3 人纳入");
     click("查看标注 D");
     const layers = () =>
