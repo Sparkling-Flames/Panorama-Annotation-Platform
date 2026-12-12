@@ -10,6 +10,8 @@ import { FULL } from "./viewport.ts";
 import { checkDrawing } from "../validation/drawing.ts";
 import { addPair, closeRing } from "./editing.ts";
 import { unproject, updateBaselines } from "../geometry/index.ts";
+import { cornerAngle } from "../geometry/displacement.ts";
+import { project } from "../geometry/index.ts";
 
 const blank: Ring = { id: "room", closed: false, pairs: [] };
 const room = closeRing(
@@ -126,6 +128,58 @@ test("ED1 consecutive points commit once per pair; cancelling a half pair, dragg
   click("重做");
   expect(last().ring.pairs).toHaveLength(2);
 });
+test("ED2 locking X keeps the raw second click and moves both columns as one edit", () => {
+  const { canvas, last } = harness();
+  click("锁定 X");
+  pointer(canvas, 792, 100);
+  pointer(canvas, 8, 300);
+  const pair = last().ring.pairs[0];
+  expect(pair.bottom.u).toBe(pair.top.u);
+  expect(pair.bottom.original.u).toBeCloseTo(0.01);
+  expect(last().past).toHaveLength(1);
+  click("选择第 1 个角");
+  fireEvent.keyDown(canvas, { key: "ArrowRight" });
+  const { top, bottom } = last().ring.pairs[0];
+  expect(top.u).toBe(bottom.u);
+  expect(top.u).toBeCloseTo(pair.top.u + 1 / 1600, 7);
+  expect(top.v).toBe(pair.top.v);
+  checkDrawing(last(), false);
+  click("撤销");
+  expect(last().ring.pairs[0]).toEqual(pair);
+  click("锁定 X");
+});
+
+test("ED4 moving a corner to its final number follows its ID and undoes in one step", () => {
+  const { last } = harness(room);
+  click("选择第 4 个角");
+  fireEvent.change(screen.getByLabelText("移到第几位"), { target: { value: "2" } });
+  expect(last().ring.pairs.map(p => p.id)).toEqual([0,3,1,2].map(i => room.pairs[i].id));
+  expect(button("选择第 2 个角").getAttribute("aria-pressed")).toBe("true");
+  fireEvent.keyDown(document.activeElement!, { key: "z", ctrlKey: true });
+  expect(last().ring.pairs.map(p => p.id)).toEqual(room.pairs.map(p => p.id));
+});
+
+test("MA7 close and preview fits the whole ring beyond small shifts, then replays and undoes", () => {
+  const sketch = [[-1, -1], [1, -0.94], [1.17, 1], [-0.98, 1.04]].reduce((r, [x,z]) => {
+    const {top, bottom} = unproject(x, z, 2);
+    return addPair(r, top, bottom);
+  }, blank);
+  const {last} = harness(sketch, true);
+  click("闭合并预览整圈");
+  const before = last().ring;
+  expect(before.closed).toBe(true);
+  expect(before.pairs.map(p => p.bottom)).toEqual(sketch.pairs.map(p => p.bottom));
+  expect(last().previews[0].options).toEqual({ method: "straighten" });
+  expect(screen.getByText(/最大位移.*px/)).toBeTruthy();
+  click("采用建议");
+  expect(screen.getByText(/已采用.*4.*角/)).toBeTruthy();
+  const points = last().ring.pairs.map(project);
+  expect(points.map((_, i) => cornerAngle(points, i))).toEqual([90,90,90,90]);
+  checkDrawing(JSON.parse(JSON.stringify(last())), true);
+  click("撤销");
+  expect(last().ring).toEqual(before);
+});
+
 test("ED1/ED2 one downward stroke fixes the column and creates one undoable pair", () => {
   const { canvas, save, last } = harness();
   const start = { pointerId: 1, button: 0, clientX: 797, clientY: 77 };

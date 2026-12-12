@@ -13,6 +13,7 @@ import {
   isCurrent,
   openRing,
   movePair,
+  movePairTo,
   nudge,
   reposition,
   setClosure,
@@ -27,6 +28,16 @@ const add = (r: Ring, u: number, gap = false) =>
 const triangle = add(add(add(blank, 0.99), 0.2), 0.6);
 const ids = (r: Ring) => r.pairs.map((p) => p.id);
 const connected = (r: Ring) => r.pairs.filter((p) => !p.gapAfter).length;
+
+test("DR3/ED4 moving past both ends keeps the doorway intact", () => {
+  const ring = closeRing(add(add(triangle, 0.7), 0.8));
+  const [a,b,c,d,e] = ids(ring);
+  const r = setClosure(ring, edgeRef(ring, b)!, "door", "visible");
+  const moved = movePairTo(r, a, 2);
+  assert.deepEqual(ids(moved), [b,c,a,d,e]);
+  assert.deepEqual(moved.closure, r.closure);
+  assert.ok(moved.closed);
+});
 
 test("DR3/ED4: reversing a triangle keeps the opening, its walls and any existing gap", () => {
   const [a, b, c] = ids(triangle);
