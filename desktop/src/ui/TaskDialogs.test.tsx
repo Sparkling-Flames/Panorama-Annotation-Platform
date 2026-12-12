@@ -5,7 +5,7 @@ import { consent, createWork, current, finish, revise, saveDraft } from "../core
 import { addPair, closeRing } from "../editor/editing.ts";
 import { accept, discard, recordPreview } from "../core/history.ts";
 import { ENGINE_VERSION, fit, updateBaselines } from "../geometry/index.ts";
-import { FinishDialog, TaskList } from "./TaskDialogs.tsx";
+import { FinishDialog, SpecialCases, TaskList } from "./TaskDialogs.tsx";
 
 const t = (zh: string) => zh;
 function start() {
@@ -140,6 +140,15 @@ test("WR2–3 检查时显示将定稿的目标、完成程度和版本，任务
   expect(row.textContent).not.toContain("无法绘制");
   ui.rerender(<FinishDialog {...review(current(unable).draft!, 3)} />);
   expect(screen.getByText(/v3 · 无法绘制 · 空间结构不适用/)).toBeTruthy();
+});
+
+test("ED6 普通任务分别预留 OOS 和门洞，不占用双室任务的操作", () => {
+  const ui = render(<SpecialCases t={t} />);
+  for (const name of ["OOS", "门洞"]) {
+    expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
+  }
+  ui.rerender(<SpecialCases t={t} kind="doorway" />);
+  expect(screen.queryByRole("button")).toBeNull();
 });
 
 test("DR2–3 门洞必须闭合并选择一条封口，说明或部分作答不能代替，推测位置可定稿", () => {
