@@ -1,0 +1,99 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import { RotateCcw } from "lucide-react";
+import { createScene, type Failure, type MaterialMode } from "./scene.ts";
+import { labels, Tool, type Common } from "./shared.tsx";
+
+export function ModelPane({ src, lang, onSelect, room, proposal, selection }: Common) {
+  const t = labels(lang);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<ReturnType<typeof createScene> | null>(null);
+  const select = useRef(onSelect);
+  select.current = onSelect;
+  const [mode, setMode] = useState<MaterialMode>("white");
+  const [problem, setProblem] = useState<Failure | null>(null);
+  const [retry, setRetry] = useState(0);
+  const retryScene = () => setRetry((id) => id + 1);
+  useLayoutEffect(() => {
+    setProblem(null);
+    try {
+      const model = createScene(
+        canvas.current!,
+        src,
+        (s) => select.current(s),
+        setProblem,
+        retryScene,
+      );
+      scene.current = model;
+      return () => {
+        scene.current = null;
+        model.dispose();
+      };
+    } catch {
+      setProblem("webgl");
+    }
+  }, [src, retry]);
+  useLayoutEffect(() => {
+    try {
+      scene.current?.update({ room, proposal, selection, mode });
+    } catch {
+      setProblem("webgl");
+    }
+  }, [room, proposal, mode, selection, retry, src]);
+  const unavailable = problem && problem !== "texture";
+  const texturedError = problem === "texture" && mode === "texture";
+  return (
+    <div className="pe-model">
+      <canvas key={retry} ref={canvas} aria-label={t("房间三维模型", "3D room")} />
+      {unavailable ? (
+        <div className="pe-failure">
+          <p>
+            {problem === "context"
+              ? t(
+                  "WebGL 连接中断，二维编辑仍可用。",
+                  "WebGL context lost. You can still edit in 2D.",
+                )
+              : t("WebGL 不可用，请切换到俯视图。", "WebGL unavailable. Switch to the plan.")}
+          </p>
+          <Tool label={t("重试", "Retry")} onClick={retryScene}>
+            {t("重试", "Retry")}
+          </Tool>
+        </div>
+      ) : (
+        <>
+          <div className="pe-modes">
+            {(["white", "wire", "texture"] as const).map((value) => {
+              const label = {
+                white: t("白模", "Solid"),
+                wire: t("线框", "Wire"),
+                texture: t("纹理", "Texture"),
+              }[value];
+              return (
+                <Tool
+                  key={value}
+                  label={label}
+                  onClick={() => setMode(value)}
+                  active={mode === value}
+                >
+                  {label}
+                </Tool>
+              );
+            })}
+            <Tool label={t("重置视角", "Reset view")} onClick={() => scene.current?.fit()}>
+              <RotateCcw />
+            </Tool>
+          </div>
+          {texturedError && (
+            <span className="pe-empty">
+              {t("纹理不可用，已切回白模", "Texture unavailable. Showing solid.")}
+            </span>
+          )}
+          {!room.walls.length && !texturedError && (
+            <span className="pe-empty">
+              {t("连接两个墙角后查看墙面", "Connect two corners to preview walls")}
+            </span>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

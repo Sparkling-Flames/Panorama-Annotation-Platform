@@ -1,0 +1,173 @@
+import { CLOCK, FORMAT, INTERACTION, RELEASE } from "../contracts.ts";
+import type {
+  Draft,
+  Job,
+  Manifest,
+  ResponseItem,
+  Result,
+  Revision,
+  Work,
+  WorkItem,
+} from "../contracts.ts";
+import { validateDraft, validateResult, validateRevision } from "../validation/index.ts";
+import { discard } from "./history.ts";
+
+const now = () => new Date().toISOString();
+
+function initial(job: Job, previous?: Revision): Draft {
+  return {
+    id: crypto.randomUUID(),
+    parentId: previous?.id ?? null,
+    actual: previous?.actual ?? "specified",
+    outcome: previous?.outcome ?? "complete",
+    note: previous?.note ?? "",
+    drawing: {
+      ring: previous?.ring ??
+        job.source?.ring ?? { id: crypto.randomUUID(), closed: false, pairs: [] },
+      past: [],
+      future: [],
+      previews: [],
+      sequence: 0,
+    },
+    effort: { rule: CLOCK, sessions: [] },
+  };
+}
+
+export function createWork(manifest: Manifest): Work {
+  return {
+    manifest,
+    consent: null,
+    selected: manifest.tasks[0].id,
+    items: Object.fromEntries(
+      manifest.tasks.map((j) => [j.id, { draft: null, revisions: [], skipped: false }]),
+    ),
+  };
+}
+export const current = (work: Work) => work.items[work.selected];
+function getJob(work: Work, id = work.selected) {
+  if (!work.consent) throw Error("请先确认任务告知 / Confirm the notice first");
+  const job = work.manifest.tasks.find((j) => j.id === id);
+  if (!job) throw Error("没有这项分配 / Unknown assignment");
+  return job;
+}
+function replace(work: Work, update: Partial<WorkItem>, id = work.selected): Work {
+  return { ...work, items: { ...work.items, [id]: { ...work.items[id], ...update } } };
+}
+export function consent(work: Work): Work {
+  if (work.consent) return work;
+  return select(
+    { ...work, consent: { version: work.manifest.notice.version, at: now() } },
+    work.selected,
+  );
+}
+
+function retire(w: Work, action: "invalidated" | "interrupted" = "invalidated") {
+  const d = current(w).draft;
+  if (!d) return w;
+  const drawing = discard(d.drawing, action);
+  return drawing === d.drawing ? w : replace(w, { draft: { ...d, drawing } });
+}
+export const reopen = (w: Work) => retire(w, "interrupted");
+
+export function select(work: Work, id: string): Work {
+  const job = getJob(work, id);
+  const from = retire(work);
+  const item = from.items[id];
+  return replace(
+    { ...from, selected: id },
+    {
+      skipped: false,
+      draft: item.draft ?? (item.revisions.length ? null : initial(job)),
+      ...(job.source ? { feedbackOpenedAt: item.feedbackOpenedAt ?? now() } : {}),
+    },
+  );
+}
+export function skip(work: Work): Work {
+  getJob(work);
+  const tasks = work.manifest.tasks;
+  const pos = tasks.findIndex((j) => j.id === work.selected);
+  const next = [...tasks.slice(pos + 1), ...tasks.slice(0, pos)].find(
+    (j) => !work.items[j.id].revisions.length && !work.items[j.id].skipped,
+  );
+  const marked = replace(retire(work), { skipped: true });
+  return next ? select(marked, next.id) : marked;
+}
+export function revise(work: Work) {
+  const job = getJob(work);
+  const item = current(work);
+  if (item.draft || !item.revisions.length) throw Error("没有可供修订的定稿 / No revision to edit");
+  return replace(work, { draft: initial(job, item.revisions.at(-1)), skipped: false });
+}
+export function cancelRevision(work: Work) {
+  if (!current(work).draft?.parentId) throw Error("不能丢弃初稿 / Cannot discard a first draft");
+  return replace(work, { draft: null, skipped: false });
+}
+export function saveDraft(work: Work, id: string, value: unknown): Work {
+  const job = getJob(work, id);
+  const draft = validateDraft(value, job);
+  const stored = current(work).draft;
+  if (
+    id !== work.selected ||
+    !stored ||
+    draft.id !== stored.id ||
+    draft.parentId !== stored.parentId ||
+    draft.drawing.sequence < stored.drawing.sequence
+  )
+    throw Error("草稿已过期 / Stale edit");
+  return replace(work, { draft, skipped: false });
+}
+export function finish(work: Work) {
+  const job = getJob(work);
+  const item = current(retire(work));
+  const draft = item.draft;
+  if (!draft) throw Error("已经定稿 / Already finalized");
+  // A recovery copy can be edited independently. A shared draft ID cannot identify both finals.
+  const revision: Revision = {
+    id: crypto.randomUUID(),
+    assignmentId: job.id,
+    parentId: draft.parentId,
+    createdAt: now(),
+    ...(job.source ? { sourceRevisionId: job.source.revisionId } : {}),
+    actual: draft.actual,
+    outcome: draft.outcome,
+    note: draft.note.trim(),
+    ring: draft.drawing.ring,
+    previews: draft.drawing.previews,
+    program: RELEASE,
+    interaction: INTERACTION,
+    effort: draft.effort,
+  };
+  validateRevision(revision, job);
+  return replace(work, { draft: null, skipped: false, revisions: [...item.revisions, revision] });
+}
+export function stateOf(item: WorkItem): ResponseItem["state"] {
+  if (item.revisions.length) return item.draft ? "revising" : "final";
+  return item.skipped ? "skipped" : item.draft ? "draft" : "pending";
+}
+export function resultFor(work: Work): Result {
+  const { projectId, packageId, batchId, participantId, tasks } = work.manifest;
+  return validateResult(
+    {
+      format: "panoresult",
+      version: FORMAT,
+      projectId,
+      packageId,
+      batchId,
+      participantId,
+      consent: work.consent,
+      exportedAt: now(),
+      items: tasks.map((j) => {
+        const item = work.items[j.id];
+        return {
+          assignmentId: j.id,
+          taskId: j.taskId,
+          assetId: j.media.id,
+          ...(item.feedbackOpenedAt ? { feedbackOpenedAt: item.feedbackOpenedAt } : {}),
+          state: stateOf(item),
+          revisions: item.revisions,
+        };
+      }),
+    },
+    work.manifest,
+  );
+}

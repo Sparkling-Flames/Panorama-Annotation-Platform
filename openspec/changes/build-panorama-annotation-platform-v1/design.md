@@ -1,3 +1,5 @@
+> **2026-12-12 已暂停。** 下文记录旧版范围和当时的实施进度，未验收、未同步、未归档。Windows 离线版另见[重构提案](../rebuild-offline-panorama-platform/proposal.md)，旧授权和任务勾选不转入新变更。
+
 ## Context
 
 当前生产标注依赖云端 Label Studio 社区版、用户脚本、独立 3D viewer 和客户端累计时间。它能支撑当前论文实验，但难以可靠约束“工人只见本人任务”、Manual/Semi 数据隔离、规范化领域几何、提交后可修订、断网计时、动态追加共识和在线画像。新平台必须在 `D:\Work\Panorama-Annotation-Platform` 独立建设，当前 `D:\Work\HOHONET`、Label Studio 和论文协议继续原样运行。

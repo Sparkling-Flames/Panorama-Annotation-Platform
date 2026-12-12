@@ -1,0 +1,5 @@
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: { include: ["src/**/*.test.tsx"], environment: "jsdom", globals: true, restoreMocks: true },
+});

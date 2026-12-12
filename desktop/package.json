@@ -1,0 +1,43 @@
+{
+  "name": "panorama-layout-offline",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Windows 离线全景标注与复核首版",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "package": "node scripts/package.mjs",
+    "example": "node scripts/example.mjs --zip",
+    "release": "node scripts/package.mjs && node scripts/example.mjs --zip",
+    "guide": "node scripts/guide.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=3 \"src/**/*.test.ts\" tests/packaging.test.mjs && vitest run --pool=threads",
+    "test:portable": "node --test tests/portable.test.mjs",
+    "test:release": "node --test --test-concurrency=1 tests/portable.test.mjs tests/readonly.test.mjs tests/manual.test.mjs tests/flow.test.mjs tests/structure.test.mjs tests/closing.test.mjs tests/preview.test.mjs"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "7.0.0",
+    "@testing-library/react": "16.3.2",
+    "@types/node": "26.1.2",
+    "@types/pngjs": "6.0.5",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "0.185.4",
+    "electron": "45.7.0",
+    "esbuild": "0.28.2",
+    "jsdom": "30.0.1",
+    "playwright": "1.62.0",
+    "resedit": "3.1.1",
+    "typescript": "6.0.3",
+    "vitest": "4.1.10"
+  },
+  "dependencies": {
+    "fflate": "0.8.2",
+    "jpeg-js": "0.4.4",
+    "lucide-react": "1.90.0",
+    "pngjs": "7.0.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "three": "0.185.1"
+  }
+}

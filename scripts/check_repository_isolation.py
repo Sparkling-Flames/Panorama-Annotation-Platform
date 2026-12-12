@@ -18,6 +18,7 @@ EXECUTABLE_ROOTS = {
     "backend",
     "deploy",
     "deployment",
+    "desktop",
     "e2e",
     "frontend",
     "infra",

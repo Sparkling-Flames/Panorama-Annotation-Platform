@@ -1,0 +1,491 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Crosshair,
+  Eye,
+  EyeOff,
+  Hand,
+  Minus,
+  MousePointer2,
+  PenLine,
+  Plus,
+  Redo2,
+  RotateCcw,
+  ScanLine,
+  Scissors,
+  Undo2,
+  Unlink,
+  Waypoints,
+  X,
+} from "lucide-react";
+import type { Drawing, FitOptions, Lang, Ring, UV } from "../model.ts";
+import { ENGINE_VERSION, fit, updateBaselines, type Issue } from "../geometry/index.ts";
+import {
+  addPair,
+  closeRing,
+  deletePair,
+  edgeRef,
+  insertPair,
+  isCurrent,
+  nudge,
+  openRing,
+  reposition,
+  type Edge,
+  type End,
+  type Selection,
+} from "./editing.ts";
+import { accept, commit, discard, pending, recordPreview, redo, undo } from "../core/history.ts";
+import { surfaces } from "./projections.ts";
+import { FULL, zoom } from "./viewport.ts";
+import { labels, Tool, type Common } from "./shared.tsx";
+import { Panorama } from "./Panorama.tsx";
+import { CornerStrip, PreviewPane } from "./Panels.tsx";
+import { Inspector } from "./Inspector.tsx";
+import { Assistance, staleSelection, type Constraints } from "./Assistance.tsx";
+import "./editor.css";
+
+export type EditorProps = {
+  src: string;
+  width: number;
+  height: number;
+  lang: Lang;
+  assist: boolean;
+  value: Drawing;
+  onChange: (value: Drawing) => void;
+  readOnly?: boolean;
+  readOnlyToolbar?: ReactNode;
+  overlay?: Ring;
+  onBusy?: (busy: boolean) => void;
+};
+
+function canAppend(r: Ring) {
+  return !r.closed && (!r.pairs.length || !!r.pairs.at(-1)?.gapAfter);
+}
+
+export function Editor({
+  src,
+  width,
+  height,
+  lang,
+  assist,
+  value,
+  onChange,
+  readOnly = false,
+  readOnlyToolbar,
+  overlay,
+  onBusy,
+}: EditorProps) {
+  const t = labels(lang);
+  const { ring } = value;
+  const host = useRef<HTMLDivElement>(null);
+  const { pairs } = ring;
+  const n = pairs.length;
+  const room = useMemo(() => surfaces(ring), [ring]);
+  const [adding, setAdding] = useState(canAppend(ring));
+  const [insertion, setInsertion] = useState<Edge>();
+  const [upper, setUpper] = useState<UV>();
+  const [breakBefore, setBreak] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [picked, setPicked] = useState<(Selection & { edge?: Edge }) | null>(null);
+  const [view, setView] = useState(FULL);
+  const [panel, setPanel] = useState(false);
+  const [scope, setScope] = useState<Constraints>({});
+  const [problems, setProblems] = useState<Issue[]>([]);
+  const [showFit, setShow] = useState(true);
+  const [expanded, setExpanded] = useState(false);
+  const follow = useRef<((point: UV) => void) | null>(null);
+  const busy = dragging || !!upper;
+  const add = !readOnly && adding && (!!insertion || canAppend(ring));
+  const supportsFit = assist && !readOnly;
+  const preview = supportsFit ? pending(value) : undefined;
+  const comparison = readOnly ? overlay : preview?.output;
+  const visible = readOnly && readOnlyToolbar != null ? true : showFit;
+  const proposal = useMemo(
+    () => (visible && comparison ? surfaces(comparison) : undefined),
+    [visible, comparison],
+  );
+  const active = pairs.find((p) => p.id === picked?.id);
+  const selection = active && (!picked?.edge || isCurrent(ring, picked.edge)) ? picked : null;
+  const selectedPoint = selection
+    ? active?.[selection.part === "top" ? "top" : "bottom"]
+    : undefined;
+  const status = useRef(onBusy);
+  status.current = onBusy;
+  useEffect(() => {
+    status.current?.(busy);
+  }, [busy]);
+  useEffect(() => () => status.current?.(false), []);
+  function select(s: Selection) {
+    if (busy) return;
+    setPicked(s.part === "wall" ? { ...s, edge: edgeRef(ring, s.id) } : s);
+    setAdding(false);
+    setInsertion(undefined);
+    setBreak(false);
+    const pair = pairs.find((p) => p.id === s.id);
+    if (pair && view.zoom > 1) {
+      const uv = pair[s.part === "top" ? "top" : "bottom"];
+      setView({ ...uv, zoom: view.zoom });
+    }
+  }
+  function edit(next: Ring) {
+    if (readOnly || next === ring) return;
+    onChange(commit(value, updateBaselines(ring, next)));
+    setProblems([]);
+    setShow(true);
+    if (!next.closed) setPanel(false);
+  }
+  function move(id: string, end: End, p: UV) {
+    if (readOnly) return;
+    edit(reposition(ring, id, end, p));
+    setPicked({ id, part: end });
+  }
+  function cancelPair() {
+    setUpper(undefined);
+    setBreak(false);
+    if (insertion) {
+      setInsertion(undefined);
+      setAdding(false);
+    }
+  }
+  function changeMode(adding: boolean) {
+    if (busy) return;
+    cancelPair();
+    setAdding(adding);
+    if (adding) setPanel(false);
+  }
+  function toggleClosed() {
+    if (readOnly || busy) return;
+    cancelPair();
+    const opening = ring.closed || (n >= 3 && !pairs.at(-1)?.gapAfter);
+    edit(opening ? openRing(ring) : closeRing(ring));
+    setAdding(opening);
+  }
+  function place(point: UV, target?: Selection) {
+    if (!add) {
+      if (target) select(target);
+      else setPicked(null);
+      return;
+    }
+    if (!upper) {
+      if (!insertion && n >= 3 && target?.id === pairs[0].id && target.part !== "wall")
+        toggleClosed();
+      else setUpper(point);
+      return;
+    }
+    const next = insertion
+      ? insertPair(ring, insertion, upper, point)
+      : addPair(ring, upper, point, breakBefore);
+    if (next !== ring) {
+      const i = insertion ? pairs.findIndex((p) => p.id === insertion.first) + 1 : n;
+      edit(next);
+      setPicked({ id: next.pairs[i].id, part: "bottom" });
+    }
+    cancelPair();
+  }
+  function travel(step: typeof undo) {
+    if (readOnly || busy) return;
+    const next = step(value);
+    if (next === value) return;
+    cancelPair();
+    setProblems([]);
+    setPanel(false);
+    setShow(true);
+    if (!next.ring.pairs.length) setAdding(true);
+    if (next.ring.closed) setAdding(false);
+    onChange(next);
+  }
+  function closePanel() {
+    if (preview) onChange(discard(value, "dismissed"));
+    setProblems([]);
+    setPanel(false);
+    setShow(true);
+  }
+  function request(options: FitOptions) {
+    if (!supportsFit || busy || staleSelection(ring, scope)) return;
+    const result = fit(ring, options);
+    if (!result.ok) {
+      setProblems(result.issues);
+      const ids = result.issues[0]?.ids;
+      if (ids?.length) select({ id: ids[0], part: ids.length > 1 ? "wall" : "bottom" });
+      return;
+    }
+    setProblems([]);
+    setShow(true);
+    onChange(recordPreview(value, options, result, ENGINE_VERSION, supportsFit));
+  }
+  const panelVisible = supportsFit && (panel || !!preview);
+  const onKey = (e: KeyboardEvent) => {
+    if (readOnly || e.defaultPrevented || e.isComposing || e.altKey) return;
+    const target = e.target instanceof Element ? e.target : document.activeElement;
+    if (!target || !host.current?.contains(target)) return;
+    if (target.closest("input,textarea,select,[contenteditable=true]")) return;
+    if (document.querySelector('dialog[open], [aria-modal="true"], .veil.busy')) return;
+    const cmd = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    if (key === "escape" && !dragging) {
+      if (upper || insertion || breakBefore) cancelPair();
+      else if (panelVisible) closePanel();
+      else changeMode(false);
+    } else if (busy) return;
+    else if (cmd && key === "z") travel(e.shiftKey ? redo : undo);
+    else if (cmd && key === "y") travel(redo);
+    else if (cmd) return;
+    else if (key === "a" && canAppend(ring)) changeMode(true);
+    else if (key === "v") changeMode(false);
+    else if (insertion) return;
+    else if (active && selection && selection.part !== "wall" && key === "delete")
+      edit(deletePair(ring, active.id));
+    else if (active && selection && selection.part !== "wall") {
+      const next = nudge(active[selection.part], e.key, e.shiftKey, width, height);
+      if (!next) return;
+      move(active.id, selection.part, next);
+    } else return;
+    e.preventDefault();
+  };
+  useEffect(() => {
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  const common: Common = { src, lang, room, proposal, selection, onSelect: select };
+  const gapAfterLast = pairs.at(-1)?.gapAfter;
+  const willOpen = ring.closed || (n >= 3 && !gapAfterLast);
+  const closeLabel = ring.closed
+    ? t("重新打开", "Reopen")
+    : willOpen
+      ? t("断开首尾", "Break last wall")
+      : t("闭合轮廓", "Close outline");
+  const fitLabel = t("曼哈顿规整", "Manhattan fit");
+  const cancelLabel = t("取消本对", "Cancel pair");
+  const insertIndex = insertion ? pairs.findIndex((p) => p.id === insertion.first) + 1 : undefined;
+  const number = insertIndex !== undefined ? insertIndex + 1 : n + 1;
+  const hint = add
+    ? (insertion
+        ? t("插入 · ", "Insert · ")
+        : breakBefore
+          ? t("断开后续画 · ", "New segment · ")
+          : "") +
+      (upper
+        ? t("请点第 " + number + " 角的下端", "Corner " + number + " · floor point")
+        : t("请点第 " + number + " 角的上端", "Corner " + number + " · ceiling point"))
+    : readOnly
+      ? t("只读查看，可选择墙角或墙面", "Read only · select a corner or wall")
+      : dragging
+        ? t("松开移动端点，Esc 取消", "Release to move, Esc to cancel")
+        : t("选中端点后拖动或用方向键微调", "Drag a point or nudge with arrow keys");
+  const source = visible && comparison;
+  return (
+    <div ref={host} className={"pe-root" + (expanded ? " pe-expanded" : "")} lang={lang}>
+      <div className="pe-main">
+        <div className={readOnly ? "pe-toolbar pe-readonly" : "pe-toolbar"}>
+          {!readOnly ? (
+            <>
+              <Tool
+                label={t("连续添加", "Add corners")}
+                hint="A"
+                active={add}
+                disabled={busy || !canAppend(ring)}
+                onClick={() => changeMode(true)}
+              >
+                <PenLine />
+                <span>{t("连续添加", "Add")}</span>
+                <kbd>A</kbd>
+              </Tool>
+              <Tool
+                label={t("选择", "Select")}
+                hint="V"
+                active={!add}
+                disabled={busy}
+                onClick={() => changeMode(false)}
+              >
+                <MousePointer2 />
+                <span>{t("选择", "Select")}</span>
+                <kbd>V</kbd>
+              </Tool>
+              <i />
+              <Tool
+                label={t("撤销", "Undo")}
+                hint="Ctrl + Z"
+                disabled={busy || !value.past.length}
+                onClick={() => travel(undo)}
+              >
+                <Undo2 />
+              </Tool>
+              <Tool
+                label={t("重做", "Redo")}
+                hint="Ctrl + Shift + Z"
+                disabled={busy || !value.future.length}
+                onClick={() => travel(redo)}
+              >
+                <Redo2 />
+              </Tool>
+              <i />
+              <Tool
+                label={t("此处断开", "Break here")}
+                active={breakBefore}
+                disabled={busy || !n || !canAppend(ring) || !!insertion}
+                onClick={() => {
+                  setBreak(!breakBefore);
+                  setAdding(true);
+                }}
+              >
+                <Scissors />
+                <span>{t("此处断开", "Break")}</span>
+              </Tool>
+              <Tool label={closeLabel} disabled={busy || n < 3} onClick={toggleClosed}>
+                {willOpen ? <Unlink /> : <Waypoints />}
+                <span>{closeLabel}</span>
+              </Tool>
+              <span className="pe-grow" />
+              {supportsFit && (
+                <Tool
+                  label={fitLabel}
+                  kind="pe-assist-button"
+                  active={panelVisible}
+                  disabled={busy}
+                  onClick={() => (panelVisible ? closePanel() : setPanel(true))}
+                >
+                  <ScanLine />
+                  <span>{fitLabel}</span>
+                </Tool>
+              )}
+            </>
+          ) : (
+            (readOnlyToolbar ?? (
+              <>
+                <Hand />
+                <strong>{t("查看轮廓", "Inspect layout")}</strong>
+                <span className="pe-grow" />
+                {overlay && (
+                  <Tool
+                    label={t("显示对照", "Show overlay")}
+                    active={showFit}
+                    onClick={() => setShow(!showFit)}
+                  >
+                    {showFit ? <Eye /> : <EyeOff />}
+                    {t("显示对照", "Compare")}
+                  </Tool>
+                )}
+              </>
+            ))
+          )}
+        </div>
+        <Panorama
+          {...common}
+          view={view}
+          setView={setView}
+          add={add}
+          readOnly={readOnly}
+          half={upper}
+          onClickAt={place}
+          onMove={move}
+          onHover={(p) => follow.current?.(p)}
+          onDragging={setDragging}
+          onSelect={(s) => setPicked(s)}
+        />
+        <div className="pe-status">
+          {source ? (
+            <div className="pe-legend">
+              <span>{t("当前", "Current")}</span>
+              <span>{readOnly ? t("对照", "Overlay") : t("规整建议", "Proposed")}</span>
+            </div>
+          ) : (
+            <>
+              <Crosshair className="pe-accent" />
+              <span className="pe-hint" role="status">
+                {hint}
+              </span>
+            </>
+          )}
+          {(upper || insertion) && (
+            <Tool label={cancelLabel} hint="Esc" onClick={cancelPair}>
+              <X />
+              {cancelLabel}
+              <kbd>Esc</kbd>
+            </Tool>
+          )}
+          <span className="pe-grow" />
+          <Tool
+            label={t("缩小", "Zoom out")}
+            disabled={view.zoom <= 1}
+            onClick={() => setView(zoom({ width: 2, height: 1 }, view, 0.8))}
+          >
+            <Minus />
+          </Tool>
+          <span className="pe-percent">{Math.round(view.zoom * 100)}%</span>
+          <Tool
+            label={t("放大", "Zoom in")}
+            disabled={view.zoom >= 24}
+            onClick={() => setView(zoom({ width: 2, height: 1 }, view, 1.25))}
+          >
+            <Plus />
+          </Tool>
+          <Tool label={t("恢复全景", "Fit image")} onClick={() => setView(FULL)}>
+            <RotateCcw />
+          </Tool>
+        </div>
+        <CornerStrip lang={lang} ring={ring} selection={selection} busy={busy} select={select} />
+      </div>
+      <div className="pe-aside">
+        <PreviewPane
+          {...common}
+          width={width}
+          add={add}
+          readOnly={readOnly}
+          expanded={expanded}
+          setExpanded={setExpanded}
+          axis={showFit ? preview?.angle : undefined}
+          follow={follow}
+          point={selectedPoint ?? upper ?? view}
+          fallback={upper ?? view}
+          onPick={(point) => {
+            if (readOnly) return;
+            if (add) place(point);
+            else if (active && selection && selection.part !== "wall")
+              move(active.id, selection.part, point);
+          }}
+        />
+        <div className="pe-inspector">
+          {panelVisible ? (
+            <Assistance
+              {...common}
+              scope={scope}
+              preview={preview}
+              problems={problems}
+              close={closePanel}
+              edit={edit}
+              show={showFit}
+              toggle={() => setShow(!showFit)}
+              request={request}
+              change={(next) => {
+                if (preview) onChange(discard(value, "invalidated"));
+                setProblems([]);
+                setScope(next);
+              }}
+              adopt={() => {
+                if (!preview) return;
+                onChange(accept(value, preview.id, supportsFit));
+                setPanel(false);
+                setShow(true);
+              }}
+            />
+          ) : (
+            <Inspector
+              {...common}
+              edit={edit}
+              width={width}
+              height={height}
+              busy={busy || !!insertion}
+              assist={supportsFit}
+              readOnly={readOnly}
+              insert={(edge) => {
+                if (busy || !isCurrent(ring, edge)) return;
+                setInsertion(edge);
+                setBreak(false);
+                setAdding(true);
+              }}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

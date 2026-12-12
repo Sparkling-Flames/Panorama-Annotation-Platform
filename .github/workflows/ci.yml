@@ -8,6 +8,27 @@ permissions:
   contents: read
 
 jobs:
+  windows-desktop:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build both portable programs without local practice data
+        run: |
+          if (-not (Test-Path -LiteralPath node_modules/electron/dist/electron.exe)) {
+            node node_modules/electron/install.js
+          }
+          npm run package
+      - run: npm run test:portable
+
   python-quality:
     runs-on: ubuntu-latest
     services:

@@ -1,0 +1,112 @@
+import { FORMAT, RELEASE } from "../contracts.ts";
+import type { Project, Receipt } from "../contracts.ts";
+import { groupBy, rows } from "./rows.ts";
+
+function version(receipt: Receipt) {
+  const { previews, ring, effort } = receipt.revision;
+  const active = previews.filter((p) => ["accepted", "redone"].includes(p.actions.at(-1)!));
+  return {
+    ...receipt,
+    assistance: {
+      shown: previews.length > 0,
+      accepted: previews.some((p) => p.actions.includes("accepted")),
+      undone: previews.some((p) => p.actions.includes("undone")),
+      activePreviewIds: active.map((p) => p.id),
+      retainedEndpointIds: ring.pairs
+        .flatMap((pair) => [pair.top, pair.bottom])
+        .filter((p) => p.source === "assist")
+        .map((p) => p.id),
+    },
+    timing: {
+      observedMs: effort.sessions.length
+        ? effort.sessions.reduce((sum, s) => sum + s.activeMs, 0)
+        : null,
+      interrupted: effort.sessions.some((s) => s.interrupted),
+      anomaly: effort.sessions.some((s) => s.anomaly),
+    },
+  };
+}
+
+function batchRows(project: Project, batchId?: string) {
+  if (batchId === undefined) return rows(project);
+  const packages = project.packages.filter((m) => m.batchId === batchId);
+  if (!packages.length) throw new Error("未找到所选批次 / Unknown batch");
+  return rows({ ...project, packages });
+}
+
+/** One assignment per row. An explicit record ID distinguishes same-version collisions. */
+export function exportData(project: Project, batchId?: string) {
+  const choices = groupBy(project.choices, (c) => c.assignmentId);
+  const selected = batchRows(project, batchId);
+  return {
+    format: "panorama-individual-responses",
+    version: FORMAT,
+    program: RELEASE,
+    projectId: project.id,
+    assignments: selected.map(({ manifest, task, receipts, status, selected, reason }) => ({
+      batchId: manifest.batchId,
+      packageId: manifest.packageId,
+      participantId: manifest.participantId,
+      noticeVersion: manifest.notice.version,
+      task,
+      status,
+      reason,
+      reported: project.reported[task.id],
+      selectedRecordId: selected?.recordId ?? null,
+      choices: choices.get(task.id) ?? [],
+      versions: receipts.map(version),
+    })),
+  };
+}
+
+function cell(value: string | number) {
+  const text = String(value);
+  // A code supplied by another person must not become a formula when opened in Excel.
+  const safe = /^\s*[=+@-]/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
+
+export function progressCSV(project: Project, batchId?: string): string {
+  const header = [
+    "batch_id",
+    "package_id",
+    "participant_id",
+    "asset_id",
+    "task_id",
+    "assignment_id",
+    "purpose",
+    "condition",
+    "kind",
+    "status",
+    "reported",
+    "versions",
+    "selected_record_id",
+    "outcome",
+    "actual",
+    "feedback_opened",
+    "reason",
+  ];
+  const selectedRows = batchRows(project, batchId);
+  const records = selectedRows.map(({ manifest, task, receipts, selected, status, reason }) => [
+    manifest.batchId,
+    manifest.packageId,
+    manifest.participantId,
+    task.media.id,
+    task.taskId,
+    task.id,
+    task.purpose,
+    task.assist ? "optional" : "manual",
+    task.source ? "feedback" : "initial",
+    status,
+    project.reported[task.id] ?? "",
+    receipts.length,
+    selected?.recordId ?? "",
+    selected?.revision.outcome ?? "",
+    selected?.revision.actual ?? "",
+    receipts.some((r) => r.feedbackOpenedAt) ? "reported" : "",
+    reason ?? "",
+  ]);
+  return (
+    "\ufeff" + [header, ...records].map((line) => line.map(cell).join(",")).join("\r\n") + "\r\n"
+  );
+}

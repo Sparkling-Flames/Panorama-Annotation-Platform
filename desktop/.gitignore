@@ -1,0 +1,14 @@
+# Personal packages and local records must not be committed.
+*.panotask
+*.panoproj
+*.panowork
+*.panobackup
+*.panoresult
+*.panoproj-*
+*.panowork-*
+*.sqlite
+*.sqlite-*
+
+# Local panoramas, click coordinates and machine-specific paths.
+/samples/*
+!/samples/README.md

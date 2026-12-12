@@ -1,0 +1,104 @@
+import { FORMAT, type Job, type Manifest, type Media, type Policy } from "../contracts.ts";
+import { checkRing } from "./drawing.ts";
+import { check, counter, id, incompatible, participantCode, shape, text } from "./fields.ts";
+
+export function mediaFile(id: string, mime: Media["mime"]) {
+  return "media/" + id + (mime === "image/png" ? ".png" : ".jpg");
+}
+
+export function checkMediaFields(m: Media, path: string) {
+  check(id(m.id), path + ".id");
+  check(m.mime === "image/png" || m.mime === "image/jpeg", path + ".mime");
+  check(m.file === mediaFile(m.id, m.mime), path + ".file");
+  check(
+    counter(m.height) && m.height > 0 && counter(m.width) && m.width === m.height * 2,
+    path + ".width",
+  );
+  check(counter(m.bytes) && m.bytes > 0, path + ".bytes");
+}
+
+export function validPolicy({ purpose, assist, target, instruction }: Policy) {
+  return (
+    (purpose === "trial" || purpose === "formal") &&
+    typeof assist === "boolean" &&
+    text(target) &&
+    typeof instruction === "string"
+  );
+}
+
+export function requirements(tasks: Job[]) {
+  const required = ["single-room"];
+  if (tasks.some((t) => t.assist)) required.push("manhattan");
+  if (tasks.some((t) => t.source)) required.push("feedback");
+  return required;
+}
+
+function task(job: Job, path: string) {
+  shape(job, "id taskId purpose target instruction assist media source", path);
+  check(id(job.id) && id(job.taskId), path + ".id");
+  check(validPolicy(job), path + ".policy");
+  shape(job.media, "id file mime width height bytes", path + ".media");
+  checkMediaFields(job.media, path + ".media");
+  const source = job.source;
+  if (source !== undefined) {
+    shape(source, "assignmentId revisionId recordId ring feedback", path + ".source");
+    check(
+      id(source.assignmentId) &&
+        source.assignmentId !== job.id &&
+        id(source.revisionId) &&
+        id(source.recordId),
+      path + ".source.id",
+    );
+    check(text(source.feedback), path + ".source.feedback");
+    checkRing(source.ring, job.assist, false, path + ".source.ring");
+  }
+}
+
+export function validateManifest(value: unknown): Manifest {
+  const m = shape<Manifest>(
+    value,
+    "format version projectId batchId packageId participantId requires notice tasks",
+    "manifest",
+  );
+  check(m.format === "panotask" && m.version === FORMAT, "manifest.version", incompatible);
+  check(id(m.projectId) && id(m.batchId) && id(m.packageId), "manifest.id");
+  check(participantCode(m.participantId), "participantId");
+  shape(m.notice, "version text", "notice");
+  check(text(m.notice.version) && text(m.notice.text), "notice");
+  check(Array.isArray(m.tasks) && m.tasks.length, "tasks");
+  const assigned = new Set<string>(),
+    tasks = new Set<string>(),
+    assets = new Map<string, Media>();
+  for (const [i, job] of m.tasks.entries()) {
+    const path = "tasks[" + i + "]";
+    task(job, path);
+    check(
+      !assigned.has(job.id) && !tasks.has(job.taskId),
+      path + ".id",
+      "分配或任务重复 / Duplicate assignment or task",
+    );
+    assigned.add(job.id);
+    tasks.add(job.taskId);
+    const image = job.media,
+      known = assets.get(image.id);
+    if (known)
+      check(
+        image.file === known.file && image.bytes === known.bytes && image.width === known.width,
+        path + ".media",
+        "同一素材记录冲突 / Conflicting media metadata",
+      );
+    assets.set(image.id, image);
+  }
+  for (const job of m.tasks) {
+    if (job.source) check(!assigned.has(job.source.assignmentId), "source.assignmentId");
+  }
+  const needed = requirements(m.tasks);
+  check(
+    Array.isArray(m.requires) &&
+      m.requires.length === needed.length &&
+      needed.every((x) => m.requires.includes(x)),
+    "requires",
+    incompatible,
+  );
+  return m;
+}

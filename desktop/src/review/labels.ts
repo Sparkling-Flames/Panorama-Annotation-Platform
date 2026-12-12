@@ -1,0 +1,51 @@
+import type { Receipt, Revision } from "../contracts.ts";
+import type { Preview, PreviewAction } from "../model.ts";
+import type { Text } from "../ui/common.tsx";
+
+export function actionName(action: PreviewAction, t: Text) {
+  return {
+    shown: t("已展示", "Shown"),
+    dismissed: t("已放弃", "Dismissed"),
+    invalidated: t("已失效", "Invalidated"),
+    interrupted: t("已中断", "Interrupted"),
+    accepted: t("已采用", "Accepted"),
+    undone: t("已撤销", "Undone"),
+    redone: t("已重做", "Redone"),
+  }[action];
+}
+
+export function decision(preview: Preview, t: Text) {
+  return actionName(preview.actions.at(-1)!, t);
+}
+
+export function kind(rev: Revision, t: Text) {
+  if (rev.sourceRevisionId)
+    return rev.parentId ? t("返工修订", "Rework edit") : t("返工首版", "Rework");
+  return rev.parentId ? t("自主修订", "Revision") : t("首答", "Initial");
+}
+
+export function receiptLabel(r: Receipt, t: Text) {
+  const id = r.recordId.length > 16 ? r.recordId.slice(0, 8) : r.recordId;
+  return kind(r.revision, t) + " · " + id;
+}
+
+export function target(rev: Revision, t: Text) {
+  if (rev.actual === "specified") return t("按指定目标", "As assigned");
+  if (rev.actual === "unclear") return t("目标不明", "Unclear target");
+  return t("结构不适用", "Unsuitable geometry");
+}
+
+export function status(rev: Revision, t: Text) {
+  return {
+    complete: t("完整", "Complete"),
+    partial: t("部分", "Partial"),
+    unable: t("无法绘制", "Unable to draw"),
+  }[rev.outcome];
+}
+
+export function duration(rev: Revision, t: Text) {
+  const sessions = rev.effort.sessions;
+  if (!sessions.length) return t("无计时记录", "Not timed");
+  const seconds = Math.floor(sessions.reduce((sum, s) => sum + s.activeMs, 0) / 1000);
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}

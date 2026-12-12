@@ -1,0 +1,246 @@
+import { useState } from "react";
+import { ArrowUpRight } from "lucide-react";
+import type { Receipt } from "../contracts.ts";
+import type { Preview, Ring, UV } from "../model.ts";
+import type { Row } from "../project/index.ts";
+import { Modal, type Text } from "../ui/common.tsx";
+import { actionName, duration, kind, status, target } from "./labels.ts";
+
+type Props = {
+  record: Receipt;
+  row: Row;
+  t: Text;
+  current: Ring;
+  stageTitle: string;
+  reason?: string;
+  close: () => void;
+  inspect: (previewId: string) => void;
+};
+type Tab = "response" | "points" | "fits";
+
+export function Details(props: Props) {
+  const { t, current, stageTitle, record, close, inspect } = props;
+  const [tab, setTab] = useState<Tab>("response");
+  const views = {
+    response: t("作答信息", "Response"),
+    points: t("端点坐标", "Coordinates"),
+    fits: t("规整过程", "Fitting history"),
+  };
+  return (
+    <Modal title={t("答卷详情", "Response details")} onClose={close} t={t} wide>
+      <div className="rv-details">
+        <nav className="rv-switch">
+          {(["response", "points", "fits"] as const).map((name) => (
+            <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>
+              {views[name]}
+            </button>
+          ))}
+        </nav>
+        {tab === "response" && <Summary {...props} />}
+        {tab === "points" && <Coordinates t={t} current={current} title={stageTitle} />}
+        {tab === "fits" && <Timeline t={t} previews={record.revision.previews} inspect={inspect} />}
+      </div>
+    </Modal>
+  );
+}
+
+function Summary({ t, record, row, reason }: Props) {
+  const { revision: rev } = record;
+  const { task, manifest } = row;
+  const { sessions } = rev.effort;
+  const parts = [
+    duration(rev, t),
+    ...(sessions.some((s) => s.interrupted) ? [t("有中断", "Interrupted")] : []),
+    ...(sessions.some((s) => s.anomaly) ? [t("时钟异常", "Clock anomaly")] : []),
+  ];
+  const condition = task.assist ? t("允许规整", "Optional fitting") : t("纯手工", "Manual");
+  return (
+    <div className="stack">
+      {reason && <p className="tip warn">{reason}</p>}
+      <dl className="rv-grid">
+        <dt>{t("参与者", "Participant")}</dt>
+        <dd>{manifest.participantId}</dd>
+        <dt>{t("作答类型", "Response kind")}</dt>
+        <dd>{kind(rev, t)}</dd>
+        <dt>{t("任务目标", "Assigned target")}</dt>
+        <dd>{task.target}</dd>
+        <dt>{t("自报目标", "Reported target")}</dt>
+        <dd>{target(rev, t)}</dd>
+        <dt>{t("完成程度", "Completion")}</dt>
+        <dd>{status(rev, t)}</dd>
+        <dt>{t("估计活跃时长", "Est. active time")}</dt>
+        <dd>{parts.join(" · ")}</dd>
+        <dt>{t("任务条件", "Condition")}</dt>
+        <dd>
+          {[task.purpose === "trial" ? t("试标", "Trial") : t("正式", "Formal"), condition].join(
+            " · ",
+          )}
+        </dd>
+        <dt>{t("本版展示记录", "Previews shown")}</dt>
+        <dd>{rev.previews.length || t("无", "None")}</dd>
+        <dt>{t("定稿时间", "Finalized")}</dt>
+        <dd>{rev.createdAt}</dd>
+        <dt>{t("收到时间", "Received")}</dt>
+        <dd>{record.receivedAt}</dd>
+      </dl>
+      {task.instruction && (
+        <div className="rv-note">
+          <strong>{t("任务说明", "Instructions")}</strong>
+          <p>{task.instruction}</p>
+        </div>
+      )}
+      {rev.note && (
+        <div className="rv-note">
+          <strong>{t("本人说明", "Participant note")}</strong>
+          <p>{rev.note}</p>
+        </div>
+      )}
+      {task.source && (
+        <div className="rv-note tip">
+          <strong>{t("返工反馈", "Rework feedback")}</strong>
+          <p>{task.source.feedback}</p>
+          <p>
+            {record.feedbackOpenedAt
+              ? t("首次查看", "First opened") + " · " + record.feedbackOpenedAt
+              : t("尚无查看记录", "No opening recorded")}
+          </p>
+        </div>
+      )}
+      <dl className="rv-grid rv-ids">
+        <dt>{t("项目", "Project")}</dt>
+        <dd>{manifest.projectId}</dd>
+        <dt>{t("批次", "Batch")}</dt>
+        <dd>{manifest.batchId}</dd>
+        <dt>{t("任务包", "Package")}</dt>
+        <dd>{manifest.packageId}</dd>
+        <dt>{t("素材", "Asset")}</dt>
+        <dd>{task.media.id}</dd>
+        <dt>{t("任务", "Task")}</dt>
+        <dd>{task.taskId}</dd>
+        <dt>{t("分配", "Assignment")}</dt>
+        <dd>{task.id}</dd>
+        <dt>{t("回件记录", "Receipt")}</dt>
+        <dd>{record.recordId}</dd>
+        <dt>{t("答卷版本", "Revision")}</dt>
+        <dd>{rev.id}</dd>
+        <dt>{t("父版本", "Parent")}</dt>
+        <dd>{rev.parentId ?? t("无", "None")}</dd>
+        <dt>{t("轮廓", "Outline")}</dt>
+        <dd>{rev.ring.id}</dd>
+        {task.source && (
+          <>
+            <dt>{t("原答记录", "Source receipt")}</dt>
+            <dd>{task.source.recordId}</dd>
+            <dt>{t("原答版本", "Source revision")}</dt>
+            <dd>{task.source.revisionId}</dd>
+          </>
+        )}
+        <dt>{t("程序及交互", "App and UI")}</dt>
+        <dd>{rev.program + " · " + rev.interaction}</dd>
+        <dt>{t("计时规则", "Timing rule")}</dt>
+        <dd>{rev.effort.rule}</dd>
+      </dl>
+    </div>
+  );
+}
+
+function coordinate(point: UV) {
+  return point.u.toFixed(6) + ", " + point.v.toFixed(6);
+}
+
+function Coordinates({ t, current, title }: { t: Text; current: Ring; title: string }) {
+  const source = {
+    click: t("原始点击", "Click"),
+    manual: t("手动调整", "Manual edit"),
+    assist: t("规整", "Fit"),
+  };
+  return (
+    <div>
+      <p className="hint">
+        {title +
+          " · " +
+          t(
+            "原图左上角为原点，u 向右、v 向下。仅列本图层保留点对的首次点击。",
+            "Normalized coordinates from the top left. First clicks cover the pairs retained in this layer.",
+          )}
+      </p>
+      {!current.pairs.length ? (
+        <p>{t("此图层没有已画端点。", "No points in this layer.")}</p>
+      ) : (
+        <table className="rv-table">
+          <thead>
+            <tr>
+              <th>{t("转角", "Corner")}</th>
+              <th>{t("端点", "Point")}</th>
+              <th>{t("首次点击", "First click")} (u, v)</th>
+              <th>{title} (u, v)</th>
+              <th>{t("本次来源", "Source")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {current.pairs.flatMap((p, i) =>
+              (["top", "bottom"] as const).map((side) => (
+                <tr key={p[side].id}>
+                  <td title={p.id}>{i + 1}</td>
+                  <td title={p[side].id}>
+                    {side === "top" ? t("上点", "Top") : t("下点", "Bottom")}
+                  </td>
+                  <td>{coordinate(p[side].original)}</td>
+                  <td>{coordinate(p[side])}</td>
+                  <td>{source[p[side].source]}</td>
+                </tr>
+              )),
+            )}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+function Timeline({
+  t,
+  previews,
+  inspect,
+}: {
+  t: Text;
+  previews: Preview[];
+  inspect: (id: string) => void;
+}) {
+  if (!previews.length)
+    return (
+      <p>
+        {t(
+          "本版未展示规整建议，没有可回看的建议前稿。",
+          "No proposals were shown in this version. No pre-fit view is available.",
+        )}
+      </p>
+    );
+  return (
+    <div className="rv-timeline">
+      {previews.map((p, i) => {
+        const number = (id: string) => p.input.pairs.findIndex((q) => q.id === id) + 1;
+        const axis = p.options.axis
+          ? t("基准墙起点 ", "Reference start ") + number(p.options.axis)
+          : t("自动方向", "Automatic axes");
+        const range = p.options.edges
+          ? t("起点 ", "Starts ") + p.options.edges.map(number).join(", ")
+          : t("整圈适用墙", "All eligible walls");
+        return (
+          <article key={p.id}>
+            <b>{String(i + 1).padStart(2, "0")}</b>
+            <div>
+              <strong>{p.actions.map((a) => actionName(a, t)).join(" → ")}</strong>
+              <p>{[range, axis, ((p.angle * 180) / Math.PI).toFixed(2) + "°"].join(" · ")}</p>
+              <small>{p.engine + " · " + p.id}</small>
+            </div>
+            <button className="btn small" onClick={() => inspect(p.id)}>
+              {t("查看对照", "Compare")}
+              <ArrowUpRight />
+            </button>
+          </article>
+        );
+      })}
+    </div>
+  );
+}

@@ -1,3 +1,5 @@
+> **2026-12-12 已暂停。** 下文记录旧版范围和当时的实施进度，未验收、未同步、未归档。Windows 离线版另见[重构提案](../rebuild-offline-panorama-platform/proposal.md)，旧授权和任务勾选不转入新变更。
+
 > 当前实施前沿：先完成 Manual 在线 POC（真实 Assignment/媒体 → 2D/Scope/Portal → autosave → `poc-wireframe-v1` 信息性预览 → 不可变 Revision → 管理员读取）。PreScreen、Calibration、画像和动态路由为 post-POC；外部 geometry/Manhattan/A-line 集成不属于本 V1 change，必须等待其合同稳定后另开 change，不得提前创建适配器、无调用方模型或提交门槛。
 
 ## 1. 实施准入与工程基线

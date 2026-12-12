@@ -1,0 +1,183 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { CLOCK, type Job, type Manifest } from "../contracts.ts";
+import {
+  consent,
+  createWork,
+  current,
+  finish,
+  revise,
+  cancelRevision,
+  select,
+  skip,
+  saveDraft,
+  resultFor,
+  reopen,
+} from "./work.ts";
+import { Timer } from "./time.ts";
+
+const id = crypto.randomUUID();
+const job: Job = {
+  id: crypto.randomUUID(),
+  taskId: crypto.randomUUID(),
+  media: {
+    id,
+    file: "media/" + id + ".jpg",
+    width: 1024,
+    height: 512,
+    mime: "image/jpeg",
+    bytes: 45014,
+  },
+  purpose: "formal",
+  assist: true,
+  target: "起居室",
+  instruction: "标记房间边界",
+};
+const job2 = { ...job, id: crypto.randomUUID(), taskId: crypto.randomUUID(), assist: false };
+const m: Manifest = {
+  format: "panotask",
+  version: 1,
+  requires: ["single-room", "manhattan"],
+  notice: { version: "N1", text: "任务说明" },
+  projectId: "prj",
+  packageId: "pack",
+  participantId: "甲",
+  batchId: "batch",
+  tasks: [job, job2],
+};
+const start = () => consent(createWork(m));
+
+test("EX3/WR2 只有确认告知后才能开画，跳过后可回访并保留草稿", () => {
+  const unopened = createWork(m);
+  assert.equal(unopened.consent, null);
+  assert.equal(unopened.items[job.id].draft, null);
+  assert.throws(() => select(unopened, job2.id));
+  assert.throws(() => finish(unopened));
+  const work = start();
+  assert.equal(work.consent?.version, "N1");
+  const draft = current(work).draft!;
+  const skipped = skip(work);
+  assert.equal(skipped.selected, job2.id);
+  assert.equal(skipped.items[job.id].skipped, true);
+  const back = select(skipped, job.id);
+  assert.deepEqual(current(back).draft, draft);
+  assert.throws(() => resultFor(back));
+  assert.throws(() => finish(back));
+  assert.throws(() => saveDraft(back, job.id, { ...draft, id: "different-round" }));
+  assert.throws(() => saveDraft(back, job2.id, draft));
+});
+
+test("WR2–3 只能交回定稿。后补版本与首版分别保留，丢弃修订不改首版", () => {
+  const w = start();
+  const draft = { ...current(w).draft!, outcome: "partial" as const };
+  assert.throws(() => finish(saveDraft(w, job.id, draft)));
+  const done = finish(saveDraft(w, job.id, { ...draft, note: "窗帘遮挡" }));
+  assert.equal(current(done).draft, null);
+  const first = resultFor(done);
+  assert.equal(first.items[0].revisions[0].note, "窗帘遮挡");
+  assert.equal(first.items[1].state, "pending");
+  const next = revise(done);
+  assert.equal(current(next).draft!.parentId, first.items[0].revisions[0].id);
+  const saved = saveDraft(next, job.id, {
+    ...current(next).draft!,
+    note: "new draft must stay local",
+  });
+  assert.equal(resultFor(saved).items[0].state, "revising");
+  assert.deepEqual(resultFor(saved).items[0].revisions, first.items[0].revisions);
+  const contents = JSON.stringify(resultFor(saved));
+  for (const secret of [
+    "new draft must stay local",
+    "past",
+    "future",
+    "media/",
+    "image/jpeg",
+    job.media.file,
+  ])
+    assert.ok(!contents.includes(secret));
+  const cancelled = cancelRevision(saved);
+  assert.deepEqual(current(cancelled), current(done));
+  const corrected = finish(saved);
+  const second = resultFor(corrected);
+  assert.equal(second.items[0].revisions.length, 2);
+  assert.equal(second.items[0].revisions[1].parentId, first.items[0].revisions[0].id);
+  assert.deepEqual(second.items[0].revisions[0], first.items[0].revisions[0]);
+  assert.equal(first.items[0].revisions.length, 1);
+  assert.throws(() => finish(corrected));
+});
+
+test("WR1–4 同一草稿的两个独立副本定稿后分别拥有稳定版本号", () => {
+  const original = start();
+  const copy = structuredClone(original);
+  function submit(work: typeof original, note: string) {
+    return finish(saveDraft(work, job.id, { ...current(work).draft!, outcome: "partial", note }));
+  }
+  const left = submit(original, "原电脑");
+  const right = submit(copy, "换机后继续");
+  const a = resultFor(left).items[0].revisions[0];
+  const b = resultFor(right).items[0].revisions[0];
+  assert.notEqual(a.id, b.id);
+  assert.equal(a.id, resultFor(left).items[0].revisions[0].id);
+  assert.equal(b.id, resultFor(right).items[0].revisions[0].id);
+  const updated = submit(revise(left), "原电脑修订");
+  assert.equal(resultFor(updated).items[0].revisions[1].parentId, a.id);
+});
+
+test("WR5/MA4 打开返工后才能记为已看，采纳历史留在来源。重开时中断未决预览", () => {
+  const w = start();
+  const original = current(w).draft!.drawing.ring;
+  const source = {
+    assignmentId: "old",
+    revisionId: "answer",
+    recordId: "record",
+    ring: original,
+    feedback: "核对短墙",
+  };
+  const staged = createWork({
+    ...m,
+    requires: [...m.requires, "feedback"],
+    tasks: [{ ...job, source }],
+  });
+  assert.equal(current(staged).feedbackOpenedAt, undefined);
+  const seen = consent(staged);
+  assert.ok(current(seen).feedbackOpenedAt);
+  const draft = current(seen).draft!;
+  assert.deepEqual(draft.drawing.ring, original);
+  assert.deepEqual(draft.drawing.previews, []);
+  const answer = finish(saveDraft(seen, job.id, { ...draft, outcome: "unable", note: "视线阻挡" }));
+  assert.equal(resultFor(answer).items[0].revisions[0].sourceRevisionId, "answer");
+  const interrupted = structuredClone(w);
+  current(interrupted).draft!.drawing.previews.push({
+    id: "can",
+    input: original,
+    output: original,
+    angle: 0,
+    actions: ["shown"],
+    sequence: 0,
+    engine: "test",
+    options: {},
+  });
+  const recovered = reopen(interrupted);
+  assert.deepEqual(current(recovered).draft!.drawing.previews[0].actions, ["shown", "interrupted"]);
+  assert.deepEqual(current(interrupted).draft!.drawing.previews[0].actions, ["shown"]);
+});
+
+test("WR6 单调计时，暂停后跨日、计时回拨与空闲不补造时长", () => {
+  const meter = new Timer({ rule: CLOCK, sessions: [] });
+  meter.pulse(100, 1000);
+  meter.pulse(6100, 7000);
+  meter.pulse(16100, 17000);
+  meter.pause(63100, 64000);
+  const once = meter.snapshot();
+  assert.equal(once.sessions[0].activeMs, 31000);
+  assert.equal(once.sessions[0].interrupted, false);
+  meter.pulse(100000, 86400010);
+  meter.pause(101000, 86401010);
+  assert.equal(meter.snapshot().sessions[1].activeMs, 1000);
+  meter.pulse(102000, 86402010);
+  const pending = meter.snapshot();
+  assert.equal(pending.sessions.at(-1)!.interrupted, true);
+  meter.pause(101000, 86401000);
+  assert.equal(meter.snapshot().sessions.at(-1)!.anomaly, true);
+  assert.equal(meter.snapshot().sessions.at(-1)!.activeMs, 0);
+  assert.equal(once.sessions.length, 1);
+});

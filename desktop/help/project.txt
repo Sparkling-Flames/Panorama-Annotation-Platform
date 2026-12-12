@@ -1,0 +1,57 @@
+PanoLayout  ·  项目端  |  Windows x64
+================================================
+
+对程序 ZIP 选择“全部解压”，双击 PanoProject.exe。支持断网操作。
+项目端由负责人保留。发给每人的只有通用标注端 ZIP 和该人的 .panotask。
+程序与包请分开发放。换一批任务时，兼容的标注程序可继续使用。
+
+一、建项目
+----------
+1. 选择“新建项目”，填写名称，把 .panoproj 存入可写的本地目录。
+   项目包含素材、发放关系和收到的答卷。不要把它交给标注者。
+2. 点“导入全景”，选择已拼接、调平、全幅 2:1 的 JPEG 或 PNG。
+   导入生成项目内独立副本。先确认图片有分发权限，并检查画面中的人脸、
+   地址等敏感信息。方向和元数据处理无法替代画面脱敏。
+3. 首版每项按一个房间、一圈轮廓作答。若目标存在歧义，请在说明中明确范围。
+   建议先用少量图片和独立代号试标，再发正式任务。
+
+二、按人制包
+------------
+在“分配任务”中填写代号，选图和顺序，设定试标或正式、目标、说明与告知。
+普通首答从空白起画。“纯手工”不提供规整，“可选规整”允许本人主动预览和选择。
+核对每人张数、每图人数、预计大小、既往发放提示和实际交回方式。
+选择“生成个人任务包”，把生成的各 .panotask 分别交给对应人员。
+遗失时可原样重发。变更目标或条件时另行发包，旧包的既有记录保留。
+代号和包号用于匹配发放记录。离线文件可以复制，请自行确认收件人。
+
+三、收回与核对
+--------------
+打开原项目，在“导入结果”中选择一个或多个 .panoresult。
+同一答卷重复交回只计一次。待查项须核对来源，保留处理理由。
+“尚未收到”仅描述项目端现状，不能据此推断对方没有开始。
+从“发放与回收”查看答卷。对照原始点击、规整前、建议和最终点位。
+需要返工时选定具体版本，填写可让本人阅读的说明，再“生成返工包”。
+将新 .panotask 发给本人。回收后可对照来源，首答保留。
+从“导出数据”保存个人答卷 JSON 和进度 CSV。活动用时是操作估计，
+不应用来直接认定工时或质量。多人结构共识和两房门槛封口留待后续版本。
+
+四、备份与兼容
+--------------
+用“备份项目”另存 .panoproj，并在另一位置用“打开项目”核对备份。
+也可关闭项目后完整复制 .panoproj。保留原始发放包和收到的结果文件。
+避免同时编辑两份项目副本。升级前保留原程序、项目备份和未处理的回件。
+遇到未知格式时停止导入，切回原程序配合备份，或请对方提供兼容版本。
+单图上限 64 MiB、8192 × 4096，单个任务包上限 512 MiB、1000 张图，
+包内清单上限 16 MiB，结果与个人恢复副本各限 128 MiB。大任务分批发放。
+这些是文件保护上限。建议按标注电脑的内存与可用磁盘先行试标。
+
+English quick start
+-------------------
+Extract the entire ZIP and run PanoProject.exe. Select EN. Create a local
+.panoproj, then import full 2:1 leveled JPEG or PNG panoramas. Assign photos to
+participant codes. Set the room, notice and optional fit policy before issuing.
+Send only the PanoLabel ZIP and the matching .panotask to each participant.
+Keep your project private. Import .panoresult files into the original project.
+Review individual versions, check conflicts and issue targeted feedback if needed.
+Export individual records as JSON and progress as CSV. Use the backup command
+or close the project before copying it. Test the backup before switching versions.

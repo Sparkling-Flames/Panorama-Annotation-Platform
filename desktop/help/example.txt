@@ -1,0 +1,29 @@
+PanoLayout  ·  本机练习  |  Local practice
+================================================
+
+此包仅供你在本机体验，不含程序。先分别解压两个程序 ZIP，再解压练习包。
+请在可写目录中使用练习项目。以下文件已经互相匹配。
+
+  DEMO-A-….panotask    可预览曼哈顿规整，从空白画起
+  DEMO-M-….panotask    纯手工对照，顺序与 DEMO-A 相同
+  Example.panoproj     练习项目，供项目端导入上面两包的结果
+
+1. 运行 PanoLabel.exe → 打开任务包。先选 DEMO-A 开头的文件并确认告知。
+2. 三张图都从空白开始。沿房间依次点墙角上端、下端。滚轮放大，拖动可跨接缝。
+   第一张先试完整轮廓。闭合后点“曼哈顿规整” → “查看建议”，对照原图、俯视和三维。
+   第二张有斜墙，可锁定墙段，只对其他墙做局部规整。第三张请留意凹口的短墙。
+   建议可采用、放弃或撤销。不要为了得到建议而删角。
+   想先试通收发，也可以只画一对点，选“部分”并写明练习原因。
+3. 检查并定稿 → 导出结果 → 保存结果文件。记住 .panoresult 存放位置。
+4. 运行 PanoProject.exe → 打开项目 → Example.panoproj → 导入结果。
+   点“查看答卷”，核对原始点击、建议与定稿。可另试 DEMO-M，纯手工没有规整按钮。
+
+只在本机练习即可，不需要把结果发给任何人。正式使用请新建项目并使用新的人员代号。
+请勿将练习项目当作模板复制发放。相同包号会恢复原先保存在本机的进度。
+
+Open DEMO-A in PanoLabel for an optional fit or DEMO-M for manual drawing.
+Finalize, export and keep the result locally. Open Example.panoproj in
+PanoProject, then import the .panoresult. Start a new project for real work.
+
+本地练习含三张原始全景，请勿公开上传或随程序转发。
+The exercise contains three local panoramas. Keep it separate from the program ZIP.

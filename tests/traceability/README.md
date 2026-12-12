@@ -1,6 +1,6 @@
 # OpenSpec 测试追踪约定
 
-`openspec_scenarios.json` 是当前 change 的 requirement/scenario 覆盖清单，不是第二套需求或任务系统。产品语义仍只来自 OpenSpec；该清单仅把每个场景映射到稳定测试 ID。
+`openspec_scenarios.json` 只覆盖旧 Web 变更 `build-panorama-annotation-platform-v1` 的需求和场景。校验器通过不能证明离线版的测试覆盖。离线版场景和实施范围见[新变更](../../openspec/changes/rebuild-offline-panorama-platform/proposal.md)。产品语义只来自 OpenSpec，清单仅把场景映射到稳定测试 ID。
 
 - Requirement ID：`PAP-<CAPABILITY_PREFIX>-REQ-<NNN>`。
 - Scenario/Test ID：`PAP-<CAPABILITY_PREFIX>-SC-<NNN>`。

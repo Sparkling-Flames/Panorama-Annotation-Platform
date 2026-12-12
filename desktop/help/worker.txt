@@ -1,0 +1,56 @@
+PanoLayout  ·  标注端  |  Windows x64
+================================================
+
+你只需要这个程序和发给你个人的 .panotask。程序全程可离线使用。
+在 Windows 里对程序 ZIP 选择“全部解压”，保留文件夹里的全部文件，双击 PanoLabel.exe。
+不必解压 .panotask。只打开可信来源的程序和本人任务包。
+
+第一次画图
+----------
+1. 选“打开任务包”，选择 .panotask。核对代号、图片数、任务说明与告知。
+   如代号有误或不同意告知，选“退出任务”并联系发放人。
+2. 选“确认并开始”，看清要标的房间。绕房间按同一方向依次点墙角。
+   每个角先点墙与天花板交界处，再点同一墙角与地面交界处。两次点击可有横向差异。
+   每对完成后即可画下一角。只点完上端或仍在拖动时会显示“当前操作未保存”。
+   完成或取消当前操作，等到“本机已保存”后再退出。
+3. 拖动画面可跨过全景左右接缝，滚轮缩放。切到“选择”，选端点后拖动，
+   或按方向键微调 1 个原图像素，按住 Shift 时每次 10 像素。
+   选中墙段可在两角之间插入。用俯视、三维和局部视图核对细节。
+4. 转完一圈后点“闭合轮廓”。不用重复点第一角。确实看不清的墙可断开，
+   留作草稿或说明原因后交部分稿。三维不可用时仍可在全景和俯视图上操作。
+5. 如果任务允许，可在闭合后选“曼哈顿规整”，选择整圈或一段相邻墙。
+   有真实斜墙时先锁定该墙，需要时指定方向基准。点“查看建议”，
+   核对短墙、凹口和邻边。可以放弃、采用、撤销、重做或继续手调。
+   提示无法规整时可缩小范围，或保留手工画法。纯手工任务没有这个入口。
+
+保存与交回
+----------
+• 每完成一次编辑，请留意右上角“本机已保存”。暂时离开可保留草稿。
+  “暂跳”会把这张图留在待办中。点击左上方序号进入任务列表，随时回来补画。
+• “检查并定稿”时确认实际目标和完成程度。部分、无法绘制、目标不明确等需要说明。
+  首次定稿会保留，后续可“新建修订”。定稿和导出是两个步骤。
+• 点“导出结果”核对清单，再点“保存结果文件”。将保存的 .panoresult 按约定交回。
+  文件包含本包所有定稿版本及待办状态，含首次点击、规整经历、说明和活动时间估计。
+  原图、在编草稿和完整撤销记录留在本机。分次交回时重新导出即可。程序不会代发。
+• 收到返工包时，用同一程序打开新包，查看反馈，从原答继续并另行定稿、导出。
+
+换电脑、更新或保存失败
+----------------------
+从首页“本机任务”继续，或重新打开原任务包。可用“工作目录”查看本机文件位置。
+原目录无法读取时，点“切换目录”重新选择。该操作不会搬移文件。请保留旧目录，不要在作答途中移动本地文件。
+换电脑前，选右上角“…” → “另存恢复副本”。保留 .panobackup 和原 .panotask。
+在新电脑选“从副本恢复”，先选原任务包，再选副本。已有记录与恢复记录分开保留。
+若保存失败，先重试或将恢复副本存到可写的本地磁盘，确认有副本再关闭。
+不要交回恢复副本。更新程序前保留旧版和备份，遇到不兼容时用匹配版本和原备份恢复。
+
+English quick start
+-------------------
+Extract the entire program ZIP, run PanoLabel.exe, then select EN. Open your own
+.panotask directly. Check your code and the notice before starting.
+Mark each corner from top to bottom in order. Drag to pan, scroll to zoom.
+Close the outline after the last pair. If enabled, preview a Manhattan fit.
+Check short walls and angled walls before applying. You can discard or undo.
+Review and finalize. For partial work or an unclear target, explain why.
+Export results and return the .panoresult file yourself. Drafts stay local.
+To move computers, save a recovery copy in Package options. Restore it with
+your original task package. Keep the backup private.

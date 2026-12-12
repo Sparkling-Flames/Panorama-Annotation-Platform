@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+    />
+    <title>PanoLayout · 离线试标指南</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #152340;
+        --sub: #505f78;
+        --brand: #2855d9;
+        --line: #dce3ef;
+        --tint: #e8efff;
+      }
+      body {
+        margin: 0;
+        background: #f5f7fc;
+        color: var(--ink);
+        font:
+          16px/1.65 "Segoe UI",
+          "Microsoft YaHei",
+          sans-serif;
+      }
+      main,
+      header,
+      footer {
+        width: min(1450px, 92vw);
+        margin: 0 auto;
+      }
+      header,
+      footer,
+      .wordmark,
+      .headmeta,
+      .toolbar,
+      .tabs {
+        flex-wrap: wrap;
+        justify-content: center;
+        display: flex;
+        align-items: center;
+      }
+      header,
+      footer,
+      .toolbar {
+        justify-content: space-between;
+        gap: 16px;
+      }
+      header {
+        background: #111c32;
+        color: #ffffff;
+        min-height: 68px;
+        width: 100%;
+        padding: 12px max(4vw, (100% - 1450px) / 2);
+      }
+      .wordmark {
+        gap: 12px;
+        font-size: 21px;
+        letter-spacing: -0.4px;
+        font-weight: 700;
+      }
+      .wordmark small {
+        font-size: 15px;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        color: #c8d5ed;
+        border-left: 1px solid #3e4e6c;
+        padding-left: 14px;
+      }
+      .headmeta {
+        font-size: 13px;
+        font-weight: 600;
+        color: #c6d5f1;
+        gap: 9px;
+      }
+      .headmeta i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #82aeff;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 0.8fr 1.4fr;
+        gap: clamp(28px, 4.4vw, 90px);
+        align-items: center;
+        padding: 38px 0 42px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      figure {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(32px, 3.2vw, 52px);
+        letter-spacing: -0.045em;
+        line-height: 1.32;
+        margin: 7px 0 12px;
+      }
+      h2 {
+        font-size: 24px;
+        margin-bottom: 18px;
+      }
+      h3 {
+        font-size: 18px;
+        line-height: 1.5;
+        margin: 5px 0 6px;
+      }
+      .kicker {
+        font-size: 13px;
+        color: var(--brand);
+        font-weight: 650;
+        letter-spacing: 0.12em;
+      }
+      p {
+        color: var(--sub);
+      }
+      b {
+        color: var(--ink);
+      }
+      ol {
+        list-style: none;
+        counter-reset: step;
+        margin: 23px 0 0;
+        padding: 0;
+        display: grid;
+        gap: 16px;
+      }
+      li {
+        position: relative;
+        padding-left: 42px;
+        counter-increment: step;
+      }
+      li::before {
+        content: counter(step);
+        position: absolute;
+        top: 1px;
+        left: 0;
+        display: grid;
+        place-items: center;
+        width: 29px;
+        height: 29px;
+        color: var(--brand);
+        background: var(--tint);
+        border-radius: 50%;
+        font-weight: 700;
+      }
+      li p {
+        font-size: 14px;
+        margin-top: 2px;
+      }
+      code,
+      kbd {
+        font:
+          600 0.93em ui-monospace,
+          "Cascadia Mono",
+          Consolas,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      .file {
+        font-size: 14px;
+        color: var(--brand);
+        font-weight: 600;
+      }
+      .viewer {
+        min-width: 0;
+      }
+      .toolbar {
+        margin-bottom: 13px;
+      }
+      .expand {
+        color: var(--brand);
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .expand::after {
+        content: "放大图解 ↗";
+      }
+      #wide:checked ~ .toolbar .expand::after {
+        content: "还原图解 ↙";
+      }
+      #wide:focus-visible ~ .toolbar .expand {
+        outline: 2px solid var(--brand);
+      }
+      .hero:has(#wide:checked) {
+        grid-template-columns: 1fr;
+      }
+      #wide:checked ~ figure img {
+        max-height: 78vh;
+        width: auto;
+        max-width: 100%;
+        margin: auto;
+      }
+      .viewer:has(#wide:checked) {
+        grid-row: 1;
+      }
+      .hero:has(#wide:checked) ol {
+        grid-template-columns: 1fr 1fr;
+      }
+      .tabs {
+        background: #e3e9f4;
+        border-radius: 10px;
+        padding: 4px;
+        gap: 3px;
+      }
+      .tabs label {
+        padding: 6px 11px;
+        font-size: 14px;
+        border-radius: 7px;
+        font-weight: 600;
+        color: var(--sub);
+        cursor: pointer;
+      }
+      .viewer input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+      }
+      .viewer figure {
+        display: none;
+      }
+      .viewer img {
+        width: 100%;
+        display: block;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px #11245720;
+        outline: 1px solid #15234014;
+      }
+      figcaption {
+        font-size: 14px;
+        color: var(--sub);
+        margin-top: 14px;
+      }
+      #model:checked ~ .m,
+      #fit:checked ~ .f,
+      #oblique:checked ~ .o,
+      #alcove:checked ~ .a,
+      #reader:checked ~ .r {
+        display: block;
+      }
+      #model:checked ~ .toolbar [for="model"],
+      #fit:checked ~ .toolbar [for="fit"],
+      #oblique:checked ~ .toolbar [for="oblique"],
+      #alcove:checked ~ .toolbar [for="alcove"],
+      #reader:checked ~ .toolbar [for="reader"] {
+        background: white;
+        color: var(--brand);
+        box-shadow: 0 1px 4px #2339701b;
+      }
+      #model:focus-visible ~ .toolbar [for="model"],
+      #fit:focus-visible ~ .toolbar [for="fit"],
+      #oblique:focus-visible ~ .toolbar [for="oblique"],
+      #alcove:focus-visible ~ .toolbar [for="alcove"],
+      #reader:focus-visible ~ .toolbar [for="reader"] {
+        outline: 2px solid #4369e1;
+      }
+      .dispatch {
+        padding: 26px 32px;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+      }
+      .routes {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+      article {
+        padding: 0 28px;
+        border-left: 1px solid var(--line);
+      }
+      article:first-child {
+        padding-left: 0;
+        border-left: none;
+      }
+      article:last-child {
+        padding-right: 0;
+      }
+      article p {
+        font-size: 14px;
+      }
+      .tips {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+        padding: 25px 0;
+      }
+      details {
+        border-top: 1px solid var(--line);
+      }
+      summary {
+        cursor: pointer;
+        padding: 13px 0;
+        font-weight: 600;
+      }
+      details p {
+        font-size: 15px;
+        padding: 0 0 15px;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        color: var(--sub);
+        padding: 18px 0 28px;
+      }
+      @media (max-width: 1000px) {
+        .toolbar .expand {
+          display: none;
+        }
+        .toolbar .tabs {
+          margin: auto;
+        }
+        .hero,
+        .routes,
+        .tips {
+          grid-template-columns: 1fr;
+        }
+        .hero {
+          padding-top: 26px;
+        }
+        .tips {
+          gap: 0;
+        }
+        article,
+        article:first-child,
+        article:last-child {
+          border: 0;
+          padding: 12px 0;
+        }
+        article + article {
+          border-top: 1px solid var(--line);
+        }
+        .toolbar {
+          flex-wrap: wrap;
+        }
+        .tabs label {
+          font-size: 13px;
+          padding: 6px 10px;
+        }
+      }
+      @media (max-width: 600px) {
+        .wordmark small,
+        .toolbar .expand {
+          display: none;
+        }
+        .headmeta {
+          font-size: 11px;
+        }
+        header,
+        footer {
+          flex-wrap: wrap;
+        }
+        .dispatch {
+          padding: 20px;
+        }
+        .hero {
+          padding: 26px 0;
+        }
+        .toolbar .tabs {
+          margin: auto;
+        }
+      }
+      @media print {
+        .hero {
+          display: block;
+        }
+        .viewer {
+          margin-top: 20px;
+        }
+        .dispatch {
+          break-inside: avoid;
+        }
+        .tips {
+          display: block;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wordmark">
+        <svg width="35" height="35" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <rect width="36" height="36" rx="9" fill="#3363ee" />
+          <path
+            d="m7 23 11 6 11-6M7 17l11 6 11-6M7 11l11 6 11-6-11-5Z"
+            stroke="white"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+          <path d="M7 11v12m11-6v12m11-18v12" stroke="#b1d6ff" stroke-width="1.6" />
+        </svg>
+        PanoLayout <small>离线试标指南</small>
+      </div>
+      <div class="headmeta"><i></i>Windows x64 · {{version}}</div>
+    </header>
+    <main>
+      <div class="hero">
+        <section>
+          <div class="kicker">本机练习　/　01</div>
+          <h1>从第一间房开始</h1>
+          <p>将两个程序 ZIP 和一个练习 ZIP 分别全部解压。运行时保留整个文件夹，无需联网或注册。</p>
+          <ol>
+            <li>
+              <b>打开可规整的练习任务</b>
+              <p>
+                双击 <code>PanoLabel.exe</code>，打开练习文件夹中以
+                <code>DEMO-A</code> 开头的任务包，确认告知。
+              </p>
+            </li>
+            <li>
+              <b>沿房间逐角点上端、下端</b>
+              <p>第一张先试四个墙角。滚轮放大，拖动画面跨过接缝。画完最后一对，点“闭合轮廓”。</p>
+            </li>
+            <li>
+              <b>预览规整，决定是否采用</b>
+              <p>
+                点“曼哈顿规整” →
+                “查看建议”。第二张可锁住壁炉斜墙，第三张注意门边短墙。采用后仍能撤销。
+              </p>
+            </li>
+            <li>
+              <b>定稿并试收一份答卷</b>
+              <p>
+                检查并定稿后导出 <code>.panoresult</code>。在 <code>PanoProject.exe</code> 打开
+                <code>Example.panoproj</code>，导入结果并查看答卷。
+              </p>
+            </li>
+          </ol>
+        </section>
+        <section class="viewer" aria-label="程序实景截图">
+          <input type="radio" name="shot" id="model" checked />
+          <input type="radio" name="shot" id="fit" />
+          <input type="radio" name="shot" id="oblique" />
+          <input type="radio" name="shot" id="alcove" />
+          <input type="radio" name="shot" id="reader" />
+          <input id="wide" type="checkbox" aria-label="放大图解" />
+          <div class="toolbar">
+            <div class="tabs">
+              <label for="model">三维预览</label>
+              <label for="fit">规整对照</label>
+              <label for="oblique">锁定斜墙</label>
+              <label for="alcove">保留短墙</label>
+              <label for="reader">项目复核</label>
+            </div>
+            <label class="expand" for="wide"></label>
+          </div>
+          <figure class="m">
+            <img src="{{texture}}" alt="标注端在全景中依次标出四对墙角，右侧显示纹理房间" />
+            <figcaption>
+              在标注端转动右侧模型，检查门边的墙角。这里演示单图任务，练习包共有三张图。
+            </figcaption>
+          </figure>
+          <figure class="f">
+            <img src="{{fit}}" alt="全景和俯视图同时叠加原稿与建议" />
+            <figcaption>
+              蓝色实线是当前稿，橙色虚线是建议。核对短墙和凹口，再按“采用建议”或“放弃”。
+            </figcaption>
+          </figure>
+          <figure class="o">
+            <img src="{{oblique}}" alt="连通客厅锁住壁炉斜墙的两个端点，只规整左侧三段墙" />
+            <figcaption>
+              第二张里，壁炉和两侧墙面斜交。按图中编号，选第 5 角并锁定墙段，然后从第 1
+              角做局部规整，截止墙选 3–4，方向基准选 2–3。检查壁炉两端都没移动。
+            </figcaption>
+          </figure>
+          <figure class="a">
+            <img src="{{alcove}}" alt="浴室门边第 2 到第 3 角之间的短墙，规整后凹口仍然保留" />
+            <figcaption>
+              第三张里，顺着踢脚线看门边 2–3
+              的短墙。若预览改变了你要保留的形状，放弃建议即可交回手工轮廓。浴缸后看不清的部分可在定稿时补充说明。
+            </figcaption>
+          </figure>
+          <figure class="r">
+            <img src="{{review}}" alt="项目端叠加首次点击和曼哈顿建议，展示对应角点" />
+            <figcaption>
+              项目端可以切换原始落点、规整前、规整建议和定稿。练习用的角点不代表参考答案。
+            </figcaption>
+          </figure>
+        </section>
+      </div>
+      <section class="dispatch">
+        <div class="kicker">正式分发　/　02</div>
+        <h2>每个人只收自己的任务包</h2>
+        <div class="routes">
+          <article>
+            <span class="file">负责人保留</span>
+            <h3><code>PanoProject</code> ＋ <code>.panoproj</code></h3>
+            <p>
+              新建正式项目，导入已调平的 2:1
+              全景图。分配代号、顺序和辅助条件。项目包含原图副本与其他人的记录，请勿转发。
+            </p>
+          </article>
+          <article>
+            <span class="file">按人发出</span>
+            <h3><code>PanoLabel</code> ZIP ＋ <code>.panotask</code></h3>
+            <p>
+              个人任务包不用解压。标注程序可以重复使用，下一轮只发新包。请先在第二台断网电脑上试收一份，再扩大分发。
+            </p>
+          </article>
+          <article>
+            <span class="file">标注者交回</span>
+            <h3>一个 <code>.panoresult</code> 文件</h3>
+            <p>
+              程序只保存到本机，导出后按约定交回。结果含本包所有定稿版本和待办状态。负责人在原项目中导入，重复交回只计一次。
+            </p>
+          </article>
+        </div>
+      </section>
+      <section class="tips" aria-label="常见问题">
+        <div>
+          <details>
+            <summary>没有规整按钮，或者看不到建议？</summary>
+            <p>
+              <code>DEMO-M</code> 是纯手工练习。试用规整请选
+              <code>DEMO-A</code
+              >，完成闭合后再请求建议。若规整会把凹口压平或移动锁定点，可改选局部或直接交手工画法。
+            </p>
+          </details>
+          <details>
+            <summary>有一段墙看不清怎么办？</summary>
+            <p>
+              留出断口，先保留草稿。决定交回时可选“部分”并写明原因。首次定稿会保留，补画需另开修订并重新导出。
+            </p>
+          </details>
+        </div>
+        <div>
+          <details>
+            <summary>换电脑怎样继续？</summary>
+            <p>
+              在标注端右上角打开“…” → “另存恢复副本”。把原任务包和
+              <code>.panobackup</code>
+              带到新电脑，点“从副本恢复”，先选原包再选副本。恢复副本含草稿，请自己保管。
+            </p>
+          </details>
+          <details>
+            <summary>怎样体验纯手工或返工？</summary>
+            <p>
+              同一练习项目还接受
+              <code>DEMO-M</code>
+              的结果。项目端选一份具体答卷，点“退回修订”，填写反馈生成新任务包。标注端打开新包后可从原答继续。
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <span>程序未签名，请核实来源。每个压缩包内附 README.txt。</span
+      ><span>本图解及练习包含本地实景，仅供本机使用。</span>
+    </footer>
+  </body>
+</html>
