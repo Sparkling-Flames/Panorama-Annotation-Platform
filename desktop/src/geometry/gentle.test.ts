@@ -16,6 +16,15 @@ function plan(...points: [number, number][]) {
   );
 }
 
+test("MA7 two exact right angles fix the axis even when the estimated direction differs", () => {
+  const r = plan([-1,-1], [1,-1], [1,1], [-1,1.1]);
+  const fitRoom = fit(r, {method: "straighten"});
+  assert.ok(fitRoom.ok);
+  assert.deepEqual(fitRoom.ring.pairs.slice(0,2), r.pairs.slice(0,2));
+  const [, , c, d] = fitRoom.ring.pairs.map(project);
+  assert.ok(Math.abs(c!.z - d!.z) < 1e-8);
+});
+
 // Only C missed its intended position. Pulling D toward it would spoil a good corner.
 test("MA5 measured right angles stay put and the correction favours the less certain corner", () => {
   const r = plan([-2, -2], [2, -2], [2.035, 2.045], [-2, 2]);

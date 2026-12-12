@@ -31,12 +31,17 @@ const connected = (r: Ring) => r.pairs.filter((p) => !p.gapAfter).length;
 
 test("DR3/ED4 moving past both ends keeps the doorway intact", () => {
   const ring = closeRing(add(add(triangle, 0.7), 0.8));
-  const [a,b,c,d,e] = ids(ring);
+  const [a, b, c, d, e] = ids(ring);
   const r = setClosure(ring, edgeRef(ring, b)!, "door", "visible");
   const moved = movePairTo(r, a, 2);
-  assert.deepEqual(ids(moved), [b,c,a,d,e]);
+  assert.deepEqual(ids(moved), [b, c, a, d, e]);
   assert.deepEqual(moved.closure, r.closure);
   assert.ok(moved.closed);
+  const open = openRing(r);
+  const rotated = movePairTo(open, e, 0);
+  assert.deepEqual(rotated, setStart(open, e));
+  const acrossSeam = setClosure(add(triangle, 0.7), edgeRef(triangle, a)!, "door", "visible");
+  assert.deepEqual(movePairTo(acrossSeam, a, 3), setStart(acrossSeam, b));
 });
 
 test("DR3/ED4: reversing a triangle keeps the opening, its walls and any existing gap", () => {
