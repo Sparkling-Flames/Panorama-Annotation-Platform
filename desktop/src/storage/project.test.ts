@@ -115,6 +115,42 @@ function plan(assetId: string): IssuePlan {
   };
 }
 
+test("RV6 原始 GT 按全名和尺寸原子导入，重开仍可对照且不随任务下发", (t) => {
+  const { dir, project, a, b, outgoing } = fixture(t);
+  const file = join(dir, "gt.json");
+  const gt = {
+    source: "dataset/room-42",
+    corners: [0.99, 0.23, 0.48, 0.73].map((u) => [u, 0.25, u, 0.75]),
+  };
+  const entry = { name: basename(a), width: 256, height: 128, ...gt };
+  const saved = ProjectFile.create(project, "GT");
+  try {
+    const [asset] = saved.addImages([a]).added;
+    const load = (...entries: unknown[]) => {
+      writeFileSync(file, JSON.stringify(entries));
+      return saved.addGT(file);
+    };
+    assert.throws(() => load(entry, { ...entry, width: 512 }), /GT/);
+    assert.throws(() => load({ ...entry, corners: gt.corners.map(() => [1, 0, 1, 0]) }), /GT/);
+    assert.equal(saved.state.groundTruth, undefined);
+    assert.equal(load(entry), 1);
+    assert.equal(load(entry), 0);
+    assert.throws(() => load({ ...entry, source: "different" }), /GT/);
+    saved.addImages([b]);
+    assert.throws(() => load(entry), /GT/);
+    const [task] = saved.issue(plan(asset.id), outgoing);
+    assert.ok(!JSON.stringify(readPackage(task).manifest).includes(gt.source));
+  } finally {
+    saved.close();
+  }
+  const copy = ProjectFile.open(project);
+  try {
+    assert.deepEqual(copy.state.groundTruth, { [copy.state.assets[0].id]: gt });
+  } finally {
+    copy.close();
+  }
+});
+
 // Exercise the same workspace, preview, revision and export path as the desktop annotator.
 function submit(dir: string, taskFile: string, name: string, partial = false) {
   const resultPath = join(dir, name + ".panoresult");
