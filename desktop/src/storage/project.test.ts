@@ -56,42 +56,49 @@ function fixture(t: TestContext) {
   return { dir, project, src, outgoing, a, b, bad };
 }
 
-test("EX6 changing the data root preserves recent paths and forgetting never deletes a project", async t => {
-  const {ProjectLibrary} = await import("./library.ts");
-  const {dir,project,src} = fixture(t);
-  ProjectFile.create(project,"原项目").close();
+test("EX6 changing the data root preserves recent paths and forgetting never deletes a project", async (t) => {
+  const { ProjectLibrary } = await import("./library.ts");
+  const { dir, project, src } = fixture(t);
+  ProjectFile.create(project, "原项目").close();
   const library = new ProjectLibrary(dir);
   library.remember(project);
   library.remember(project);
   library.changeRoot(src);
   const again = new ProjectLibrary(dir);
-  assert.deepEqual(again.settings,{root:src, recent:[project]});
+  assert.deepEqual(again.settings, { root: src, recent: [project] });
   again.forget(project);
-  assert.deepEqual(again.settings.recent,[]);
+  assert.deepEqual(again.settings.recent, []);
   ProjectFile.open(project).close();
 });
 
 test("EX6 autosaves keep five independent copies, restore without overwriting and isolate failures", (t) => {
-  const {dir, project, a, bad} = fixture(t);
-  const send = (action:string, paths:string[]=[], data?:unknown, backupRoot=dir) =>
-    handleProject({action,paths,data,backupRoot});
-  send("create",[project],"本机项目");
+  const { dir, project, a, bad } = fixture(t);
+  const send = (action: string, paths: string[] = [], data?: unknown, backupRoot = dir) =>
+    handleProject({ action, paths, data, backupRoot });
+  send("create", [project], "本机项目");
   try {
-    for(let i=0;i<6;i++) send("addImages",[a]);
+    for (let i = 0; i < 6; i++) send("addImages", [a]);
     const usage = send("storage");
     assert.ok(usage && "snapshots" in usage);
-    assert.equal(usage.snapshots.length,5);
-    const restored = join(dir,"恢复.panoproj");
-    send("restoreCopy",[restored],usage.snapshots[0].file);
-    assert.throws(()=>send("restoreCopy",[restored],usage.snapshots[1].file));
+    assert.equal(usage.snapshots.length, 5);
+    const restored = join(dir, "恢复.panoproj");
+    send("restoreCopy", [restored], usage.snapshots[0].file);
+    assert.throws(() => send("restoreCopy", [restored], usage.snapshots[1].file));
     const copy = ProjectFile.open(restored);
-    assert.equal(copy.state.assets.length,6);
+    assert.equal(copy.state.assets.length, 6);
     copy.close();
-    const result = send("addImages",[a], undefined,bad);
+    const result = send("addImages", [a], undefined, bad);
     assert.ok(result && "warning" in result && result.warning);
-    assert.equal(result.project.assets.length,7);
-    assert.throws(()=>send("restoreCopy",[project],"../bad"));
-  } finally {send("close")}
+    assert.equal(result.project.assets.length, 7);
+    assert.throws(() => send("restoreCopy", [project], "../bad"));
+    send("close");
+    send("open",[restored]);
+    const other=send("storage");
+    assert.ok(other && "snapshots" in other);
+    assert.equal(other.snapshots.length,0);
+  } finally {
+    send("close");
+  }
 });
 
 function plan(assetId: string): IssuePlan {
@@ -188,6 +195,9 @@ test("EX2–5 WR3–5 MA4 RV1 real project → worker → project roundtrip and 
     assert.ok(err.error);
     assert.equal(ok.added, 1);
     assert.equal(repeat.duplicates, 1);
+    const unchanged=db.state;
+    db.receive([first]);
+    assert.equal(db.state,unchanged,"duplicate import must not rotate backups");
     const prior = rows(db.state)[0].selected!;
     assert.deepEqual(prior.revision.previews[0].actions, ["shown", "accepted"]);
     const again = db.feedback({ recordId: prior.recordId, feedback: "复核短墙" }, outgoing);
