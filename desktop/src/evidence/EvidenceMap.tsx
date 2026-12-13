@@ -5,7 +5,7 @@ import type { Lang, Pair, UV } from "../model.ts";
 import { delta, project } from "../geometry/index.ts";
 import { Photo, Panorama, ZoomControls, outline, type Outline } from "./OverlayView.tsx";
 import { useMeasure } from "../editor/shared.tsx";
-import { cornerLabels, FULL, layout, planLabels, toScreen } from "../editor/viewport.ts";
+import { cornerLabels, FULL, layout, planLabels, planRange, toScreen } from "../editor/viewport.ts";
 import type { Text } from "../ui/common.tsx";
 import { media } from "../ui/bridge.ts";
 
@@ -146,18 +146,11 @@ function Plan({
     const p = project(mark.pair);
     return p ? [{ ...p, mark }] : [];
   });
-  const xs = [0, ...visible.map((p) => p.x)],
-    zs = [0, ...visible.map((p) => p.z)];
-  const left = Math.min(...xs),
-    right = Math.max(...xs),
-    top = Math.min(...zs),
-    bottom = Math.max(...zs);
-  const scale = Math.max(
-    0,
-    Math.min((width - 48) / (right - left || 1), (height - 40) / (bottom - top || 1)),
-  );
-  const x = (n: number) => width / 2 + (n - (left + right) / 2) * scale;
-  const y = (n: number) => height / 2 + (n - (top + bottom) / 2) * scale;
+  const xs = planRange(visible.map((p) => p.x));
+  const zs = planRange(visible.map((p) => p.z));
+  const scale = Math.max(0, Math.min((width - 48) / xs.span, (height - 40) / zs.span));
+  const x = (n: number) => width / 2 + (n - xs.center) * scale;
+  const y = (n: number) => height / 2 + (n - zs.center) * scale;
   const labelsAt = planLabels(
     visible.map((p) => ({ x: x(p.x), y: y(p.z) })),
     width,

@@ -4,11 +4,11 @@ import type { Asset, Row } from "../contracts.ts";
 import type { Lang } from "../model.ts";
 import type { Comparison } from "../consensus/types.ts";
 import { referenceRing, type Project, type GroundTruth } from "../project/model.ts";
-import { FULL } from "../editor/viewport.ts";
+import { FULL, planRange } from "../editor/viewport.ts";
 import { PhotoPeek } from "../editor/shared.tsx";
 import { media } from "../ui/bridge.ts";
 import { Overlay, type Text } from "../ui/common.tsx";
-import { kind, methodOptions, receiptLabel, target, toolHistory } from "../review/labels.ts";
+import * as review from "../review/labels.ts";
 import { methodOf } from "../project/method.ts";
 import { targetLabel } from "../spaces.ts";
 import { outline, Panorama, ZoomControls, type Outline } from "./OverlayView.tsx";
@@ -45,17 +45,13 @@ function participation(c: Comparison, row: Row, id: string, t: Text) {
   const method = methodOf(row);
   if (item.code === "condition" && (method === "unknown" || method === "oos"))
     return t("未纳入 · 历史标注方式未明", "Excluded · unknown historical method");
-  return t("未纳入 · ", "Excluded · ") + t(...(item.reason.split(" / ") as [string, string]));
+  return t("未纳入 · ", "Excluded · ") + review.reasonLabel(item.reason, t);
 }
 
 function Plan({ layers, t }: { layers: Outline[]; t: Text }) {
   const points = layers.flatMap((l) => l.room.points).filter((p) => p !== null);
-  const xs = [0, ...points.map((p) => p.x)],
-    zs = [0, ...points.map((p) => p.z)];
-  const x = Math.min(...xs),
-    z = Math.min(...zs);
-  const w = Math.max(...xs) - x || 1,
-    h = Math.max(...zs) - z || 1;
+  const { min: x, span: w } = planRange(points.map((p) => p.x));
+  const { min: z, span: h } = planRange(points.map((p) => p.z));
   const pad = Math.max(w, h) * 0.1;
   return (
     <svg
@@ -107,7 +103,7 @@ export function ImageCompare({
   const { value: c, error } = useComparison(taskId, job?.filter ?? {});
   const [record, pick] = useState("");
   const [method, setMethod] = useState("");
-  const labels = methodOptions(t);
+  const labels = review.methodOptions(t);
   const [showGT, toggleGT] = useState(true);
   const [showGroup, toggleGroup] = useState(true);
   const [view, setView] = useState(FULL);
@@ -242,7 +238,7 @@ export function ImageCompare({
                   {c && <span>{participation(c, current.row, record, t)}</span>}
                   <span className="ic-target">
                     {targetLabel(current.row.task)} ·{" "}
-                    {target(current.receipt.revision, t, current.row.manifest.tasks)}
+                    {review.target(current.receipt.revision, t, current.row.manifest.tasks)}
                   </span>
                   {decision && (
                     <span>
@@ -310,7 +306,8 @@ export function ImageCompare({
             {!visible.length && <p>{t("暂无回件", "No responses")}</p>}
             {visible.map(({ row, receipt, person, method }) => {
               const { recordId: id, revision: rev } = receipt;
-              const version = row.receipts.length > 1 ? receiptLabel(receipt, t) : kind(rev, t);
+              const version =
+                row.receipts.length > 1 ? review.receiptLabel(receipt, t) : review.kind(rev, t);
               const name = version + " · " + targetLabel(row.task);
               return (
                 <button
@@ -329,7 +326,7 @@ export function ImageCompare({
                     {t(" 角", " corners")}
                   </span>
                   <small className="clip">
-                    {method === "tools" ? toolHistory(rev.previews, t) + " · " : ""}
+                    {method === "tools" ? review.toolHistory(rev.previews, t) + " · " : ""}
                     {name}
                   </small>
                   <small>

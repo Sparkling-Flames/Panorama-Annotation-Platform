@@ -1,6 +1,6 @@
 import { FORMAT, INTERACTION, type Job, type Receipt, type Row } from "../contracts.ts";
 import { validateRing } from "../geometry/index.ts";
-import { methodsByTask, methodOf, type Method } from "../project/method.ts";
+import { methodsByTask, methodOf, previewUsage, type Method } from "../project/method.ts";
 import { missingClosure, sameSpace, sameFloor } from "../spaces.ts";
 import { check, text } from "../validation/fields.ts";
 import type { Comparison, Exclusion, Exposure, Filter, Input } from "./types.ts";
@@ -144,8 +144,7 @@ function candidate(
   if (identical) return exclude("identical");
   if (exposure !== (filter.exposure ?? "independent")) return exclude(exposure);
   if (filter.assignmentIds && !filter.assignmentIds.includes(task.id)) return exclude("filter");
-  const shown = rev.previews.some((p) => p.actions.includes("shown"));
-  const accepted = rev.previews.some((p) => p.actions.includes("accepted"));
+  const { shown, accepted } = previewUsage(rev.previews);
   if (
     (filter.assist === "shown" && !shown) ||
     (filter.assist === "unseen" && shown) ||

@@ -59,6 +59,13 @@ export function cornerLabels(pairs: Pair[], w: number, h: number) {
   return placed;
 }
 
+// Include the camera at the origin, even when every wall is on one side.
+export function planRange(values: number[]) {
+  const min = Math.min(0, ...values);
+  const max = Math.max(0, ...values);
+  return { min, span: max - min || 1, center: (min + max) / 2 };
+}
+
 // Prefer the outward quadrant, moving text only when a nearby corner or label blocks it.
 type Pixel = { x: number; y: number };
 export function planLabels(points: (Pixel | null)[], width: number, height: number, camera: Pixel) {

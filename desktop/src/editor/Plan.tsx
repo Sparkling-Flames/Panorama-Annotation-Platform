@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { protectedPair, type Point3 } from "../geometry/index.ts";
 import type { Room } from "./projections.ts";
 import { labels, useMeasure, type Common } from "./shared.tsx";
-import { planLabels } from "./viewport.ts";
+import { planLabels, planRange } from "./viewport.ts";
 
 export function Plan({
   room,
@@ -27,18 +27,11 @@ export function Plan({
     sin = Math.sin(bearing);
   const across = (p: Point3) => p.x * cos + p.z * sin;
   const down = (p: Point3) => p.z * cos - p.x * sin;
-  const xs = [0, ...visible.map(across)],
-    zs = [0, ...visible.map(down)];
-  const left = Math.min(...xs),
-    right = Math.max(...xs),
-    top = Math.min(...zs),
-    bottom = Math.max(...zs);
-  const scale = Math.max(
-    0.0001,
-    Math.min((w - 58) / (right - left || 1), (h - 56) / (bottom - top || 1)),
-  );
-  const cx = w / 2 - (scale * (left + right)) / 2;
-  const cy = h / 2 - (scale * (top + bottom)) / 2;
+  const horizontal = planRange(visible.map(across));
+  const vertical = planRange(visible.map(down));
+  const scale = Math.max(0.0001, Math.min((w - 58) / horizontal.span, (h - 56) / vertical.span));
+  const cx = w / 2 - scale * horizontal.center;
+  const cy = h / 2 - scale * vertical.center;
   const x = (p: Point3) => cx + scale * across(p);
   const y = (p: Point3) => cy + scale * down(p);
   const camera = `translate(${cx} ${cy}) rotate(${(-bearing * 180) / Math.PI})`;

@@ -18,7 +18,7 @@ import { closureText, labels } from "../editor/shared.tsx";
 import { media } from "../ui/bridge.ts";
 import { completionLabel } from "../ui/common.tsx";
 import { RecordAction } from "./RecordAction.tsx";
-import { decision, duration, methodLabel, receiptLabel, target } from "./labels.ts";
+import { decision, duration, methodLabel, reasonLabel, receiptLabel, target } from "./labels.ts";
 import { Details, spaceName } from "./Details.tsx";
 import "./review.css";
 
@@ -191,7 +191,7 @@ function Response({
     </div>
   );
   const conflict = row.status === "conflict";
-  const issue = row.reason?.split(" / ")[lang === "zh" ? 0 : 1] ?? row.reason;
+  const issue = row.reason && reasonLabel(row.reason, t);
   const warning = rev.actual !== "specified" || rev.outcome !== "complete";
   const timing = rev.effort.sessions.some((s) => s.anomaly || s.interrupted);
   const title = task.space

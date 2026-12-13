@@ -3,6 +3,7 @@ import type { Input, Exclusion } from "../consensus/types.ts";
 import type { Decision } from "../project/model.ts";
 import type { Job } from "../contracts.ts";
 import { targetLabel } from "../spaces.ts";
+import { reasonLabel } from "../review/labels.ts";
 import { Modal, type Text } from "../ui/common.tsx";
 
 type Props = {
@@ -24,10 +25,9 @@ export function VersionSheet({ decision, byTask, t, updates, close }: Props) {
       : expert.basis === "adjusted"
         ? t("调整后候选", "Adjusted")
         : (c.inputs.find((i) => i.recordId === expert.basis)?.participantId ?? t("未决", "Open"));
-  const reason = (i: Input | Exclusion) => t(...(i.reason.split(" / ") as [string, string]));
   const status = (i: Input | Exclusion) => (
     <>
-      {"code" in i ? reason(i) : t("纳入", "Included")}
+      {"code" in i ? reasonLabel(i.reason, t) : t("纳入", "Included")}
       <small title={i.recordId}>{i.recordId ? " · " + i.recordId.slice(0, 8) : ""}</small>
     </>
   );

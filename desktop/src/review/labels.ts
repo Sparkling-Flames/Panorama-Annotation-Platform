@@ -1,7 +1,12 @@
 import type { Job, Receipt, Revision } from "../contracts.ts";
 import type { Preview, PreviewAction } from "../model.ts";
 import type { Text } from "../ui/common.tsx";
-import type { Method } from "../project/method.ts";
+import { previewUsage, type Method } from "../project/method.ts";
+
+export function reasonLabel(reason: string, t: Text) {
+  const [zh, en = zh] = reason.split(" / ");
+  return t(zh, en);
+}
 
 export function methodOptions(t: Text): Record<Method, string> {
   return {
@@ -18,10 +23,9 @@ export function methodLabel(method: Method, t: Text) {
 }
 
 export function toolHistory(previews: Preview[], t: Text) {
-  if (previews.some((p) => p.actions.includes("accepted"))) return t("采用过", "Accepted before");
-  return previews.some((p) => p.actions.includes("shown"))
-    ? t("仅预览", "Preview only")
-    : t("未看建议", "No preview");
+  const { shown, accepted } = previewUsage(previews);
+  if (accepted) return t("采用过", "Accepted before");
+  return shown ? t("仅预览", "Preview only") : t("未看建议", "No preview");
 }
 
 export function actionName(action: PreviewAction, t: Text) {

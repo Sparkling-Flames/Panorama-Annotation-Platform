@@ -1,6 +1,15 @@
 import type { Manifest, Row } from "../contracts.ts";
+import type { Preview } from "../model.ts";
 
 export type Method = "manual" | "model" | "tools" | "oos" | "unknown";
+
+// Every preview starts with "shown". Undo does not erase a past acceptance.
+export function previewUsage(previews: readonly Preview[]) {
+  return {
+    shown: previews.length > 0,
+    accepted: previews.some((p) => p.actions.includes("accepted")),
+  };
+}
 
 // A replay's assist flag only says that this client must not offer a new fit.
 // Its original condition lives on the converted response, not the batch or title.

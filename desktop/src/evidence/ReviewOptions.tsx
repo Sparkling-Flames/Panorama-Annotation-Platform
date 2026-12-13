@@ -3,7 +3,7 @@ import { Eye, SlidersHorizontal } from "lucide-react";
 import type { Comparison, Filter } from "../consensus/types.ts";
 import type { Job } from "../contracts.ts";
 import { targetLabel } from "../spaces.ts";
-import { methodLabel } from "../review/labels.ts";
+import { methodLabel, reasonLabel } from "../review/labels.ts";
 import type { Method } from "../project/method.ts";
 import { Modal, type Text } from "../ui/common.tsx";
 
@@ -323,7 +323,7 @@ export function TeamList({
                   {item.participantId} · {item.batchId.slice(0, 6)}
                 </b>
                 <small className="clip">{target}</small>
-                <small>{t(...(item.reason.split(" / ") as [string, string]))}</small>
+                <small>{reasonLabel(item.reason, t)}</small>
               </button>
             );
           })}

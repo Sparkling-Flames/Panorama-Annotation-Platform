@@ -2,7 +2,7 @@ import { FORMAT, RELEASE } from "../contracts.ts";
 import type { Receipt } from "../contracts.ts";
 import type { Project } from "./model.ts";
 import { rows } from "./rows.ts";
-import { methodOf } from "./method.ts";
+import { methodOf, previewUsage } from "./method.ts";
 
 function version(receipt: Receipt) {
   const { previews, ring, effort } = receipt.revision;
@@ -10,8 +10,7 @@ function version(receipt: Receipt) {
   return {
     ...receipt,
     assistance: {
-      shown: previews.length > 0,
-      accepted: previews.some((p) => p.actions.includes("accepted")),
+      ...previewUsage(previews),
       undone: previews.some((p) => p.actions.includes("undone")),
       activePreviewIds: active.map((p) => p.id),
       retainedEndpointIds: ring.pairs
