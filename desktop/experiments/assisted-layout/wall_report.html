@@ -1,0 +1,1680 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none';"
+    />
+    <title>群体布局联合求解 · 跨建筑验证</title>
+    <style>
+      :root {
+        --paper: #f4f6f6;
+        --ink: #182f40;
+        --note: #526879;
+        --navy: #17394e;
+        --stroke: #d5e0e4;
+        --green: #006f63;
+        --mint: #e3f3ee;
+        --red: #ad442a;
+        --amber: #8d5a16;
+        --warm: #fff2e0;
+        --blue: #285d9c;
+        --gray: #8496a2;
+        --violet: #814c9d;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        font:
+          15px/1.62 "Segoe UI",
+          "Microsoft YaHei UI",
+          "Microsoft YaHei",
+          "Noto Sans SC",
+          sans-serif;
+        background: var(--paper);
+        font-variant-numeric: tabular-nums;
+      }
+      a {
+        color: var(--blue);
+        text-underline-offset: 3px;
+      }
+      button,
+      select {
+        font: inherit;
+        font-size: 14px;
+        background: white;
+        border: 1px solid #c7d4d9;
+        border-radius: 7px;
+        color: var(--ink);
+        padding: 8px 12px;
+        line-height: 1.5;
+        cursor: pointer;
+        min-width: 0;
+        max-width: 100%;
+      }
+      button:hover {
+        border-color: var(--green);
+        color: var(--green);
+      }
+      button:focus-visible,
+      select:focus-visible,
+      summary:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #319cbb;
+        outline-offset: 3px;
+      }
+      button[disabled] {
+        cursor: default;
+        opacity: 0.5;
+      }
+      button.active,
+      button.main {
+        background: var(--green);
+        border-color: var(--green);
+        color: white;
+      }
+      button.main:hover {
+        background: #08584e;
+      }
+      button.link {
+        padding: 2px 0;
+        border: none;
+        background: none;
+        color: var(--blue);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        font-size: inherit;
+        text-align: left;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul {
+        margin: 0;
+      }
+      p + p {
+        margin-top: 8px;
+      }
+      h1 {
+        font-size: clamp(22px, 2.3vw, 34px);
+        line-height: 1.35;
+        letter-spacing: 0.01em;
+      }
+      h2 {
+        font-size: 21px;
+        line-height: 1.42;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      ul,
+      ol {
+        padding-left: 21px;
+      }
+      li + li {
+        margin-top: 7px;
+      }
+      small,
+      .note {
+        color: var(--note);
+        font-size: 13px;
+      }
+      .wrap {
+        max-width: 1380px;
+        margin: auto;
+        padding: 0 32px;
+      }
+      header {
+        background: #15374b;
+        color: white;
+        border-bottom: 4px solid #51c0ac;
+      }
+      header .wrap {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding-top: 26px;
+        padding-bottom: 25px;
+      }
+      .brand {
+        font-size: 12px;
+        letter-spacing: 0.11em;
+        color: #acd8da;
+        margin-bottom: 6px;
+      }
+      header p {
+        font-size: 14px;
+        margin-top: 9px;
+        color: #ddecee;
+        max-width: 840px;
+      }
+      .stamp {
+        flex: none;
+        text-align: right;
+        line-height: 1.85;
+        color: #c2dae5;
+        font-size: 13px;
+      }
+      .stamp b {
+        font-size: 18px;
+        color: #fff;
+        display: block;
+      }
+      nav {
+        background: #fff;
+        border-bottom: 1px solid var(--stroke);
+      }
+      nav .wrap {
+        display: flex;
+        gap: 26px;
+        overflow-x: auto;
+      }
+      nav button {
+        flex: none;
+        border: none;
+        background: none;
+        border-radius: 0;
+        padding: 15px 2px 12px;
+        font-weight: 600;
+        font-size: 15px;
+        border-bottom: 3px solid transparent;
+      }
+      nav button.active {
+        background: white;
+        border-color: var(--green);
+        color: var(--green);
+      }
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+        padding: 17px 0;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        color: var(--note);
+        font-size: 12px;
+        gap: 4px;
+      }
+      label select {
+        font-weight: 500;
+        display: block;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .filters label:not([hidden]) {
+        flex: 1 1 170px;
+      }
+      .filters label select {
+        width: 100%;
+      }
+      #split {
+        min-width: 148px;
+      }
+      #app {
+        display: grid;
+        gap: 16px;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid var(--stroke);
+        border-radius: 12px;
+        padding: 20px 22px;
+        min-width: 0;
+      }
+      .card > * + * {
+        margin-top: 13px;
+      }
+      .head,
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .row {
+        justify-content: flex-start;
+        gap: 8px;
+      }
+      .head > a {
+        font-size: 13px;
+      }
+      .cards,
+      .duo,
+      .kpis {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .kpis {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0;
+        border: 1px solid var(--stroke);
+        border-radius: 12px;
+        background: white;
+      }
+      .kpis > div {
+        padding: 17px 21px;
+        border-right: 1px solid var(--stroke);
+        min-width: 0;
+      }
+      .kpis > div:last-child {
+        border-right: none;
+      }
+      .kpis > div > span {
+        color: var(--note);
+        font-size: 13px;
+      }
+      .kpis b {
+        display: block;
+        font-size: 26px;
+        line-height: 1.4;
+        margin: 4px 0;
+        font-weight: 650;
+      }
+      .kpis small {
+        display: block;
+        line-height: 1.45;
+      }
+      .strong {
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .pos {
+        color: var(--green);
+      }
+      .neg {
+        color: var(--red);
+      }
+      .muted {
+        color: var(--note);
+      }
+      .callout {
+        background: #e3f1ee;
+        border-left: 4px solid var(--green);
+        padding: 13px 17px;
+        border-radius: 0 8px 8px 0;
+        font-size: 14px;
+      }
+      .amber {
+        background: #fff4e6;
+        border-left-color: #c57920;
+      }
+      .chip {
+        display: inline-block;
+        border-radius: 5px;
+        padding: 2px 7px;
+        background: #e8eef4;
+        color: #305470;
+        font-size: 12px;
+        width: max-content;
+        max-width: 100%;
+        font-weight: 600;
+      }
+      .chip.pos {
+        background: var(--mint);
+        color: var(--green);
+      }
+      .chip.neg {
+        background: #fae8e3;
+        color: var(--red);
+      }
+      .chip.amber {
+        color: #82521a;
+        background: var(--warm);
+      }
+      .table {
+        width: 100%;
+        overflow: auto;
+        border: 1px solid var(--stroke);
+        border-radius: 8px;
+        min-width: 0;
+      }
+      table {
+        width: 100%;
+        border-spacing: 0;
+        border-collapse: separate;
+        font-size: 13px;
+        text-align: right;
+        white-space: nowrap;
+      }
+      th,
+      td {
+        padding: 9px 11px;
+        border-bottom: 1px solid #e5ecef;
+        line-height: 1.55;
+      }
+      th {
+        background: #f1f5f7;
+        color: #405665;
+        font-size: 12px;
+        font-weight: 600;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      tbody tr:hover {
+        background: #f2f8f7;
+      }
+      tr.picked {
+        background: var(--mint);
+        font-weight: 600;
+      }
+      td small {
+        font-size: 11px;
+      }
+      .table.long {
+        max-height: 365px;
+      }
+      .text {
+        line-height: 1.85;
+        font-size: 14px;
+        max-width: 980px;
+      }
+      .formula {
+        background: #f0f4f5;
+        border-radius: 8px;
+        padding: 13px 16px;
+        overflow-wrap: anywhere;
+        font-family: Cambria, Georgia, serif;
+        font-size: 17px;
+        line-height: 1.75;
+      }
+      code {
+        background: #eef3f5;
+        padding: 1px 5px;
+        border-radius: 4px;
+        font:
+          13px Consolas,
+          monospace;
+      }
+      .hair {
+        border-top: 1px solid var(--stroke);
+        padding-top: 14px;
+      }
+      .fig {
+        border: 1px solid #d7e2e6;
+        border-radius: 10px;
+        background: #f9fbfb;
+        overflow: hidden;
+      }
+      svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      svg text {
+        font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 15px;
+        font-size: 12px;
+        color: #465b68;
+      }
+      .legend label {
+        flex-direction: row;
+        align-items: center;
+        font-size: 13px;
+        cursor: pointer;
+        gap: 5px;
+      }
+      .legend input {
+        accent-color: var(--green);
+        margin: 0;
+      }
+      .swatch {
+        display: inline-block;
+        width: 20px;
+        height: 0;
+        vertical-align: middle;
+        border-top: 3px solid var(--ink);
+        margin-right: 3px;
+      }
+      .charts {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      }
+      .case-layout {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        align-items: start;
+      }
+      #pick,
+      #sorter {
+        min-width: 170px;
+      }
+      .roomtools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .roomtools select {
+        flex: 1 1 175px;
+      }
+      .focus {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 10px;
+      }
+      .focus > div {
+        padding: 9px 11px;
+        background: #f3f7f7;
+        border-radius: 7px;
+      }
+      .focus b {
+        display: block;
+        font-size: 20px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--blue);
+        padding: 2px 0;
+      }
+      details[open] > summary {
+        margin-bottom: 10px;
+      }
+      details p {
+        font-size: 14px;
+      }
+      details {
+        min-width: 0;
+      }
+      footer {
+        margin: 20px 0 34px;
+        color: var(--note);
+        font-size: 12px;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      footer a {
+        margin-right: 13px;
+      }
+      span.num {
+        font-feature-settings: "tnum";
+      }
+      #build .bar {
+        display: grid;
+        grid-template-columns: 125px 1fr 74px;
+        gap: 9px;
+        align-items: center;
+        margin: 6px 0;
+        font-size: 13px;
+      }
+      #build .bar button {
+        color: var(--ink);
+        font-size: 12px;
+      }
+      .range {
+        position: relative;
+        height: 16px;
+        background: linear-gradient(
+          to right,
+          #eff3f4 49.8%,
+          #9eafb7 49.8%,
+          #9eafb7 50.2%,
+          #eff3f4 50.2%
+        );
+        border-radius: 3px;
+      }
+      .range > div {
+        position: absolute;
+        top: 2px;
+        bottom: 2px;
+        border-radius: 2px;
+        min-width: 1px;
+      }
+      #build .bar span:last-child {
+        text-align: right;
+      }
+      .mini {
+        font-size: 12px;
+        text-align: center;
+      }
+      @media (max-width: 1020px) {
+        .wrap {
+          padding-left: 19px;
+          padding-right: 19px;
+        }
+        .cards,
+        .charts,
+        .case-layout {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .kpis {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .kpis > div:nth-child(2n) {
+          border-right: none;
+        }
+        .kpis > div:nth-child(-n + 2) {
+          border-bottom: 1px solid var(--stroke);
+        }
+        .filters label:not([hidden]) {
+          flex-basis: 37%;
+        }
+        .stamp {
+          display: none;
+        }
+        .card {
+          padding: 17px;
+        }
+        .fig {
+          max-width: 730px;
+          margin-left: auto;
+          margin-right: auto;
+        }
+      }
+      @media (max-width: 600px) {
+        body {
+          font-size: 14px;
+        }
+        .wrap {
+          padding-left: 12px;
+          padding-right: 12px;
+        }
+        header .wrap {
+          padding-top: 18px;
+          padding-bottom: 18px;
+        }
+        .filters {
+          gap: 8px;
+          padding: 12px 0;
+        }
+        .filters select {
+          font-size: 12px;
+          padding: 8px 5px;
+        }
+        nav .wrap {
+          gap: 17px;
+        }
+        nav button {
+          font-size: 14px;
+        }
+        .card {
+          padding: 14px 12px;
+        }
+        .kpis > div {
+          padding: 12px;
+        }
+        .kpis b {
+          font-size: 20px;
+        }
+        .kpis > div > span,
+        .kpis small {
+          font-size: 12px;
+        }
+        .duo {
+          grid-template-columns: 1fr;
+        }
+        h2 {
+          font-size: 18px;
+        }
+        #build .bar {
+          grid-template-columns: 104px 1fr 58px;
+          gap: 4px;
+        }
+        #pick {
+          min-width: 120px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div>
+          <div class="brand">全景房间标注　 /　独立算法实验　 /　2026.12.13</div>
+          <h1>多人画出的墙角，怎样联合定位？</h1>
+          <p>
+            用提交稿确定房间结构，再检验辅助前的人工落点能否改善整间房的几何。纯手工基线保留原样，模型预标注未参与。
+          </p>
+        </div>
+        <div class="stamp" id="stamp"></div>
+      </div>
+    </header>
+    <nav aria-label="研究报告"><div class="wrap" id="tabs"></div></nav>
+    <main class="wrap">
+      <div class="filters">
+        <label id="groupSplit"
+          >建筑分组<select id="split">
+            <option value="reserved">留出建筑 · 8 栋</option>
+            <option value="development">开发建筑 · 14 栋</option>
+          </select></label
+        >
+        <label id="groupPanel"
+          >模拟个人采用<select id="panel">
+            <option value="straighten">整圈拉直 · 成功即用</option>
+            <option value="range">小幅规整 · 成功即用</option>
+            <option value="subset-a">部分采用 · A 组</option>
+            <option value="subset-b">部分采用 · B 组</option>
+          </select></label
+        >
+        <label id="groupMethod">待比较方法<select id="method"></select></label>
+        <label id="groupControl">比较基准<select id="control"></select></label>
+      </div>
+      <div id="app" aria-live="polite"></div>
+      <footer>
+        <div>
+          <a href="teams.csv">逐图与失败原因</a><a href="contrasts.csv">配对统计</a
+          ><a href="by_building.csv">逐栋结果</a><a href="corners.csv">角点支持</a
+          ><a href="observers.csv">其他人手稿</a><a href="stress.csv">合成压力测试</a
+          ><a href="turn_stress.csv">转角检查</a>
+        </div>
+        <div>本机研究资料 · 不含人员名单或个人原稿 · 请勿随应用发布</div>
+      </footer>
+    </main>
+    <script>
+      "use strict";
+      const D = "__STUDY_VALUE__";
+      const $ = (id) => document.getElementById(id);
+      const tabs = ["定位效果", "逐图复核", "人工证据", "斜墙与反例", "方法与文献"];
+      const alias = {
+        H: "原手工共识 H",
+        M0: "提交稿共识 F",
+        M1: "F 后小幅规整",
+        M3: "提交中位数拟合",
+        "M4-M": "旧联合解 M4-M",
+        "M4-F": "各人提交点",
+        "M3-A": "人工中位数拟合",
+        "guard-M3": "双重限额 · 提交中位数",
+        "guard-A": "双重限额 · 人工中位数",
+        "guard-F": "双重限额 · 各人提交点",
+        "guard-H": "双重限额 · 各人手画点",
+        "guard-arc": "墙弧法 · 主检验",
+        "adaptive-pair": "自适应点对 · 次检验",
+        "guard-pair": "双重限额 · 成对 Cauchy",
+        "guard-H-extra": "双重限额下的逐端 Huber",
+        "pair-H": "成对 Huber",
+        "pair-C": "成对 Cauchy",
+        "arc-C": "墙弧 · 原限额",
+        "guard-line": "两端到大圆",
+        "guard-raw": "墙弧 · 未校正",
+        "guard-tight": "墙弧 · 收紧限额",
+        "guard-profile": "墙弧 · 顶端仅经度",
+        "guard-floor": "墙弧 · 仅下端",
+        "profile-pair": "点对 · 顶端仅经度",
+        "local-pair": "点对 · 共用尺度",
+        "adaptive-arc": "自适应墙弧",
+        "tight-M3": "收紧 · 提交中位数",
+        "tight-A": "收紧 · 人工中位数",
+        "tight-F": "收紧 · 各人提交点",
+        "tight-H": "收紧 · 各人手画点",
+      };
+      const reasons = {
+        ok: "通过",
+        participants: "人数少于 3",
+        corners: "入选角不足",
+        coverage: "无人覆盖整环",
+        oblique: "超出方向限额",
+        aligned: "已正交",
+        topology: "拓扑不适用",
+        axis: "无共同主轴",
+        "no-retained": "无保留辅助点",
+        "no-direct": "缺实体直连",
+        ambiguous: "对应不明确",
+        locked: "含锁定角",
+        space: "门槛或多空间",
+        "not-found": "未求得可验解",
+        shift: "回投超限",
+        depth: "转折变浅",
+        short: "短墙超限",
+        width: "跨度超限",
+        "manual-anchor": "人工基准不明",
+        "manual-missing": "来源不全",
+        "anchor-limit": "累计超限",
+      };
+      const core = [
+        "H",
+        "M0",
+        "M1",
+        "M3",
+        "M4-M",
+        "guard-M3",
+        "guard-A",
+        "guard-F",
+        "guard-H",
+        "guard-pair",
+        "guard-arc",
+        "adaptive-pair",
+        "tight-H",
+      ];
+      const all = [...core, ...D.methods.filter((k) => !core.includes(k))];
+      let tab = 0,
+        roomId = null,
+        ordering = "low",
+        building = "",
+        corner = 0,
+        observerFilter = "all",
+        stressN = 15,
+        stressMethod = "guard-arc",
+        twin = "slant",
+        expanded = false;
+      const esc = (x) =>
+        String(x ?? "").replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      const opt = (v, t, sel) =>
+        `<option value="${esc(v)}" ${sel ? "selected" : ""}>${esc(t)}</option>`;
+      const title = (k) => alias[k] || k;
+      const str = (v, n = 3, sign = false) =>
+        !Number.isFinite(v)
+          ? "—"
+          : (Math.abs(v) < 0.5 * 10 ** -n
+              ? (0).toFixed(n)
+              : (sign && v > 0 ? "+" : "") + v.toFixed(n)
+            ).replace("-", "−");
+      const num = (x, k = "iou") =>
+        str(Number.isFinite(x) ? x * (k === "iou" ? 100 : 1) : null, k === "iou" ? 3 : 4, true);
+      const tone = (x, k = "iou") =>
+        !Number.isFinite(x) || Math.abs(x) <= 1e-9
+          ? ""
+          : (k === "iou" ? x : -x) > 0
+            ? "pos"
+            : "neg";
+      const diff = (v, k = "iou") => `<span class="${tone(v, k)}">${num(v, k)}</span>`;
+      const ci = (q, k = "iou") => (q ? `[${num(q[0], k)}, ${num(q[1], k)}]` : "—");
+      const badge = (t, c = "") => `<span class="chip ${c}">${esc(t)}</span>`;
+      const metric = (l, v, n = "") =>
+        `<div><span>${esc(l)}</span><b>${v}</b><small>${n}</small></div>`;
+      const note = (s, warn = false) => `<div class="callout${warn ? " amber" : ""}">${s}</div>`;
+      const card = (s, c = "") => `<section class="card ${c}">${s}</section>`;
+      const head = (t, r = "") => `<div class="head"><h2>${t}</h2>${r}</div>`;
+      const table = (fields, rows, cls = "") =>
+        `<div class="table ${cls}"><table><thead><tr>${fields.map((t) => `<th>${t}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+      const tr = (cells, pick = false) =>
+        `<tr${pick ? ' class="picked"' : ""}>${cells.map((v) => `<td>${v ?? "—"}</td>`).join("")}</tr>`;
+      const button = (action, text, mode = "link") =>
+        `<button type="button" class="${mode}" data-go="${esc(action)}">${esc(text)}</button>`;
+      const split = () => $("split").value,
+        mode = () => $("panel").value,
+        method = () => $("method").value,
+        control = () => $("control").value;
+      const group = () => D.panels[split()][mode()];
+      const label = () => (split() === "reserved" ? "留出" : "开发");
+      const out = (s, k) =>
+        s.methods[k].status === "ok" || k === "H" ? s.methods[k] : s.methods.M0;
+      const change = (s, k = "iou") => {
+        const v = out(s, method()).scores,
+          b = out(s, control()).scores;
+        return v && b ? v[k] - b[k] : NaN;
+      };
+      const voteLabel = (m) => (m === undefined ? "—" : `${m.closer} / ${m.same} / ${m.farther}`);
+      const msg = (s, k) => {
+        const o = s.methods[k];
+        if (o.status === "ok") return k === "H" || k === "M0" ? "成环" : "通过";
+        const status =
+          o.diag === "excluded"
+            ? "区间冲突"
+            : o.diag === "witness"
+              ? "同域有解"
+              : o.diag === "unresolved"
+                ? "仍有区间"
+                : reasons[o.status] || o.status;
+        return (out(s, k).status === "ok" ? "保留 F · " : "未成环 · ") + status;
+      };
+      const refname = (s) =>
+        ({
+          gt_original: "原始参考",
+          user_adopted_reference_20261028: "修订参考",
+          user_ceiling_adopted_20261028: "顶高校订参考",
+        })[s] || s;
+      const round = (v, n = 2) => str(v, n);
+      const selectCmp = (k, c) => {
+        if (D.methods.includes(k)) $("method").value = k;
+        if (D.controls.includes(c)) $("control").value = c;
+      };
+      const summaryText = (
+        m,
+        c,
+        q,
+      ) => `<div class="row">${badge(m)}<strong>${esc(title(m))}</strong><span class="muted">减去</span>${badge(c)}<strong>${esc(title(c))}</strong></div>
+<div class="kpis">
+${metric("平均地面 IoU 差 · 百分点", diff(q.iou.mean), `整栋重抽 ${ci(q.iou.interval)}`)}
+${metric("平均下边界误差变化 · 度", diff(q.sb.mean, "sb"), `整栋重抽 ${ci(q.sb.interval, "sb")}`)}
+${metric("两项同优 / 同差", `${q.bothBetter} / ${q.bothWorse}`, `配对 ${q.n} 图 · ${q.buildings} 栋`)}
+${metric("IoU 胜 / 平 / 负", `${q.iou.wins} / ${q.iou.tie} / ${q.iou.losses}`, `中位差 ${num(q.iou.median)} 个百分点`)}
+</div>`;
+      function overview() {
+        const b = group(),
+          z = b.counts,
+          m = method(),
+          c = control(),
+          q = b.diffs[m + "/" + c],
+          sm = b.methods[m];
+        const options = [...(expanded ? all : core)];
+        if (!options.includes(m)) options.push(m);
+        const coreRows = options.map((k) => {
+          const a = b.methods[k],
+            r = b.diffs[k + "/" + c];
+          return tr(
+            [
+              button("compare|" + k, title(k)),
+              `<small>${esc(k)}</small>`,
+              a.ok,
+              a.kept,
+              r.n,
+              diff(r.iou.mean),
+              diff(r.sb.mean, "sb"),
+              `${r.bothBetter} / ${r.bothWorse}`,
+              a.measured ? `${a.regressed} / ${a.shortViolations}` : "—",
+            ],
+            k === m,
+          );
+        });
+        const coverage = `${z.people} 份合格手稿中模拟采用 ${z.applied} 份，其余 ${z.people - z.applied} 份保留原稿。${z.n} 图中有 ${z.teams} 图满三人，${z.eligible} 图进入求解。原手稿成环 ${z.original} 图，模拟提交后 ${z.closed} 图。入选成员改变 ${z.different} 图，角数改变 ${z.changed} 图。`;
+        const cells = Object.entries({
+          both: "两路均通过",
+          newOnly: "仅待比较方法通过",
+          oldOnly: "仅基准通过",
+          neither: "同时回退",
+        }).map(([k, t]) => {
+          const v = q.cells[k];
+          return tr([t, v.n, diff(v.iou), diff(v.contributionIou), diff(v.contributionSb, "sb")]);
+        });
+        const g = {};
+        for (const s of b.cases) {
+          const v = change(s);
+          if (!Number.isFinite(v)) continue;
+          const k = s.image.split("-")[0];
+          (g[k] ??= []).push(v);
+        }
+        const vals = Object.entries(g)
+          .map(([id, v]) => ({ id, n: v.length, y: v.reduce((a, x) => a + x, 0) / v.length }))
+          .sort((a, v) => v.y - a.y);
+        const peak = Math.max(0.0001, ...vals.map((t) => Math.abs(t.y)));
+        const bars = vals
+          .map(
+            (t) =>
+              `<div class="bar">${button("building|" + t.id, t.id + " · " + t.n)}<div class="range"><div style="background:var(--${t.y < 0 ? "red" : "green"});left:${50 + Math.min(0, t.y / peak) * 50}%;width:${50 * Math.abs(t.y / peak)}%"></div></div>${diff(t.y)}</div>`,
+          )
+          .join("");
+        const health = sm.measured
+          ? `相对同一角组的人工中位数，${sm.measured} 个可测结果中 ${sm.over} 个仍超过 4 像素或 0.25 个相机高度，${sm.regressed} 个新增或扩大超限。短墙双向保长违规 ${sm.shortViolations} 图。`
+          : "原手稿共识有自身的角组，累计移动不与提交稿角组直接比较。";
+        const main = card(`${head("同图同人，包含回退结果", button("view|1", "逐图检查 →", "main"))}
+ <p class="note">${coverage}</p>
+ ${table(["方法", "代号", "成环或通过", "保留 F", "可比图", "ΔIoU ↑", "Δ边界 ↓", "同优 / 同差", "新增越限 / 短墙违规"], coreRows)}
+ <div class="head"><small>IoU 用百分点，边界用度。绿色表示改善。点击方法名切换比较，未成环没有分数。</small>${button("expand", expanded ? "收起消融" : "展开全部 " + all.length + " 条路线")}</div>`);
+        const decomposition =
+          card(`${head("人工证据贡献了多少", button("view|2", "核查其他人的手稿 →"))}<p class="note">补充对照，共 ${b.source.n} 图。${b.source.allConverged} 图三路均成功。固定 F 的角组、逐角高度、双重限额和逐端 Huber 损失。</p>
+ ${table(
+   ["仅替换拟合目标", "ΔIoU ↑", "Δ边界 ↓", "IoU 整栋重抽 95% 区间", "边界整栋重抽 95% 区间"],
+   [
+     ["guard-A", "guard-M3", "提交中位数 → 人工中位数"],
+     ["guard-H", "guard-A", "人工中位数 → 每位人工观测"],
+     ["guard-H", "guard-M3", "两步合计"],
+     ["guard-H", "guard-F", "各人提交点 → 各人手画点"],
+   ].map(([v, k, t]) => {
+     const r = b.diffs[v + "/" + k];
+     return tr(
+       [
+         button("pair|" + v + "|" + k, t),
+         diff(r.iou.mean),
+         diff(r.sb.mean, "sb"),
+         ci(r.iou.interval),
+         ci(r.sb.interval, "sb"),
+       ],
+       v === m && k === c,
+     );
+   }),
+ )}
+ <p class="note">两步合计的 IoU 逐栋结果为 ${b.diffs["guard-H/guard-M3"].signs.iou.wins} 栋改善、${b.diffs["guard-H/guard-M3"].signs.iou.losses} 栋下降、${b.diffs["guard-H/guard-M3"].signs.iou.ties} 栋持平。每个角仍由同一批支持者决定，两个中位数对照都按该角支持人数加权。逐人项只换损失里的观测，硬约束都有同一个人工基准。</p>`);
+        const safety =
+          card(`${head("约束与未通过原因", badge(label() + "组"))}<p class="text">${health}</p>
+ <div class="focus"><div><small>已排除所有方向 / 暂未排除</small><b>${sm.diagnosis.excluded || 0} / ${(sm.diagnosis.unresolved || 0) + (sm.diagnosis.witness || 0)}</b></div><div><small>相对 F 的最大回投 / 地移</small><b>${round(sm.step_px1024?.[2])} / ${round(sm.step_ground?.[2], 3)}</b></div></div>
+ ${m === "H" ? "" : `<p class="note">以 0.30 个相机高度为短墙界限。原手稿有 ${sm.shortBefore} 段，最终有 ${sm.shortAfter} 段。${sm.shortToLong} 段由短变长，${sm.longToShort} 段由长变短，${sm.shortUnpaired} 段短墙失配，${sm.newShortUnpaired} 段新短墙缺原对应边。</p>`}
+ <details><summary>查看入选前的阻断原因</summary><div class="row">${Object.entries(z.reasons)
+   .map(([k, v]) => badge(`${reasons[k] || k} ${v}`))
+   .join(
+     "",
+   )}</div><p class="note">按第一项阻断原因计数，含不足三人与未成环。方向区间排除只用于解释数值求解失败，普通浮点外扩核查不构成形式化证明。</p></details>`);
+        const rows = Object.entries({
+          straighten: "整圈 · 成功即用",
+          range: "小幅 · 成功即用",
+          "subset-a": "部分采用 A",
+          "subset-b": "部分采用 B",
+          combined: "互补条件同图平均",
+        }).map(([k, t]) => {
+          const j = D.panels[split()][k];
+          const a = (k === "combined" ? j : j.diffs)[m + "/" + c];
+          return tr(
+            [
+              k === "combined" ? t : button("panel|" + k, t),
+              j.counts?.applied,
+              a.n,
+              diff(a.iou.mean),
+              diff(a.sb.mean, "sb"),
+            ],
+            mode() === k,
+          );
+        });
+        const scenarios =
+          card(`${head("换一种工具采用方式")}${table(["模拟条件", "采用份数", "配对图", "ΔIoU ↑", "Δ边界 ↓"], rows)}
+ <p class="note">A 与 B 按 25 个分配编号固定分成 13 人和 12 人，两次回放互补。所有人都投票。先将同图两次配对差取平均，再按图汇总，不能把两次当成新样本。</p>`);
+        const d = D.panels[split()].straighten;
+        const aff = d.diffs["guard-arc/M4-M"],
+          u = d.diffs["guard-arc/M0"];
+        return `${summaryText(m, c, q)}
+ ${note(`<b>预先指定的主比较</b>　${label()}组整圈模拟中，墙弧法的 IoU 相对提交稿共识变化 ${num(u.iou.mean)} 个百分点，相对旧联合解变化 ${num(aff.iou.mean)} 个百分点。${split() === "reserved" ? "两种新法均未在留出建筑超过旧联合解。" : "开发组用于比较设计。留出建筑的结论发生反转。"}　${button("reset", "查看主比较")}`, split() === "reserved")}
+ ${main}${decomposition}
+ <div class="cards">${card(`${head("定位与回退分别贡献多少")}${table(["通过情况", "图", "组内 ΔIoU", "计入总体", "总体 Δ边界"], cells)}
+ <p class="note">组内均值乘该组在配对图中的占比，得到对总体的贡献。无候选时各自保留 F。H 与 F 按是否成环计通过。</p>
+ <div class="row">${button("room|" + q.worst, "查看最大损失", "")}${button("room|" + q.best, "查看最大收益", "")}</div>
+ <p class="note">IoU 下降超过 2 个百分点的有 ${q.tail["2"][0]} 图，上升超过 2 个百分点的有 ${q.tail["2"][1]} 图。</p>`)}
+ ${card(`${head("逐栋平均的 IoU 差", badge("建筑编号 · 图数"))}<div id="build">${bars}</div>
+ <p class="note">等栋均值 ${num(q.iou.equalBuilding)} 个百分点。逐次去掉一栋，按图均值范围 ${ci(q.iou.loo)}。改善 ${q.signs.iou.wins} 栋，变差 ${q.signs.iou.losses} 栋，持平 ${q.signs.iou.ties} 栋。仅看有变化的楼栋，双侧符号检验 p = ${str(q.signs.iou.twoSided, 4)}。点击建筑编号进入该栋。</p>`)}</div>
+ <div class="cards">${safety}${scenarios}</div>`;
+      }
+      const palette = {
+        ref: "#6e8392",
+        human: "#917346",
+        manual: "#874e99",
+        base: "#3073b3",
+        cmp: "#bf6426",
+        pred: "#007b69",
+      };
+      let hiddenLayers = new Set(["human"]),
+        detailView = false;
+      function notice(s) {
+        if (mode() !== "straighten") return "";
+        const val = D.turns.history[split()][s.image];
+        if (!val?.flag) return "";
+        const ids = val.corners.flatMap((g, i) => (g.flag ? [i + 1] : []));
+        return note(
+          `角 ${ids.join("、")} 触发 1 像素几何提醒。同版连续手画证据与直角冲突，可能来自斜墙或共同误判。仅限复核。`,
+          true,
+        );
+      }
+      function drawing(series, focus = null, k = -1, localized = false, extra = []) {
+        const full = series.filter((r) => r.xy?.length);
+        if (!full.length) return `<p class="note">本图没有可显示的轮廓。</p>`;
+        const points = [...full.flatMap((r) => r.xy), ...extra, [0, 0]];
+        const xs = points.map((t) => t[0]),
+          ys = points.map((t) => t[1]);
+        const width = 640,
+          height = 415;
+        let span = Math.max(
+          (Math.max(...xs) - Math.min(...xs)) / (width - 100),
+          (Math.max(...ys) - Math.min(...ys)) / (height - 90),
+          0.0001,
+        );
+        let cx = (Math.min(...xs) + Math.max(...xs)) / 2,
+          cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+        if (focus) {
+          [cx, cy] = focus;
+          const dist = full
+            .filter((v) => v.common && v.xy[k])
+            .map((v) => Math.hypot(v.xy[k][0] - cx, v.xy[k][1] - cy));
+          span = Math.max(0.07, Math.min(0.85, 1.5 * Math.max(0, ...dist))) / (height * 0.39);
+        }
+        const x = (a) => width / 2 + (a - cx) / span,
+          y = (b) => height / 2 + (b - cy) / span;
+        let paths = "",
+          labels = "";
+        const visible = localized ? full.filter((s) => !hiddenLayers.has(s.key)) : full;
+        for (const s of visible) {
+          const path =
+            s.xy
+              .map(([a, b], i) => `${i === 0 ? "M" : "L"}${x(a).toFixed(3)},${y(b).toFixed(3)}`)
+              .join(" ") + " Z";
+          if (!s.markers)
+            paths += `<path d="${path}" fill="${s.fill || "none"}" stroke="${s.color}" stroke-width="${s.weight || 2.7}" stroke-linejoin="round" stroke-dasharray="${s.dash || "none"}"/>`;
+          s.xy.forEach(([a, b], i) => {
+            if (s.key === "ref" || s.key === "human") return;
+            const selected = k === i && s.common;
+            const u = x(a),
+              v = y(b);
+            if (s.markers) {
+              paths += `<path d="M${u - 4},${v - 4}l8,8 M${u - 4},${v + 4}l8,-8" stroke="${s.color}" stroke-width="2"/>`;
+            } else {
+              paths += `<circle cx="${u}" cy="${v}" r="${selected ? 5 : 3}" fill="${s.color}" stroke="#fff" stroke-width="1"/>`;
+            }
+            if (s.key === "base" && (!focus || k === i))
+              labels += `<text x="${u + 9}" y="${v - 9}" font-size="15" font-weight="600" fill="#143f67" stroke="#fff" stroke-width="3" paint-order="stroke">${i + 1}</text>`;
+          });
+        }
+        const ruler = 10 ** Math.floor(Math.log10(span * 100)),
+          step = ((span * 100) / ruler >= 5 ? 5 : (span * 100) / ruler >= 2 ? 2 : 1) * ruler;
+        const gap = step / span,
+          measureRound = step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3;
+        let grid = "";
+        for (let i = ((x(0) % gap) + gap) % gap; i < width; i += gap) grid += `M${i},0V${height}`;
+        for (let i = ((y(0) % gap) + gap) % gap; i < height; i += gap) grid += `M0,${i}H${width}`;
+        return `<div class="fig"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="同尺度俯视叠图，比例尺以相机高度为单位">
+ <path d="${grid}" stroke="#e2e9ed" stroke-width="1" fill="none"/>${paths}${labels}
+ <circle cx="${x(0)}" cy="${y(0)}" r="5" fill="#172e3a" stroke="#fff" stroke-width="2"/>
+ <path d="M${x(0) - 4},${y(0) - 8}l4,-6 4,6Z" fill="#172e3a"/>
+ <rect x="9" y="378" width="${gap + 123}" height="29" rx="4" fill="white" fill-opacity=".92"/>
+ <path d="M20 388v7h${gap}v-7" stroke="#3f5666" stroke-width="2" fill="none"/>
+ <text x="${29 + gap}" y="398" font-size="12" fill="#334d5b">${str(step, measureRound)} 相机高度</text></svg></div>`;
+      }
+      function chooseRooms() {
+        const panel = group().cases;
+        const rooms = building ? panel.filter((r) => r.image.startsWith(building + "-")) : panel;
+        const order = {
+          low: (r) => change(r),
+          high: (r) => -change(r),
+          only: (r) =>
+            r.methods[method()].status !== "ok" && r.methods[control()].status === "ok" ? 0 : 1,
+          changed: (r) => (r.changedGroups ? 0 : 1),
+          short: (r) => (r.methods.M0?.movement?.shortCount > 0 ? 0 : 1),
+          lost: (r) => (r.methods.H.status === "ok" && r.methods.M0.status !== "ok" ? 0 : 1),
+          room: (r) => r.image,
+          alert: (r) => (r.turnCheck.alert ? 0 : 1),
+        };
+        const score = (r) => {
+          const v = order[ordering](r);
+          return typeof v === "number" && !Number.isFinite(v) ? 1e6 : v;
+        };
+        return [...rooms].sort((a, b) =>
+          score(a) < score(b) ? -1 : score(a) > score(b) ? 1 : a.image.localeCompare(b.image),
+        );
+      }
+      function room() {
+        const m = method(),
+          c = control(),
+          list = chooseRooms();
+        const s = list.find((r) => r.image === roomId) || list[0];
+        roomId = s.image;
+        const index = list.indexOf(s),
+          f = s.methods.M0,
+          a = out(s, m),
+          b = out(s, c),
+          attempt = s.methods[m];
+        const pref = s.pref[m],
+          basis = pref || Object.values(s.pref)[0];
+        const n = f.xy?.length || 0;
+        if (corner >= n) corner = 0;
+        const modeSet = {
+          low: "IoU 损失在前",
+          high: "IoU 增益在前",
+          only: "仅基准通过在前",
+          changed: "组员变化在前",
+          short: "含短墙在前",
+          lost: "失去闭环在前",
+          alert: "转角提醒在前",
+          room: "按图号排列",
+        };
+        const controls = `<div class="roomtools">${building ? button("unfilter", "全部建筑 ×", "") : ""}
+ <select aria-label="案例排序" id="sorter">${Object.entries(modeSet)
+   .map(([k, v]) => opt(k, v, ordering === k))
+   .join("")}</select>
+ <select aria-label="图号选择" id="pick">${list.map((t) => opt(t.image, t.image + "　" + (Number.isFinite(change(t)) ? num(change(t)) + " pp" : "无配对分"), s === t)).join("")}</select>
+ ${button("next|-1", "上一图", "")}${button("next|1", "下一图", "")}${badge(index + 1 + " / " + list.length)}</div>`;
+        const series = [
+          {
+            key: "ref",
+            xy: s.reference?.xy,
+            name: "v2.1 参考",
+            fill: "#e1ebf080",
+            dash: "9 4",
+            weight: 2,
+          },
+          { key: "human", xy: s.methods.H.xy, name: "原手工 H", dash: "2 4" },
+          { key: "base", xy: f.xy, name: "提交共识 F", common: true, dash: "8 6" },
+          { key: "cmp", xy: b.xy, name: "基准 " + c, dash: "4 4", common: c !== "H" },
+          { key: "pred", xy: a.xy, name: "结果 " + m, weight: 3, common: m !== "H" },
+          {
+            key: "manual",
+            xy: basis?.perCorner.map((p) => p.anchor),
+            name: "同组人工中位点 ×",
+            markers: true,
+            common: true,
+          },
+        ]
+          .filter((t) => t.xy)
+          .map((t) => ({ ...t, color: palette[t.key] }));
+        const legend = series
+          .map(
+            (t) =>
+              `<label><input type="checkbox" data-layer="${t.key}" ${hiddenLayers.has(t.key) ? "" : "checked"}><span class="swatch" style="border-color:${t.color};border-top-style:${t.dash ? "dashed" : "solid"}"></span>${esc(t.name)}</label>`,
+          )
+          .join("");
+        const graph = card(`${head(esc(roomId), badge(refname(s.reference?.version) || "无参考"))}
+ <div class="legend">${legend}</div>
+ ${drawing(series, detailView && n ? f.xy[corner] : null, corner, true)}
+ ${n ? `<div class="head">${button("zoom", detailView ? "查看整间房" : "放大选中墙角", "")}<select aria-label="观察角点" id="point">${f.xy.map((_, i) => opt(i, "角 " + (i + 1) + " · 高 " + str(f.heights[i], 3), i === corner)).join("")}</select></div>` : ""}
+ <p class="note">图号下可开关各条轮廓。黑点为相机，编号沿用 F。相同轮廓会重叠，放大后可看清小位移。× 表示按 F 成员回溯的人工中位点。未能建立人工基准时不显示。</p>`);
+        const details = [...new Set(["H", "M0", "M4-M", "guard-H", c, m])].map((k) => {
+          const r = out(s, k),
+            g = r.movement;
+          return tr(
+            [
+              title(k),
+              esc(msg(s, k)),
+              r.scores ? str(r.scores.iou * 100, 3) : "—",
+              str(r.scores?.sb, 4),
+              str(g?.pixels, 2),
+              str(g?.ground, 3),
+            ],
+            k === m,
+          );
+        });
+        const reason = s.reason ? reasons[s.reason] || s.reason : "合格";
+        const evidence = s.evidence;
+        const t = s.turnCheck;
+        const motion = a.movement;
+        let loc =
+          card(`${head("实际输出", badge(s.changedGroups ? "入选成员变化" : "入选成员稳定", s.changedGroups ? "amber" : "pos"))}
+ <div class="focus"><div><small>ΔIoU · 百分点</small><b>${diff(change(s))}</b></div><div><small>Δ边界 · 度</small><b>${diff(change(s, "sb"), "sb")}</b></div></div>
+ ${table(["路线", "处理", "IoU %", "边界 °", "累计 px", "累计地移"], details)}
+ <p class="note">${s.n} 人具备资格，${s.applied} 人模拟采用，有 ${s.retained} 人在入选角保留辅助点。入选角数 ${s.originalCount} → ${s.selectedCount}，${esc(reason)}。${s.changedGroups ? "组员变化指同一批点对的入选组合发生改变。" : ""}</p>
+ ${note(`<b>${esc(title(m))}　${esc(msg(s, m))}</b><br>${attempt.status === "ok" ? (m === "H" ? "原手工基线独立投票和定位。" : `相对 F 最大回投 ${str(attempt.shift, 3)} 像素，最大地移 ${str(attempt.ground, 4)}。`) : attempt.diag === "excluded" ? "必要条件筛除全部方向区间，保留 F。" : a.status === "ok" ? "没有合格新解，保留普通提交稿共识。" : "无可交付环。仍计入覆盖分母。"}${motion ? `相对同组人工中位点，${motion.over4} 角超过 4 px，${motion.over25} 角超过 0.25，其中 ${motion.worsePx} 角扩大回投超限，${motion.worseGround} 角扩大地移超限。` : ""}`, attempt.status !== "ok")}
+ ${notice(s)}<p class="note">${evidence ? `${evidence.observations} 份入选人工点对，${evidence.arcs} 个同版实体墙观测，沿墙区间不重合或退化 ${evidence.disjoint} 个。` : ""}${t.alert ? "人工转角一致偏向一侧，建议复核斜墙或共同偏差。" : t.testable ? "人工转角没有触发提醒。" : "同版人工转角数量不足，不能据此排除斜墙。"}</p>`);
+        const localized = n
+          ? card(`${head("逐角支持与局部高度", pref ? badge("距人工观测更近 / 持平 / 更远　" + voteLabel(pref)) : "")}
+ <p class="note">角高以相机高度为单位。比较 ${esc(title(m))} 和 F 与人工点的距离，每人只在支持的角上求平均。下表逐角计人数，合计不会当成独立人员。</p>
+ ${table(
+   [
+     "墙角",
+     "支持人数",
+     "直接画出下一面墙",
+     "人工分歧 px",
+     "F 距人工 px",
+     "结果距人工 px",
+     "更近 / 平 / 远",
+     "F 墙长 → 结果",
+     "F 固定角高",
+     "人工偏角中位 °",
+   ],
+   f.xy.map((p, i) => {
+     const u = pref?.perCorner[i],
+       v = basis?.perCorner[i],
+       l = (t) => {
+         const b = t[(i + 1) % n];
+         return Math.hypot(t[i][0] - b[0], t[i][1] - b[1]);
+       };
+     const lengths = m === "H" ? "—" : str(l(f.xy), 3) + " → " + str(l(a.xy), 3);
+     return tr(
+       [
+         button("point|" + i, "角 " + (i + 1)),
+         s.support[i],
+         s.direct[i],
+         str(v?.spread, 2),
+         str(v?.baselinePx, 2),
+         str(u?.finalPx, 2),
+         voteLabel(u),
+         lengths,
+         str(f.heights[i], 4),
+         str(t.corners[i]?.median, 2, true),
+       ],
+       i === corner,
+     );
+   }),
+ )}
+ <p class="note">人工分歧取各人至同组人工中位点的上下端较大像素距离，再跨人取中位数。逐角偏角取相邻两墙夹角与 90° 的差。投影用 1024 宽。仅部分成功候选另做逐人审核，未测项目留空。墙段从本角指向下一角，最后一行连接起点。</p>`)
+          : "";
+        const listTable = card(
+          `${head("本组全部图", badge("点击图号切换"))}${table(
+            ["图号", "人数", "采用", "角数 H → F", "入选成员", "实际处理", "ΔIoU ↑", "Δ边界 ↓"],
+            list.map((t) =>
+              tr(
+                [
+                  button("room|" + t.image, t.image),
+                  t.n,
+                  t.applied,
+                  t.originalCount + " → " + t.selectedCount,
+                  t.changedGroups ? "改变" : "同组",
+                  esc(msg(t, m)),
+                  diff(change(t)),
+                  diff(change(t, "sb"), "sb"),
+                ],
+                t === s,
+              ),
+            ),
+            "long",
+          )}`,
+        );
+        return controls + `<div class="case-layout">${graph}${loc}</div>` + localized + listTable;
+      }
+      function matchedPanel() {
+        const v = D.matched[split()];
+        const keys = [
+          "guard-H/guard-M3",
+          "guard-A/guard-M3",
+          "guard-H/guard-A",
+          "guard-H/guard-F",
+          "guard-arc/M4-M",
+          "adaptive-pair/M4-M",
+          "guard-arc/guard-pair",
+          "M4-M/M0",
+          "guard-H/M0",
+        ];
+        const rows = keys.map((k) => {
+          const [a, b] = k.split("/"),
+            s = v.summary[k];
+          return tr([
+            button("evidence|" + k, title(a) + " − " + title(b)),
+            ...["fullRef", "fullOther", "heldRef", "heldOther", "heldHuman"].map(
+              (j) => diff(s[j].iou.mean) + " / " + diff(s[j].sb.mean, "sb"),
+            ),
+          ]);
+        });
+        return card(`${head("相同图上，分别更换评价对象和拟合团队", `<a href="same_images.csv">逐图明细</a>`)}
+ <p class="text">限定 ${v.images} 张共同可评分图，共 ${v.summary[keys[0]].fullRef.buildings} 栋、${v.folds} 个有效留人折、${v.draws} 份外部评价稿。前两列固定完整团队，后三列对同一批留一人输出换评价对象。各格依次显示 IoU 差（百分点）和下边界误差差值（度）。</p>
+ ${table(["比较", "全组 · 参考", "全组 · 外部稿", "少一人 · 参考", "少一人 · 外部稿", "少一人 · 留出稿"], rows)}
+ <p class="note">每图内先平均评价稿和有效折，再按图等权。${v.complete} 图所有折都有结果。这张表始终使用全部可用评价者，不随上方坐标重合筛选变化。完整团队和留一人团队可有不同的对应与角组，横向差异只反映观察结果。</p>`);
+      }
+      function evidence() {
+        const z = D.evidence[split()],
+          r = D.observers,
+          p = group(),
+          c = D.panels[split()].straighten;
+        const ext = observerFilter === "point" ? z.unique : z.external;
+        const loo =
+          observerFilter === "point" ? z.noCorner : observerFilter === "floor" ? z.noFloor : z.loo;
+        const print = (pairs, keys, independent) =>
+          table(
+            [
+              "同一图内先配对",
+              "可比图",
+              independent ? "评价稿" : "可比折",
+              "ΔIoU ↑",
+              "95% 扰动范围",
+              "Δ边界 ↓",
+              "95% 扰动范围",
+              "同优 / 同差",
+            ],
+            keys.map((k) => {
+              const v = pairs[k],
+                [a, b] = k.split("/");
+              return tr([
+                D.controls.includes(b)
+                  ? button("evidence|" + k, title(a) + " − " + title(b))
+                  : esc(title(a) + " − " + title(b)),
+                v.n,
+                independent ? v.pairs : v.folds,
+                diff(v.iou.mean),
+                ci(independent ? v.crossed.iou : v.iou.interval),
+                diff(v.sb.mean, "sb"),
+                ci(independent ? v.crossed.sb : v.sb.interval, "sb"),
+                v.bothBetter + " / " + v.bothWorse,
+              ]);
+            }),
+          );
+        const common = [
+          "M0/H",
+          "M4-M/M0",
+          "guard-H/M0",
+          "guard-arc/M0",
+          "adaptive-pair/M0",
+          "guard-H/M4-M",
+          "guard-arc/M4-M",
+          "adaptive-pair/M4-M",
+          "guard-arc/guard-pair",
+        ];
+        const extras = [
+          "guard-H/guard-M3",
+          "guard-A/guard-M3",
+          "guard-H/guard-A",
+          "guard-H/guard-F",
+        ];
+        const a = ext["guard-H/guard-A"],
+          f = loo["guard-arc/M4-M"];
+        return (
+          note(
+            `<b>整圈模拟，三种评价对象。</b>　上页比较 v2.1 参考。本页分别比较另一批人员的手稿和逐人留出的手稿。两者衡量与人画结果的接近程度，不代表真实工具回件或测绘真值。`,
+          ) +
+          `<div class="row">${[
+            ["all", "全部合格评价稿"],
+            ["floor", "排除整圈重合"],
+            ["point", "排除任一角点重合"],
+          ]
+            .map(([k, t]) => button("exclude|" + k, t, k === observerFilter ? "active" : ""))
+            .join("")}</div>
+ <div class="kpis">${metric("外部手稿 · 可比图", a.n, `${a.pairs} 份 · ${a.people} 个编号`)}
+ ${metric("各人手画点 − 人工中位数", diff(a.iou.mean), "外部手稿 · IoU 百分点")}
+ ${metric("留一人 · 可比图", f.n, `${f.folds} / ${f.total} 次可评分`)}
+ ${metric("墙弧法 − 旧联合解", diff(f.iou.mean), "留一人 · IoU 百分点")}</div>` +
+          card(`${head("用另一批手稿评价固定布局", badge("补充检查"))}
+ <p class="text">v2.1 的另 ${r.externalPeople} 个人员编号与历史组的 ${r.sourcePeople} 个编号不重合。两批在 ${r.sharedImages} 图有同一参考版本，另一批共 ${r.sharedRecords.toLocaleString("zh-CN")} 份合格手稿。开发建筑和留出建筑用的是同一批 35 人的不同手稿。本组覆盖 ${z.external} 图、${z.observations} 份，具体配对还要求两路均有输出。评价者没有投票或参与求解。</p>
+ ${print(ext, [...extras, ...common], true)}
+ <p class="note">先在图内平均，再给每图相同权重。区间来自按建筑和评价人员编号的独立指数乘子重加权，图内重新归一化。编号跨图共享权重，固定生成布局的原团队。全部 ${r.sharedRecords} 份外部手稿均无同图整圈完全相同记录，${r.sharedCorner} 份与原团队至少重合一个地面角。切换敏感性只改评价集合。</p>`) +
+          card(`${head("移走一整份手稿后重新组队", badge("留一人检查"))}
+ <p class="text">本组 ${z.eligible} 图在移走一人后仍满三人，共重跑 ${z.folds} 次。每次从首稿、个人建议、角点对应和投票重新开始，最后与移走的原手稿比较。没有共同结果的折不填分，同一图的各折先取平均。</p>
+ ${print(loo, common, false)}
+ <p class="note">这里按建筑整组重抽。全程按原始资格投票。敏感性检查排除的是评价对象，未修改组内其他成员。重合以同图地面坐标完全相等为准，整圈比较允许改变起点和方向。坐标一致不能单独说明形成原因。</p>`) +
+          matchedPanel() +
+          card(`${head("组内多数人更接近，是否意味着更准确？")}
+ <p class="text">对每个人，将所支持角的上下端球面距离合成均方根，再跨角取均值。与 F 比较，同一人在同图只计一次。下列人数关系由拟合所用的观测事后计算，不能充当独立验证。</p>
+ ${table(
+   [
+     "方法",
+     "成功且可测",
+     "过半数更近",
+     "其中参考双差",
+     "过半数更远",
+     "其中参考双优",
+     "一致角数",
+     "扩大偏移的角",
+   ],
+   ["M4-M", "guard-H", "guard-A", "guard-arc", "adaptive-pair", "guard-tight", "tight-H"].map(
+     (k) => {
+       const q = c.methods[k].ballots;
+       return tr([
+         title(k),
+         q.n,
+         q.majority,
+         q.bothWorseDespite,
+         q.minority,
+         q.bothBetterAgainst,
+         q.high,
+         q.highWorse,
+       ]);
+     },
+   ),
+ )}
+ <p class="note">一致角要求至少三位支持者，围绕人工中位点的端点分歧中位数不超过 1 像素。扩大偏移指超过 1 像素和 F 原偏移中的较大值。不同方法通过的角集合可能不同。</p>`)
+        );
+      }
+      const kinds = {
+        clean: "基础正交房间",
+        outliers: "少数人偏移一角",
+        ceiling: "少数人标低顶面",
+        notch: "含 0.22 短凹角",
+        slant2: "真实偏斜 2°",
+        slant5: "真实偏斜 5°",
+        slant12: "真实偏斜 12°",
+        slant22: "真实偏斜 22°",
+        bias5: "正交房间 · 共同偏差 5°",
+      };
+      function angleAudit() {
+        const a = D.turns,
+          b = a.simulation.filter((t) => t.n === stressN && t.noise === "all"),
+          r = Object.values(a.history[split()]);
+        const checked = r.filter((t) => t.checked > 0),
+          warning = r.filter((t) => t.flag),
+          also = r.filter((t) => t.either);
+        return card(`${head("只有五人时，能否看出与直角冲突？", badge("后续独立噪声样本"))}
+ <p class="text">对同一人同一版连续绘制的三个角，允许每角的上下端点在 1024 宽图中各自移动至多 1 像素。若三点在此范围内无法形成直角，记录偏斜方向。一个角至少有三人且达到全组半数提供完整证据，所有这些人都被排除且方向一致，房间才触发几何提醒。</p>
+ ${table(
+   ["情形", "图数", "符号提醒", "几何 0.5 px", "几何 1 px", "几何 2 px", "符号或 1 px"],
+   b.map((t) =>
+     tr(
+       [kinds[t.scenario], t.runs, t.sign, t.low, t.flag, t.high, t.either],
+       t.scenario === "slant5",
+     ),
+   ),
+ )}
+ <p class="note">每组 ${stressN} 人，重复序号从 ${a.start} 开始，与上方试验分开。各列表示提醒的图数。0.5 和 2 px 只用于敏感性检查。5° 真实斜墙与 5° 共同误判触发次数完全相同。没有触发也不能证实正交。</p>
+ ${note(`历史整圈模拟的${label()}组有 ${checked.length} 图满足至少一个角的证据要求，几何提醒 ${warning.length} 图，两种提醒取并集 ${also.length} 图。这些房间的 v2.1 参考几乎都正交。提醒表示手画证据与几何假设冲突，不能直接认定有斜墙。`, true)}`);
+      }
+      function stress() {
+        const a = D.stress,
+          t = a.examples[stressN],
+          get = (s, k) =>
+            a.summary.find((v) => v.scenario === s && v.method === k && v.n === stressN);
+        const slant = get("slant5", stressMethod),
+          baseline = get("slant5", "M0");
+        const series = [
+          {
+            key: "ref",
+            xy: t[twin],
+            name: twin === "slant" ? "真值 · 斜墙" : "真值 · 正交",
+            dash: "8 3",
+            fill: "#dce9ee88",
+            weight: 3.2,
+          },
+          { key: "human", xy: t.output.H, name: "原手工 H", dash: "3 4", weight: 2.5 },
+          { key: "base", xy: t.output.M0, name: "提交稿 F", weight: 3, dash: "8 3" },
+          { key: "pred", xy: t.output[stressMethod], name: title(stressMethod), weight: 2.4 },
+        ].map((v) => ({ ...v, color: palette[v.key] }));
+        const values = Object.keys(kinds).map((kind) => {
+          const q = get(kind, stressMethod),
+            h = get(kind, "H"),
+            f = get(kind, "M0");
+          return tr(
+            [
+              kinds[kind],
+              `${q.applied} / ${q.people}`,
+              `${q.success} / ${q.total}`,
+              q.alert,
+              str(h.iou * 100, 3),
+              str(f.iou * 100, 3),
+              str(q.iou * 100, 3),
+              diff(q.deltaIou),
+              diff(q.deltaSb, "sb"),
+              kind.startsWith("slant") ? f.collapsed + " → " + q.collapsed : "—",
+            ],
+            kind === "slant5",
+          );
+        });
+        return `<div class="row">${[5, 15].map((n) => button("size|" + n, "每图 " + n + " 人", stressN === n ? "active" : "")).join("")}<select id="stressMethod" aria-label="压力测试方法">${Object.keys(
+          t.output,
+        )
+          .map((k) => opt(k, title(k), k === stressMethod))
+          .join("")}</select>${badge("每个情形 " + a.repeats + " 次 · 种子 " + a.seed)}</div>
+ <div class="kpis">
+ ${metric("5° 偏斜缩小过半 · F", baseline.collapsed + " / " + baseline.total, "逐人辅助再做普通共识")}
+ ${metric("5° 偏斜缩小过半 · 所选", slant.collapsed + " / " + slant.total, "含回退，按最终结果统计")}
+ ${metric("转角方向触发提醒", slant.alert + " / " + slant.total, stressN === 5 ? "5 人即便同号也难触发" : "仍可能是共同误差")}
+ ${metric("真实 5° · ΔIoU", diff(slant.deltaIou), "相对 F · 百分点")}</div>
+ <div class="charts">
+ ${card(`${head("同一组手稿，两种真实情况")}
+ <div class="row">${button("twin|slant", "真实斜墙 5°", twin === "slant" ? "active" : "")}${button("twin|bias", "正交房间，所有人共同偏斜", twin === "bias" ? "active" : "")}</div>
+ ${drawing(series, null, -1, false, [...t.slant, ...t.bias])}
+ <div class="legend">${series.map((s) => `<span><i class="swatch" style="border-color:${s.color};border-top-style:${s.dash ? "dashed" : "solid"}"></i>${s.name}</span>`).join("")}</div>
+ <p class="note">固定第 1 次重复。切换真值时操作轨迹和求解输入完全相同，图中的算法输出也相同。黑点为相机，画面范围固定。</p>`)}
+ ${card(`${head("哪些信息已经丢失")}
+ <p class="text">一个房间有 5° 斜墙，另一个房间四角正交，但所有人都把同一面墙画偏了 5°。两个情形共享每一份点对、噪声、模拟采用和投票。只读这些数据的求解器必然给出同样的结果。</p>
+ ${note("对真实偏斜，退回 F 可能仍然保留了工具产生的直角。需要保留人工证据，在个人规整前核实可疑墙面。", true)}
+ <p class="text">转角提醒只使用同一人在同版手稿中画出的三个连续墙角。统计夹角偏离 90° 的方向，忽略近零，同一房间按角数作 Bonferroni 调整。5 人组即使意见相同也无法越过该检验阈值。共同误差会让提醒失去区分力。</p>
+ <p class="note">这组实验验证几何机制和反例。采用率来自代码模拟，数值不能推算真实斜墙比例或工具接受率。</p>`)}
+ </div>
+ ${card(`${head("已知真值下的所有情形", badge("合成数据"))}
+ ${table(["设定", "采用 / 人稿", "通过 / 图", "提醒图", "H IoU %", "F IoU %", "结果 IoU %", "ΔIoU ↑", "Δ边界 ↓", "偏斜减半 F → 结果"], values)}
+ <p class="note">每个结果和 F 比较。整圈主模拟中，双重限额没有放行带短墙的历史房间。这组已知短墙仅用于机制验证。偏斜减半要求仍为四角，且全房最大偏离直角的角度小于真值的一半。正交组不计算此项。高度随角点变化。基础噪声交替使用两档，四分之一试验令一个角落在全景接缝。短墙组限制台阶附近的输入噪声，避免输入自交。相同编号复用几何和噪声，不能将所有情形视作独立房间。</p>`)}${angleAudit()}
+ `;
+      }
+      function methods() {
+        const z = D.metadata.development,
+          r = D.metadata.reserved,
+          labels = {
+            ray: { both: "双端", independent: "逐端", profile: "顶端仅经度", floor: "仅下端" },
+            guard: { none: "原限额", base: "双重限额", tight: "收紧" },
+            scale: { fixed: "固定", pair: "角内共用", endpoint: "分端" },
+            wall: { none: "无", line: "两端角距", raw: "均方正弦", arc: "校正均方正弦" },
+          };
+        const items = Object.entries(D.designs).map(([k, v]) =>
+          tr([
+            title(k),
+            esc(k),
+            labels.guard[v.guard],
+            labels.ray[v.ray],
+            v.loss,
+            labels.wall[v.wall],
+            labels.scale[v.scale],
+          ]),
+        );
+        const calibration = Object.values(D.metadata).reduce((v, x) => v + x.calibration.n, 0);
+        const limit = Math.max(
+          ...Object.values(D.metadata).flatMap((x) => Object.values(x.calibration.maximum)),
+        );
+        return (
+          note(
+            `<b>验证边界</b>　实际工具任务 ${D.actual.length} 个，合格首稿 ${D.actual.reduce((t, s) => t + s.n, 0)} 份。所有历史采用情景都是回放。桌面版 ${esc(z.version)} 的正式共识、历史稿和首稿资格保持原样。`,
+          ) +
+          `<div class="cards">${card(`${head("把投票和几何拟合分开")}
+ <ol class="text"><li>只选合格的普通手工首稿，保留未使用或未成功的人。H 是原手稿直接生成的共识。模拟在各人副本上请求规整，采用成功建议的副本和保留的手稿共同生成 F。</li>
+ <li>用 F 确定对应、入选角与支持者。沿用 <code>${esc(z.algorithm.version)}</code> 的双向环序匹配、7.5° 跳过代价、完全链接与半数支持。每角每人最多一次。局部顶高、角序和凹凸在几何阶段冻结。</li>
+ <li>逐次追溯仍生效的工具建议，只认同版人工上下点对。完整手改以当前稿为准，删除的旧点不恢复。另以相同支持者的人工中位数构建位置基准 A。A 与 H 可能来自不同角组。</li>
+ <li>斜墙超限、门槛虚拟边、缺直接支持、角组歧义、锁定或无适用布局均不做整圈拟合。无法确认人工点对时停用依赖它的候选。</li></ol>`)}
+ ${card(`${head("求解一个方向和每面墙的位置")}
+ <div class="formula">nᵢ = (cos(θ + kᵢπ/2), sin(θ + kᵢπ/2))<br>Pᵢ = dᵢ₋₁nᵢ₋₁ + dᵢnᵢ</div>
+ <p class="text">相邻法向相互垂直，墙距带符号。每个角是相邻墙的交点。每位支持者提供上下两条观测射线。旧联合解 M4-M 用逐端 1° Huber 损失，M3 把提交中位点按支持人数重复，M4-F 用每人提交点。双重限额下的逐端 Huber 的四个同条件对照仅替换定位目标。</p>
+ <p class="text">双重限额保留 F 的原小幅预算，另外限制相对 A 的最大回投和地移，各端 4 px 与 0.25 个相机高度。若 F 原本已过界，按该项原偏移封顶。任一基准地长小于 0.30 的墙加双向保长。收紧版本进一步优先保护人工分歧小的角。</p>`)}</div>
+ ${card(`${head("同一份人工证据如何约束两面墙")}
+ <div class="text"><p>主候选对上下端球面角距取均方。点对初始权重为 1，同一版人工手稿中确有直接实体边时，每个端角给墙段 1/4，两端合计 1/2。未使用的额度留在点对上。总系数守恒不等于观测相互独立。</p>
+ <div class="formula">G = ½(1 + sinc α) mmᵀ + ½(1 − sinc α) ttᵀ<br>ρ(x) = ½ log(1 + x/δ²)　　x<sub>wall</sub> = [(1 + cos α) / (1 + sinc α)] gᵀGg</div>
+ <p>α 是观测下端两条单位射线之间的短弧角，m 为弧中点方向，t 为中点处沿弧的切向，g 为候选墙底两射线张成平面的单位法向。sinc α = sin α / α。校正项限制长弧噪声放大。该式约束到大圆支撑面的正弦平方，没有沿墙定位能力，所以保留角点项。次候选移除墙弧，按角内人工点的球面分歧分别调整上下端尺度。</p></div>
+ <details><summary>查看损失与约束消融</summary>${table(["路线", "代号", "限额", "点观测", "损失", "墙观测", "尺度"], items)}</details>`)}
+ <div class="cards">${card(`${head("复核与评价口径")}
+ <ul class="text"><li>实际投影、拓扑、方向、短墙和步幅都经桌面版再次核查。方向区间筛除只解释数值搜索失败。全部通过候选还以自身方向反查。</li>
+ <li>评价使用 ${esc(z.release)} 中一致的参考编号与版本。源手稿 ${calibration} 份的六个评分与发布表交叉核对，最大绝对差 ${limit.toExponential(2)}。地面 IoU 越高越好，双向球面下边界角距越低越好。固定各角高度仍可能改变长度加权的高度统计。</li>
+ <li>${z.buildings.length} 栋开发和 ${r.buildings.length} 栋留出互斥，人员可能重复。回退图计入比较，未成环不填分。按图等权，整栋重抽 ${D.draws.toLocaleString("zh-CN")} 次，种子 ${D.seed}。小样本区间只描述波动，没有多重比较校正。</li>
+ <li>运行环境为 Python ${esc(z.runtime.python)}，Node ${esc(z.runtime.node)}，SciPy ${esc(z.runtime.scipy)}，NumPy ${esc(z.runtime.numpy)}，Shapely ${esc(z.runtime.shapely)}。</li></ul>`)}
+ ${card(`${head("参考方法与迁移边界")}
+ <ul class="text">
+ <li><a href="https://www1.pub.informatik.uni-wuerzburg.de/pub/budig/papers/ACM-SIGSPATIAL-2016_Budig_VanDijk_Feitsch_GiraldoArteaga.pdf">Budig 等的多边形共识</a> 和 <a href="https://kartographie.geo.tu-dresden.de/downloads/ica-gen/workshop2011/genemr2011_Guercke.pdf">Guercke 与 Sester 的建筑轮廓调整</a> 分别提供投票和约束直线调整的对照。</li>
+ <li><a href="https://openaccess.thecvf.com/content_cvpr_2018/papers/Zou_LayoutNet_Reconstructing_the_CVPR_2018_paper.pdf">LayoutNet</a> 联合利用角点和边界。<a href="https://openaccess.thecvf.com/content_ICCVW_2019/papers/CVRSUAD/Abdellali_Robust_Absolute_and_Relative_Pose_Estimation_of_a_Central_Camera_ICCVW_2019_paper.pdf#page=4">Abdellali 等的端点到大圆角距</a> 是本文线基线的几何来源。</li>
+ <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3864549/">Joint Label Fusion</a> 启发对派生证据的重复计权检查。<a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0155862">Xing 等的连续标签融合</a> 说明人员偏差与真值间的可识别性问题。</li>
+ <li>转角提醒参考 <a href="https://itl.nist.gov/div898/software/dataplot/refman1/auxillar/signtest.htm">NIST 符号检验</a>。外部手稿重加权参考 <a href="https://arxiv.org/abs/1106.2125">Owen 与 Eckles</a>。本地页面无网络依赖，打开文献需要联网。</li>
+ </ul>`)}</div>`
+        );
+      }
+      function render() {
+        $("tabs").innerHTML = tabs
+          .map(
+            (t, i) =>
+              `<button type="button" data-go="view|${i}" class="${i === tab ? "active" : ""}" aria-pressed="${i === tab}">${t}</button>`,
+          )
+          .join("");
+        $("groupSplit").hidden = tab > 2;
+        ["Panel", "Method", "Control"].forEach((id) => ($("group" + id).hidden = tab > 1));
+        $("app").innerHTML = [overview, room, evidence, stress, methods][tab]();
+      }
+      function view(i) {
+        tab = i;
+        render();
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+      function keepScroll() {
+        const y = window.scrollY;
+        render();
+        window.scrollTo(0, y);
+      }
+      function setRoom(id = null) {
+        corner = 0;
+        roomId = id;
+        detailView = false;
+      }
+      document.addEventListener("change", (e) => {
+        const el = e.target;
+        if (el.dataset.layer) {
+          if (el.checked) hiddenLayers.delete(el.dataset.layer);
+          else hiddenLayers.add(el.dataset.layer);
+        } else if (el.id === "sorter") {
+          ordering = el.value;
+          setRoom();
+        } else if (el.id === "pick") {
+          setRoom(el.value);
+        } else if (el.id === "point") {
+          corner = +el.value;
+        } else if (el.id === "stressMethod") {
+          stressMethod = el.value;
+        } else if (["split", "panel", "method", "control"].includes(el.id)) {
+          if (["split", "panel"].includes(el.id)) {
+            building = "";
+            setRoom();
+          }
+          if (["method", "control"].includes(el.id) && tab !== 1) setRoom();
+        } else return;
+        keepScroll();
+      });
+      document.addEventListener("click", (e) => {
+        const el = e.target.closest("[data-go]");
+        if (!el) return;
+        const [action, arg, a] = el.dataset.go.split("|");
+        switch (action) {
+          case "view":
+            return view(+arg);
+          case "compare":
+            $("method").value = arg;
+            setRoom();
+            return view(0);
+          case "expand":
+            expanded = !expanded;
+            break;
+          case "pair":
+            selectCmp(arg, a);
+            setRoom();
+            return view(0);
+          case "panel":
+            $("panel").value = arg;
+            building = "";
+            setRoom();
+            return view(0);
+          case "reset":
+            $("panel").value = "straighten";
+            selectCmp("guard-arc", "M4-M");
+            building = "";
+            setRoom();
+            return view(0);
+          case "building":
+            building = arg;
+            setRoom();
+            return view(1);
+          case "room":
+            if (tab !== 1) building = "";
+            setRoom(arg);
+            return view(1);
+          case "next": {
+            const list = chooseRooms();
+            const i = list.findIndex((r) => r.image === roomId);
+            setRoom(list[(i + list.length + Number(arg)) % list.length].image);
+            break;
+          }
+          case "unfilter":
+            building = "";
+            break;
+          case "point":
+            corner = +arg;
+            detailView = true;
+            return view(1);
+          case "zoom":
+            detailView = !detailView;
+            break;
+          case "size":
+            stressN = +arg;
+            break;
+          case "twin":
+            twin = arg;
+            break;
+          case "evidence":
+            selectCmp(...arg.split("/"));
+            $("panel").value = "straighten";
+            building = "";
+            setRoom();
+            return view(0);
+          case "exclude":
+            observerFilter = arg;
+            break;
+        }
+        keepScroll();
+      });
+      $("method").innerHTML = all.map((k) => opt(k, title(k), k === "guard-arc")).join("");
+      $("control").innerHTML = D.controls.map((k) => opt(k, title(k), k === "M4-M")).join("");
+      $("stamp").innerHTML =
+        `<b>历史模拟 · 独立复核</b>真实工具任务 ${D.actual.length} 个　合格首稿 ${D.actual.reduce((t, s) => t + s.n, 0)} 份`;
+      render();
+    </script>
+  </body>
+</html>

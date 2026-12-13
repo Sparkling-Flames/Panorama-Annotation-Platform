@@ -1,0 +1,2231 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light" />
+    <title>谁支持了整间房 · 正交布局的群体共识</title>
+    <style>
+      :root {
+        --ink: #183537;
+        --muted: #536969;
+        --teal: #006c61;
+        --line: #d6e0da;
+        --sand: #f5f6f2;
+        --paper: #fff;
+        --mint: #e1f0e9;
+        --warn: #954911;
+        --amber: #fff1dc;
+        --rust: #b05d26;
+        --blue: #425e99;
+        --light: #edf2f9;
+        --soft: #f6f9f6;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          15px/1.72 "Segoe UI",
+          "Microsoft YaHei UI",
+          "PingFang SC",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+        background: var(--sand);
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: var(--paper);
+        padding: 6px 12px;
+        max-width: 100%;
+      }
+      button,
+      select,
+      summary,
+      [data-action],
+      [data-j],
+      [data-i] {
+        cursor: pointer;
+      }
+      a {
+        color: var(--teal);
+        text-underline-offset: 0.22em;
+      }
+      button {
+        line-height: 1.5;
+        transition: background 0.12s;
+      }
+      button:hover,
+      button.sel {
+        color: var(--teal);
+        background: var(--mint);
+        border-color: #91bbae;
+      }
+      button.strong {
+        background: var(--teal);
+        border-color: var(--teal);
+        color: white;
+      }
+      button.strong:hover {
+        background: #005045;
+      }
+      :focus-visible {
+        outline: 3px solid #328cdb;
+        outline-offset: 2px;
+      }
+      h1,
+      h2,
+      h3,
+      h4,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3,
+      h4 {
+        line-height: 1.35;
+        letter-spacing: -0.02em;
+      }
+      h1 {
+        font-size: clamp(26px, 3.1vw, 44px);
+        font-weight: 700;
+      }
+      h2 {
+        font-size: 23px;
+      }
+      h3 {
+        font-size: 18px;
+      }
+      h4 {
+        font-size: 16px;
+      }
+      h2 + p,
+      h3 + p,
+      h4 + p,
+      p + p,
+      .top8 {
+        margin-top: 8px;
+      }
+      p {
+        max-width: 78em;
+      }
+      small,
+      .s {
+        font-size: 13px;
+      }
+      .xs {
+        font-size: 12px;
+      }
+      .muted,
+      small {
+        color: var(--muted);
+      }
+      .good {
+        color: var(--teal);
+      }
+      .rust {
+        color: var(--warn);
+      }
+      .num {
+        font:
+          600 1em/1.3 "Consolas",
+          "Cascadia Code",
+          monospace;
+        letter-spacing: -0.02em;
+      }
+      .wrap {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 0 32px;
+      }
+      header {
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+      }
+      .row,
+      .nav,
+      .bar,
+      .actions,
+      .legend,
+      .links,
+      .pair {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .bar,
+      .actions,
+      .legend,
+      .links {
+        flex-wrap: wrap;
+      }
+      .bar {
+        justify-content: space-between;
+      }
+      .nav {
+        min-height: 68px;
+        gap: 30px;
+        justify-content: space-between;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        line-height: 1.35;
+        font-weight: 650;
+        font-size: 17px;
+      }
+      .brand small {
+        font-weight: 500;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        display: block;
+      }
+      nav {
+        display: flex;
+        gap: 10px;
+        align-self: stretch;
+      }
+      nav button {
+        background: transparent;
+        border: 0;
+        border-bottom: 3px solid transparent;
+        position: relative;
+        top: 1px;
+        padding: 4px 13px 1px;
+        border-radius: 0;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      nav button.sel,
+      nav button:hover {
+        background: transparent;
+        border-color: var(--teal);
+      }
+      #view {
+        padding-top: 29px;
+        padding-bottom: 28px;
+      }
+      .block {
+        margin-top: 20px;
+      }
+      .pad {
+        padding: 24px;
+      }
+      .soft {
+        background: var(--soft);
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--paper);
+        min-width: 0;
+      }
+      .kicker {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: var(--teal);
+        margin-bottom: 9px;
+      }
+      .chip {
+        color: var(--teal);
+        background: var(--mint);
+        border-radius: 6px;
+        padding: 3px 8px;
+        display: inline-block;
+        line-height: 1.55;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .chip.alert {
+        background: var(--amber);
+        color: var(--warn);
+      }
+      .chip.gray {
+        background: #edf1ef;
+        color: #4d6263;
+      }
+      .chip.blue {
+        background: var(--light);
+        color: var(--blue);
+      }
+      .two,
+      .three,
+      .stats,
+      .hero,
+      .lab,
+      .browse,
+      .review {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .two > *,
+      .three > *,
+      .hero > *,
+      .browse > *,
+      .lab > *,
+      .review > * {
+        min-width: 0;
+      }
+      .hero {
+        grid-template-columns: 1.16fr minmax(330px, 0.84fr);
+        align-items: center;
+        padding: 28px 32px 28px 34px;
+        gap: 28px;
+        background: #123c38;
+        color: #fff;
+        border-radius: 15px;
+      }
+      .hero .kicker {
+        color: #b2ded1;
+      }
+      .hero p {
+        font-size: 16px;
+        color: #dceae4;
+        margin-top: 15px;
+        max-width: 36em;
+      }
+      .hero button {
+        background: #d7f1e6;
+        color: #0e5147;
+        border-color: #d7f1e6;
+        font-weight: 650;
+      }
+      .hero button.alt {
+        background: transparent;
+        color: white;
+        border-color: #86aca2;
+      }
+      .hero button:hover {
+        background: white;
+        color: #123c38;
+      }
+      .hero .actions {
+        margin-top: 21px;
+      }
+      .preview {
+        background: #fcfffa;
+        color: var(--ink);
+        border-radius: 11px;
+        padding: 16px 19px;
+      }
+      .preview .pair {
+        gap: 17px;
+        justify-content: space-around;
+      }
+      .preview svg {
+        width: 44%;
+        height: 184px;
+      }
+      .preview .pair > div {
+        flex: 1;
+        min-width: 0;
+      }
+      .dots {
+        display: grid;
+        gap: 3px;
+        margin: 8px 0;
+      }
+      .dots i {
+        height: 8px;
+        border-radius: 2px;
+        background: #e1e8e4;
+      }
+      .dots i.y {
+        background: #158477;
+      }
+      .dots i.n {
+        background: #d78842;
+      }
+      .dots i.b {
+        border-radius: 50%;
+        margin-left: 3px;
+      }
+      .stats {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0;
+      }
+      .stat {
+        padding: 20px 22px;
+        display: block;
+        border: 0;
+        text-align: left;
+        background: transparent;
+        border-radius: 12px;
+      }
+      .stat + .stat {
+        border-left: 1px solid var(--line);
+        border-radius: 0;
+      }
+      .stat strong {
+        display: block;
+        font-size: 33px;
+        color: var(--teal);
+        line-height: 1.45;
+        letter-spacing: -0.035em;
+      }
+      .stat strong small {
+        font-size: 19px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+      }
+      .stat span {
+        display: block;
+        font-size: 14px;
+        font-weight: 650;
+      }
+      .stat em {
+        font-style: normal;
+        font-size: 12px;
+        color: var(--muted);
+        display: block;
+      }
+      .funnel {
+        display: grid;
+        gap: 4px;
+        margin: 16px 0 8px;
+      }
+      .step {
+        display: grid;
+        grid-template-columns: 128px 1fr 32px minmax(100px, 1fr);
+        gap: 10px;
+        align-items: center;
+        padding: 6px;
+        border: 0;
+        text-align: left;
+        font-size: 14px;
+      }
+      .meter {
+        height: 11px;
+        border-radius: 3px;
+        background: #e9efeb;
+        overflow: hidden;
+      }
+      .meter b {
+        display: block;
+        background: #258579;
+        height: 100%;
+        border-radius: 3px;
+      }
+      .step:last-child .meter b {
+        background: #88aba1;
+      }
+      .note {
+        background: var(--soft);
+        border-left: 3px solid #6ea395;
+        padding: 12px 15px;
+        border-radius: 0 7px 7px 0;
+        font-size: 14px;
+      }
+      .note.warn {
+        background: #fff6e9;
+        border-color: #d99953;
+        color: #7b441b;
+      }
+      .plot {
+        display: grid;
+        grid-template-columns: 9em minmax(70px, 1fr) 66px;
+        gap: 12px;
+        align-items: center;
+        font-size: 14px;
+        margin: 15px 0;
+      }
+      .plot .meter {
+        height: 18px;
+      }
+      .hr {
+        height: 1px;
+        background: var(--line);
+        margin: 16px 0;
+      }
+      .scroll {
+        max-width: 100%;
+        overflow: auto;
+        scrollbar-width: thin;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: right;
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      th,
+      td {
+        padding: 9px 11px;
+        border-bottom: 1px solid #e4eae6;
+      }
+      th {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+        background: var(--soft);
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      .focus td {
+        background: var(--mint);
+      }
+      td b {
+        color: var(--teal);
+      }
+      .choices {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 12px 0;
+      }
+      .choices button {
+        font-size: 13px;
+      }
+      .links {
+        gap: 18px;
+        font-size: 14px;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 18px 0 26px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .browse {
+        grid-template-columns: 248px minmax(0, 1fr);
+        align-items: start;
+      }
+      aside {
+        position: sticky;
+        top: 12px;
+        padding: 15px;
+      }
+      aside input,
+      aside select {
+        width: 100%;
+        margin-top: 9px;
+        font-size: 14px;
+      }
+      #list {
+        margin: 8px -7px -5px;
+        overflow-y: auto;
+        max-height: calc(100vh - 252px);
+        min-height: 180px;
+        scrollbar-width: thin;
+        overscroll-behavior: contain;
+      }
+      #list button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 10px;
+        border-color: transparent;
+        font-size: 13px;
+      }
+      #list button.sel {
+        background: var(--mint);
+        box-shadow: inset 3px 0 var(--teal);
+      }
+      #list button + button {
+        border-top: 1px solid #e6eae7;
+      }
+      #list button b {
+        display: block;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      .lab {
+        grid-template-columns: 1.05fr 1fr;
+        align-items: start;
+      }
+      .review {
+        grid-template-columns: 1fr 1.08fr;
+        gap: 13px;
+      }
+      .case .pad {
+        padding: 18px;
+      }
+      .case h2 {
+        font-size: 21px;
+      }
+      .case .block {
+        margin-top: 14px;
+      }
+      .case .note,
+      .case table {
+        font-size: 13px;
+      }
+      .case td,
+      .case th {
+        padding: 7px 8px;
+      }
+      .field {
+        background-color: #fbfcf9;
+        background-image:
+          linear-gradient(#e4ebe730 1px, transparent 1px),
+          linear-gradient(90deg, #e4ebe730 1px, transparent 1px);
+        background-size: 20px 20px;
+        border-radius: 9px;
+        border: 1px solid #e3eae5;
+      }
+      .field svg {
+        width: 100%;
+        display: block;
+        max-height: 373px;
+      }
+      .legend {
+        gap: 8px 13px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.55;
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .legend i {
+        display: inline-block;
+        border-top: 3px solid var(--teal);
+        width: 21px;
+      }
+      .legend .dash {
+        border-color: var(--rust);
+        border-style: dashed;
+        border-width: 2px 0 0;
+      }
+      .legend .blue {
+        border-color: var(--blue);
+      }
+      .legend .box {
+        width: 12px;
+        height: 12px;
+        border: 0;
+        border-radius: 3px;
+      }
+      .square {
+        background: var(--mint);
+        color: #075c50;
+      }
+      .square.lost {
+        background: var(--amber);
+        color: var(--warn);
+      }
+      .square.no {
+        background: #f0f2f0;
+        color: #7e8d88;
+      }
+      .gridTable {
+        max-height: 545px;
+        overflow: auto;
+      }
+      .gridTable table {
+        border-collapse: separate;
+        border-spacing: 0 3px;
+        font-size: 13px;
+      }
+      .gridTable th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #f5f8f5;
+      }
+      .gridTable td,
+      .gridTable th {
+        border: 0;
+        padding: 4px 4px;
+        text-align: center;
+      }
+      .gridTable td {
+        box-shadow: 0 0 0 1px #fff inset;
+      }
+      .gridTable td:first-child {
+        font-weight: 650;
+        border-radius: 5px 0 0 5px;
+      }
+      .gridTable td:last-child {
+        border-radius: 0 5px 5px 0;
+      }
+      .gridTable button {
+        border: none;
+        padding: 3px 7px;
+        font-size: 13px;
+        background: transparent;
+        color: inherit;
+      }
+      .gridTable .who td {
+        box-shadow:
+          inset 0 2px #247364,
+          inset 0 -2px #247364;
+      }
+      .gridTable .who td:first-child {
+        background: var(--teal);
+        color: white;
+      }
+      .gridTable .point,
+      .gridTable tbody tr:hover {
+        outline: 1px solid #0c6b60;
+        outline-offset: -1px;
+        border-radius: 4px;
+      }
+      .gridTable td.point {
+        outline-width: 2px;
+      }
+      .matrixrow {
+        min-width: 244px;
+      }
+      mini,
+      .line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 8px;
+      }
+      .line {
+        border-bottom: 1px solid #e7ece8;
+        padding-bottom: 7px;
+        font-size: 14px;
+      }
+      .line b {
+        text-align: right;
+      }
+      .line span {
+        color: var(--muted);
+      }
+      .line:last-child {
+        border: 0;
+      }
+      details {
+        padding: 13px 0;
+      }
+      summary {
+        font-weight: 650;
+        color: var(--teal);
+      }
+      details + details {
+        border-top: 1px solid var(--line);
+      }
+      pre,
+      .formula {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        padding: 14px 16px;
+        background: #f1f6f2;
+        border-radius: 8px;
+        color: #174943;
+        margin: 12px 0;
+      }
+      .formula {
+        font:
+          17px/1.6 "Cambria Math",
+          Georgia,
+          "Microsoft YaHei",
+          serif;
+      }
+      pre {
+        font:
+          13px/1.6 Consolas,
+          monospace;
+      }
+      .method p,
+      .method li {
+        font-size: 15px;
+        color: #364e4d;
+      }
+      .method h3 {
+        margin-top: 20px;
+      }
+      .method a {
+        overflow-wrap: anywhere;
+      }
+      .disp {
+        font-size: 30px;
+        font-weight: 650;
+        color: var(--teal);
+      }
+      .delta {
+        display: grid;
+        grid-template-columns: 66px 1fr 64px;
+        gap: 8px;
+        align-items: center;
+        font-size: 13px;
+        padding: 4px 0;
+      }
+      .delta > div {
+        position: relative;
+        background: linear-gradient(
+          to right,
+          #f8eee6 49.84%,
+          #879d90 49.84% 50.16%,
+          #eaf4f1 50.16%
+        );
+        height: 21px;
+        border-radius: 3px;
+      }
+      .delta i {
+        position: absolute;
+        top: 4px;
+        bottom: 4px;
+        background: var(--teal);
+        border-radius: 2px;
+      }
+      .delta .negative {
+        background: var(--rust);
+      }
+      .delta span {
+        text-align: right;
+        font-weight: 600;
+      }
+      @media (max-width: 1080px) {
+        .wrap {
+          padding-left: 20px;
+          padding-right: 20px;
+        }
+        .nav {
+          gap: 10px;
+        }
+        nav {
+          gap: 0;
+        }
+        nav button {
+          padding-left: 9px;
+          padding-right: 9px;
+        }
+        .brand {
+          font-size: 15px;
+        }
+        .hero {
+          padding: 22px;
+        }
+        .pad {
+          padding: 18px;
+        }
+        .browse {
+          grid-template-columns: 211px minmax(0, 1fr);
+          gap: 12px;
+        }
+        .lab,
+        .review {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .step {
+          grid-template-columns: 112px 1fr 32px 95px;
+          gap: 7px;
+          font-size: 13px;
+        }
+        .stat {
+          padding: 15px;
+        }
+        .preview svg {
+          height: 160px;
+        }
+      }
+      @media (max-width: 820px) {
+        .nav {
+          flex-wrap: wrap;
+          padding-top: 12px;
+        }
+        .nav nav {
+          order: 3;
+          width: 100%;
+          min-height: 42px;
+          justify-content: space-between;
+        }
+        .hero,
+        .two,
+        .three {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .hero {
+          gap: 20px;
+        }
+        .stats {
+          grid-template-columns: 1fr 1fr;
+        }
+        .stat:nth-child(odd) {
+          border-left: 0;
+        }
+        .stat:nth-child(n + 3) {
+          border-top: 1px solid var(--line);
+        }
+        .preview .pair {
+          max-width: 470px;
+          margin: auto;
+        }
+        .preview svg {
+          height: 185px;
+        }
+        .browse {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        aside {
+          position: static;
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 6px 9px;
+        }
+        aside .bar,
+        aside #list {
+          grid-column: 1/-1;
+        }
+        #list {
+          display: flex;
+          min-height: unset;
+          overflow: auto;
+          max-height: 140px;
+        }
+        #list button {
+          min-width: 166px;
+        }
+        #list button + button {
+          border-top: 0;
+          border-left: 1px solid var(--line);
+        }
+        .stat strong {
+          font-size: 28px;
+        }
+        .field svg {
+          max-height: 315px;
+        }
+        #view {
+          padding-top: 18px;
+        }
+        .row {
+          flex-wrap: wrap;
+        }
+      }
+      @media (max-width: 510px) {
+        .wrap {
+          padding-left: 12px;
+          padding-right: 12px;
+        }
+        body {
+          font-size: 14px;
+        }
+        .pad,
+        .case .pad,
+        .hero {
+          padding: 15px;
+        }
+        .stat {
+          padding: 13px 10px;
+        }
+        .stat strong {
+          font-size: 25px;
+        }
+        .stat em {
+          line-height: 1.5;
+        }
+        .stat strong small {
+          font-size: 16px;
+        }
+        .brand small {
+          display: none;
+        }
+        .nav button {
+          font-size: 13px;
+          padding: 4px 5px;
+        }
+        .hero p {
+          font-size: 14px;
+          margin-top: 10px;
+        }
+        .hero .actions {
+          margin-top: 12px;
+        }
+        .preview {
+          padding: 12px;
+        }
+        .preview svg {
+          height: 150px;
+        }
+        .preview .pair {
+          gap: 8px;
+        }
+        .step {
+          grid-template-columns: 103px 1fr 24px 88px;
+          line-height: 1.45;
+          gap: 5px;
+          padding: 6px 0;
+        }
+        .step small {
+          font-size: 11px;
+        }
+        .step .meter {
+          height: 7px;
+        }
+        .plot {
+          gap: 9px;
+          grid-template-columns: 112px minmax(30px, 1fr) 56px;
+        }
+        .card h2 {
+          font-size: 20px;
+        }
+        .case select {
+          font-size: 13px;
+        }
+        .bar {
+          gap: 8px;
+        }
+        h3 {
+          font-size: 17px;
+        }
+        .preview .bar {
+          font-size: 13px;
+        }
+        .actions {
+          gap: 8px;
+        }
+        .legend {
+          gap: 6px 10px;
+        }
+        .note {
+          padding: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <div class="brand">
+          <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+            <rect x="1" y="1" width="34" height="34" rx="9" fill="#075e54" />
+            <path d="M10 9H23V16H27V26H10Z" stroke="white" stroke-width="2" fill="none" />
+            <circle cx="10" cy="9" r="2.8" fill="#e9b574" />
+            <circle cx="23" cy="16" r="2.8" fill="#e9b574" /></svg
+          ><span>全景标注研究<small>布局与群体共识</small></span>
+        </div>
+        <nav id="tabs" aria-label="报告章节"></nav>
+        <span class="chip gray">历史模拟 · 仅本机</span>
+      </div>
+    </header>
+    <main class="wrap" id="view"></main>
+    <footer>
+      <div class="wrap bar">
+        <span>独立实验 · 2026 年 12 月 13 日 · 保留原有标注与平台共识</span
+        ><a href="../../README.md">实验说明与复现命令</a>
+      </div>
+    </footer>
+    <script>
+      "use strict";
+      const D = "__AGREEMENT_DATA__";
+
+      const $ = (s) => document.querySelector(s),
+        root = $("#view"),
+        A = D.panels.straighten,
+        J = A.joint,
+        U = D.uncertainty.full;
+      const model = {
+        tab: "home",
+        image: "uNb9QFRL6hY-18",
+        person: 1,
+        corner: 1,
+        overlay: "none",
+        filter: "all",
+        query: "",
+      };
+      const esc = (v) =>
+        String(v ?? "").replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      const fmt = (v, d = 2) => (v == null ? "—" : Number(Number(v).toFixed(d)).toFixed(d));
+      const signed = (v, d = 2) =>
+        v == null ? "—" : (Number(fmt(v, d)) > 0 ? "+" : "") + fmt(v, d);
+      const pct = (x, y) => (y ? fmt((100 * x) / y, 1) + "%" : "—");
+      const label = (s, k = "") => `<span class="chip ${k}">${esc(s)}</span>`;
+      const box = (x, c = "") => `<section class="card pad ${c}">${x}</section>`;
+      const note = (s, hot = false) => `<div class="note ${hot ? "warn" : ""}">${s}</div>`;
+      const title = (a, b) => `<div class="kicker">${a}</div><h2>${b}</h2>`;
+      const tag = (txt, action, v, c = "") =>
+        `<button type="button" class="${c}" data-action="${action}" data-v="${esc(v)}">${txt}</button>`;
+      const pick = (txt, v, c = "") => tag(txt, "case", v, c);
+      const tab = (txt, v, c = "") => tag(txt, "tab", v, c);
+      const filter = (txt, v, c = "") => tag(txt, "filter", v, c);
+      const table = (head, rows, hl = -1) =>
+        `<div class="scroll"><table><thead><tr>${head.map((v) => `<th>${v}</th>`).join("")}</tr></thead><tbody>${rows.map((row, i) => `<tr class="${hl === i ? "focus" : ""}">${row.map((v) => `<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+      const lines = (rows) =>
+        rows.map(([s, v]) => `<div class="line"><span>${s}</span><b>${v}</b></div>`).join("");
+      const meter = (v, n, c) =>
+        `<div class="meter"><b style="width:${Math.min(100, (100 * v) / n)}%;${c ? `background:${c}` : ""}"></b></div>`;
+      const plot = (name, n, total, other) =>
+        `<div class="plot"><span>${name}</span>${meter(n, total, other ? "#95a8a6" : "")}<b>${n} / ${total}</b></div>`;
+      const hr = '<div class="hr"></div>';
+      const stepName = {
+        whole: "整圈多数",
+        partial: "仅个人保护",
+        guard: "个人保护未通过",
+        motion: "位移或几何冲突",
+        structure: "结构或条件不符",
+        open: "未成环",
+        short: "不足三人",
+      };
+      const alertName = { turn: "手稿同向偏斜", membership: "角组变化", contour: "完整轮廓偏移" };
+      const reasonName = {
+        participants: "合格首稿不足三人，保留记录，未计角票。",
+        corners: "达到半数的角不足四个，未生成闭环。",
+        coverage: "角组覆盖不足，现有共识未成环。",
+        oblique: "墙方向偏离过大，保留斜墙的可能。",
+        topology: "固定环无法按两族墙交替排布。",
+        "no-direct": "至少一段相邻墙缺乏本人直接画过的证据。",
+        "no-retained": "没有保留辅助端点，按普通共识处理。",
+        excluded: "仅检查提交稿位移等必要条件，就已排除允许范围内的正交解。",
+        "joint-excluded": "联合检查提交稿和人工中心位移等必要条件，未留下可行方向区间。",
+        unresolved: "数值搜索没有找到合规解，仍不能断言无解。",
+        aligned: "原有闭环已经正交，未移动任何角。",
+        "wall-dispute": "画了中间角的人数不少于直连人数。",
+      };
+      const act = {
+        applied: "模拟使用",
+        unchanged: "维持原稿",
+        "not-applied": "未使用",
+        depth: "深度检查",
+        turn: "转角检查",
+        oblique: "斜墙检查",
+        short: "短墙检查",
+        shift: "位移检查",
+        azimuth: "方位检查",
+        width: "跨度检查",
+        orientation: "方向检查",
+      };
+      const classes = {
+        same: "结构完整",
+        extra: "另画落选角",
+        missing: "漏画入选角",
+        both: "多画并漏画",
+        order: "直连不同",
+      };
+      const edgeClass = {
+        direct: "直接相连",
+        intervening: "画了中间角",
+        virtual: "虚拟封口",
+        "only-a": "只画前角",
+        "only-b": "只画后角",
+        neither: "未画两端",
+      };
+      const view = (k) => D.cases.find((r) => r.image === k);
+      const caption = (t) =>
+        t.stage === "whole" && t.flags.length ? "整圈 · 有提示" : stepName[t.stage];
+      const badge = (t) =>
+        label(caption(t), t.stage === "whole" ? (t.flags.length ? "alert" : "") : "gray");
+      const tabs = {
+        home: "主要结果",
+        cases: "逐图核查",
+        debate: "多数反对",
+        proof: "两队反例",
+        method: "方法验证",
+      };
+      const media = {
+        post: "只规整普通共识",
+        "M1+": "桌面整圈拉直",
+        early: "按手稿等权选",
+        ideal: "本人的对照房",
+        without: "去掉本人评分",
+        robust: "更强条件的可行解",
+        extra: "放宽人工中心限额",
+        closest: "同池中离普通共识最近",
+        object: "多数人提出的替代房",
+        veto: "无明确反对的备选",
+        none: "只叠加普通共识",
+      };
+      function gridPreview(t) {
+        const k = t.support.length;
+        return `<div class="dots" style="grid-template-columns:repeat(${k},1fr) 12px" aria-label="${t.n}人对${k}个角的支持">${t.people
+          .map(
+            (p) =>
+              Array.from({ length: k }, (_, j) => {
+                const m = p.marks.find((x) => x.corner === j + 1);
+                return `<i class="${m ? (m.matches ? "y" : "n") : ""}" title="第${p.seat}人 · 角${j + 1}"></i>`;
+              }).join("") +
+              `<i class="b ${p.backs ? "y" : ""}" title="第${p.seat}人 · ${p.backs ? "整圈通过" : "整圈未通过"}"></i>`,
+          )
+          .join("")}</div>`;
+      }
+      function planSvg(origin, chosen, other, index = 0, simple = false, marks = []) {
+        const plans = [origin, chosen, other].filter((x) => x?.length);
+        if (!plans.length)
+          return `<div class="pad muted">没有有效闭环，无法绘制房间。人员和角组仍可检查。</div>`;
+        const P = plans.flat(),
+          X = P.map((p) => p[0]),
+          Z = P.map((p) => p[1]);
+        const box = (x) => [Math.min(0, ...x), Math.max(0, ...x)];
+        const [l, r] = box(X),
+          [t, b] = box(Z),
+          cx = (l + r) * 0.5,
+          cy = (t + b) * 0.5;
+        const w = simple ? 300 : 480,
+          h = simple ? 262 : 343,
+          scale = Math.min((w - 90) / (r - l || 1), (h - 89) / (b - t || 1));
+        const at = ([x, z]) => [w / 2 + (x - cx) * scale, h / 2 + (z - cy) * scale];
+        const line = (p, color, style, fill = "none") =>
+          p
+            ? `<polygon points="${p.map((x) => at(x).join(",")).join(" ")}" fill="${fill}" stroke="${color}" stroke-linejoin="round" ${style}/>`
+            : "";
+        const [x0, z0] = at([0, 0]);
+        const main = chosen || origin;
+        let prev = [];
+        const nodes = main
+          .map((x, k) => {
+            const [px, pz] = at(x),
+              j = k + 1,
+              tone = j === index ? "#b75816" : chosen ? "#056d60" : "#934714";
+            let a = Math.atan2(pz - h / 2, px - w / 2);
+            let lx, lz;
+            for (let d of [0, 0.7, -0.7, 1.3, -1.3, 2.1, -2.1, Math.PI]) {
+              lx = Math.min(w - 15, Math.max(15, px + 23 * Math.cos(a + d)));
+              lz = Math.min(h - 15, Math.max(15, pz + 23 * Math.sin(a + d)));
+              if (
+                prev.every(([u, v]) => Math.hypot(lx - u, lz - v) > 27) &&
+                main.every((q) => Math.hypot(lx - at(q)[0], lz - at(q)[1]) > 14)
+              )
+                break;
+            }
+            prev.push([lx, lz]);
+            const m = marks.find((u) => u.corner === j);
+            const color = marks.length
+              ? m
+                ? m.matches === false
+                  ? "#bb691f"
+                  : tone
+                : "#9ba8a5"
+              : tone;
+            const click = simple
+              ? ""
+              : `data-i="${j}" role="button" tabindex="0" aria-label="角 ${j}"`;
+            return `<g ${click}><circle cx="${px}" cy="${pz}" r="${index === j ? 6.6 : 4.4}" fill="${color}" stroke="white" stroke-width="1.5"/>${simple ? "" : `<line x1="${px}" y1="${pz}" x2="${lx}" y2="${lz}" stroke="${color}" stroke-width="1"/><circle cx="${lx}" cy="${lz}" r="11" fill="${index === j ? tone : "#fff"}" stroke="${color}"/><text x="${lx}" y="${lz + 0.5}" text-anchor="middle" dominant-baseline="central" font-size="13.5" font-weight="650" fill="${index === j ? "white" : color}">${j}</text>`}</g>`;
+          })
+          .join("");
+        return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="同一相机坐标系下的地面布局">${line(main, "none", "", "#dcefe5")}${line(origin, "#b4622e", `stroke-width="2.6" stroke-dasharray="5 5"`)}${line(chosen, "#056d60", `stroke-width="${simple ? 4 : 2.4}"`)}${line(other, "#4155ac", `stroke-width="2.3" stroke-dasharray="9 3 2 3"`)}<g stroke="#24463e" stroke-width="1.5"><circle cx="${x0}" cy="${z0}" r="4" fill="white"/><path d="M${x0} ${z0 - 4}v-9m-4 4 4-4 4 4" fill="none"/></g>${nodes}</svg>`;
+      }
+      function preview(t) {
+        return `<div class="preview"><div class="bar"><b>${t.n} 人画了这间房</b>${label(`${t.plan.whole} 人整圈通过`)}</div>
+   <div class="pair">${planSvg(t.original.xy, t.plan.xy, null, 0, true)}<div><small>一行一个人，一列一个角</small>${gridPreview(t)}<div class="xs muted">末列圆点代表整圈，灰格代表未画该角，橙格代表超出参照。</div></div></div>
+   <div class="bar"><small class="num">${esc(t.image)}</small><small>绿色为联合解</small></div></div>`;
+      }
+      const labels = {
+        straighten: "整圈拉直",
+        range: "小幅规整",
+        "subset-a": "部分使用 A",
+        "subset-b": "部分使用 B",
+      };
+      function paperCase() {
+        const t = view("uNb9QFRL6hY-45");
+        if (!t || t.stage !== "partial" || !t.plan) return "";
+        const missing = t.groups.filter((q) => !q.selected).sort((a, b) => b.support - a.support);
+        return box(
+          `${title("回到论文 C13　/　同一幅全景，不同队伍", "四个主角全票，为什么还需要复核？")}
+   <p>论文里这张图选了 10 个人，E、F 两个局部转折各有 7 人支持。这次平台同图有 ${t.n} 人。主模拟中 ${t.selectedCount} 个入选角都是 ${Math.min(...t.support)} 票，另外两个最大的落选组有 ${missing[0].support} 和 ${missing[1].support} 票，均未达到 ${Math.ceil(t.n / 2)} 票。两次的队伍不同，这里没有给落选组套用论文中的角名。</p>
+   <p>选中的诊断候选只有 ${t.plan.whole} 人逐角相容且整圈结构相同，未达到 ${t.quota} 人。拿走一人后，${t.people.filter((p) => p.removal?.afterCount === 5).length} 次重算从四角变为五角。保留角组、落选点与分歧，交给人复核。</p>
+   <div class="choices">${pick("查看同图的 23 人记录", t.image)}${filter("查看未形成整圈多数的图", "partial")}</div>`,
+          "block",
+        );
+      }
+      function feasibility() {
+        const v = D.tolerance,
+          u = v.grid.find((x) => x.at === 0.75),
+          unresolved = D.cases.find((t) => t.insufficient),
+          n = v.grid.findIndex((x) => x.at === 1),
+          s = v.grid[n];
+        const below = D.cases.filter((t) => t.tolerance && t.stage !== "whole");
+        return box(
+          `<div class="bar"><h3>正交房间已经画得出来，为什么还会被退回？</h3>${label(`达标 ${s.chosen} / ${v.count} 张`)}</div>
+           <p>先保留每个人的票和所有几何限额，再找对整间房要求最低的共同容差。${v.structure} 张缺少画过同一圈的过半数，移动墙面也补不了这批人。另有 ${v.excluded} 张，即使换一间房，数值下界仍高于 1。${v.unresolved ? `还有 ${v.unresolved} 张待定。` : ""}${v.witness ? `另找到 ${v.witness} 张新解，仍保留原判。` : ""}</p>
+           <p class="s muted">把容差从 1 收紧到 0.75 作检验。原来的房间仍有 ${u.chosen} 张达标。若允许重新选一间房，可以达到 ${u.feasible} 张。${u.ceiling > u.feasible ? `另外还有 ${u.ceiling - u.feasible} 张暂时无法排除。` : ""}所有主结果都维持原判。</p>
+           <p class="s muted">还有 ${J.stage.motion} 张停在前面的几何检查。${v.motion.geometry} 张在位移限额内找不到满足必要条件的方向。${unresolved ? `${pick(esc(unresolved.image), unresolved.image)} 的几何可行性仍未知，但只有 ${unresolved.structure} 人画过同一圈，达不到 ${unresolved.quota} 人。` : ""}${v.motion.possible ? `另有 ${v.motion.possible} 张未定。` : ""}</p>
+           <details class="block" id="consentLimits"><summary>逐图查看退回原因和不同容差下的覆盖范围</summary>
+             <div class="two block"><div>${table(
+               ["图号", "同结构 / 所需", "最低容差所在区间"],
+               below.map((t) => [
+                 pick(esc(t.image), t.image),
+                 `${t.structure} / ${t.quota}`,
+                 t.tolerance.status === "structure" ? "人数不足" : interval(t.tolerance),
+               ]),
+             )}
+             <p class="s muted">选图号能直接核对每个人的票。区间左端取连续外松弛的下界，右端是实际通过几何复核的候选。表中下界向下取整，上界向上取整。</p></div>
+             <div>${table(
+               ["容差", "原选仍合格", "换房可达到", "尚不能排除的上限"],
+               v.grid.map((x) => [fmt(x.at), x.chosen, x.feasible, x.ceiling]),
+               n,
+             )}
+             <p class="s muted">容差单位为 0.3516°。中间两列允许比较固定原选和重新择房的差别。只作敏感性检查，所有原选保持不变。</p></div></div>
+             <p class="s muted">在同结构者中，取同伴参照超出量 g 的个人逐角最大值，再取其中第 k 小的值，与全员中最大的两项个人平均超出量和 0 一起取最大。k 为严格过半所需人数。把这个值降到最低，即该图所需的最小容差。缺少 k 名同结构者时没有有限值。</p>
+             <p class="s muted">先放宽投影乘积得到下界，再对可能接近阈值的解收紧变量范围。对 ${v.strengthened} 张图共 ${v.checked} 个已有候选记录核验了收紧后的不等式。约 1.005 的下界可能由计算分支截断，不能视为精确最优值。另有 ${v.new} 个提案经桌面和独立几何检查。保留 ${v.timeouts} 次求解超时，只采纳有效的数值对偶界并向外留量，未形成严格数学证明。</p>
+           </details>`,
+          "block",
+        );
+      }
+      function interval(x) {
+        return `${fmt(Math.floor(x.lower * 1000) / 1000, 3)} 至 ${fmt(Math.ceil(x.upper * 1000) / 1000, 3)}`;
+      }
+      function home() {
+        const P = J.directPairs.post,
+          m = J.directPairs["M1+"],
+          k = J.stage.whole,
+          h = view("uNb9QFRL6hY-18");
+        const stat = (name, num, den, desc, mode) =>
+          filter(
+            `<span>${name}</span><strong>${num} <small>/ ${den}</small></strong><em>${desc}</em>`,
+            mode,
+            "stat",
+          );
+        const flow = [
+          ["历史图", A.attempted, "全部尝试", "all"],
+          ["满 3 人", A.eligible, `${J.stage.short} 张缺人`, "short"],
+          ["提交稿闭环", A.closed, `${J.stage.open} 张未闭环`, "open"],
+          ["可检验正交性", A.eligibleGeometry, `${J.stage.structure} 张不适用`, "structure"],
+          ["满足几何保护", A.strict, `${J.stage.motion} 张几何受限`, "motion"],
+          ["满足个人保护", A.protected, `${J.stage.guard} 张未通过`, "guard"],
+          ["同一多数整圈", k, `${J.stage.partial} 张仅局部`, "partial"],
+          ["无三类提示", J.noFlags, `${k - J.noFlags} 张有提示`, "flagged"],
+        ];
+        const proportions = Object.entries(labels).map(([key, txt]) => {
+          const u = D.panels[key],
+            a = u.joint;
+          return [
+            txt,
+            u.assignments,
+            u.closed,
+            a.retained,
+            a.stage.whole,
+            `${pct(a.stage.whole, a.retained)}`,
+            a.peers.confirmed,
+            a.peers.alternative,
+          ];
+        });
+        root.innerHTML = `<section class="hero"><div><div class="kicker">历史手稿回放　/　${A.buildings} 栋建筑　·　${A.people.toLocaleString()} 份首稿</div>
+   <h1>谁支持了整间正交房？</h1><p>先按提交稿确认有哪些墙角。只让满足正交和位移限制的整间房参加比较，再由每个人的观测决定选哪一间。</p>
+   <p>一张图要通过，必须找到<strong>同一批过半数的人</strong>。他们画过相同的完整轮廓，每个角在工具前后都与同伴相容。其余人的观测也参与最后的选择。</p>
+   <div class="actions">${pick("查看这 13 人怎么画的　→", h.image)}${tab("为什么逐角合并会丢信息", "proof", "alt")}</div></div>${preview(h)}</section>
+   <section class="card stats block">
+   ${stat("普通共识形成闭环", A.closed, A.eligible, "模拟提交稿 · 分母为满三人的图", "closed")}
+   ${stat("正交且有整圈多数", k, A.eligible, `${J.newly} 张新解，${J.aligned} 张原本正交`, "whole")}
+   ${stat("符合整圈条件的人次", J.backs, J.people, `在 ${k} 张内逐人逐角核对`, "whole")}
+   ${stat("整圈通过且无三类提示", J.noFlags, A.eligible, "其余保留证据供复核", "quiet")}</section>
+   <div class="two block">${box(`${title("01　/　覆盖范围", "哪些图需要复核？")}
+   <div class="funnel">${flow.map(([x, n, s, kind], i) => filter(`<b>${x}</b>${meter(n, A.attempted)}<b>${n}</b><small>${s}</small>`, kind, "step")).join("")}</div>
+   <p class="muted s">点击各行，检查右侧所列的分流情况。每张图只计一次。未成环保留首稿，无法通过时保留普通共识。</p>
+   <div class="block">${note(`${k} 张占全部尝试的 <b>${pct(k, A.attempted)}</b>，占满三人图的 <b>${pct(k, A.eligible)}</b>，占保留辅助端点且已成环图的 <b>${pct(k, J.retained)}</b>。${J.noFlags} 张无提示，仍未达到满三人图的一半。`, true)}</div>`)}
+   ${box(`${title("02　/　同图同人", "直接求解与先合并再规整")}
+   <p>对 ${P.n} 张可调整且找到正交几何的图，使用相同结构、局部角高、移动边界及逐人检查。只更换产生布局的办法。</p>
+   ${plot("直接按人联合求解", P.both + P.gain, P.n)}${plot("只向普通共识拟合", P.both + P.lose, P.n, true)}
+   ${table(
+     ["两种方法的结果", "图数"],
+     [
+       ["都满足整圈多数", P.both],
+       ["仅直接求解满足", `<b>${P.gain}</b>`],
+       ["仅后规整满足", P.lose],
+       ["都未满足", P.neither],
+     ],
+   )}
+   <p class="s muted">通过率差 ${signed((100 * (P.gain - P.lose)) / P.n, 1)} 个百分点。按 ${P.buildings} 栋建筑整栋重抽，探索性 95% 区间为 ${P.interval.map((v) => signed(100 * v, 1)).join(" 至 ")} 个百分点。新解未使用旧候选作起点。</p>
+   <p class="s">若用桌面拉直按钮作对照，${m.n} 张结果进入相同几何范围，其中按钮 ${m.both + m.lose} 张、直接法 ${m.both + m.gain} 张满足整圈标准。</p>
+   <div class="choices">${filter("查看仅直接法通过的图", "new")}${tab("查看判据与诊断", "method")}</div>`)}
+   </div>
+   ${box(
+     `${title("03　/　工具用法", "模拟使用方式会改变可用样本")}
+   <p>同图同人一共 ${A.people} 份纯手工首稿。逐人试用工具后保留成功结果，失败仍用原稿。未调整手工稿有 ${A.handClosed} 张成环，主模拟有 ${A.closed} 张成环。${A.changed} 张角组成员变化，其中 ${A.countChanged} 张入选角数有变化。</p>
+   <div class="block">${table(["模拟条件", "使用成功 / 份", "成环 / 图", "成环且保留辅助", "整圈多数", "占保留辅助图", "混合来源仍通过", "另有更强解"], proportions, 0)}</div>
+   <div class="two block"><p class="s muted">四次回放沿用同一批人和图。A、B 组让互补的两组人模拟使用成功建议，未使用者照常计票。各行不能合并成独立样本。${D.panels.actual.attempted} 个真实工具任务中，合格首稿 ${D.panels.actual.people} 份。</p>
+   <p class="s muted">主判据分别按工具前、提交时的同伴参照检查。再允许每个人每一角独立改变参照来源，${J.peers.confirmed} 张主解仍通过，另 ${J.peers.alternative} 张有更强条件的不同解。替代布局单列展示。</p></div>`,
+     "block",
+   )}
+   ${feasibility()}
+   ${box(`<div class="bar"><h3>还有更受支持的正交房吗？</h3>${tab("看九人例子与检验", "debate")}</div><p>同样满足整圈和个人保护时，${D.checks.complete.n} 张都能在数值上排除过半数人同时改善 1 个单位。较小的分歧仍存在。在 ${D.checks.changed} 张新解中，${D.checks.sensitivity[0].robust} 张有明确多数更接近另一间合规房。</p><p class="s muted">1 单位是宽 1024 全景图赤道上一个像素的张角。所有“支持”“反对”均指个人标注和模型条件之间的关系，未经本人表态。</p>`, "block")}
+   ${paperCase()}
+   <div class="three block">
+   ${box(`<div class="kicker">核查角组</div><h3>各角多数能否拼成整圈？</h3><p class="s">看一间五人房，局部多数来自不同的人。输出的直墙可能跨过个人画的中间角。</p><div class="block">${pick("查看局部拼合", "pa4otMbVnkk-14")}</div>`)}
+   ${box(`<div class="kicker">核查完整轮廓</div><h3>墙角近，长墙也近吗？</h3><p class="s">六人全部达到逐角条件。把所有原始墙段放回去看，一人的完整地面轮廓距离仍增加了 ${fmt(J.contour.all.high)} 单位。</p><div class="block">${pick("查看走廊", "B6ByNegPMKs-48")}</div>`)}
+   ${box(`<div class="kicker">核查真实斜墙</div><h3>正交性不能代替现场判断</h3><p class="s">真斜墙和所有人共同画偏可能产生相同的观测。合成 2° 偏斜中仍有 ${D.stress.slant2.whole}/${D.stress.slant2.n} 通过。</p><div class="block">${filter("查看偏斜提示", "turn")}</div>`)}
+   </div>
+   <div class="block">${note("“通过”仅表明满足模型判据。历史模拟无法验证实际采纳、主观满意度或房间真值。原纯手工、模型预标注、允许辅助工具三类任务单独组队。全部结果限本地研究使用。")}</div>
+   ${files()}`;
+      }
+      function files() {
+        return `<div class="links block"><strong>本机证据</strong><a href="rooms.csv">逐图表</a><a href="people.csv">逐人表</a><a href="votes.csv">逐角与落选票</a><a href="layouts.json">布局与投票索引</a><a href="tolerance.csv">最低容差</a><a href="audit.csv">逐图多数检验</a><a href="objection.csv">反对意见</a><a href="influence.csv">个人影响分解</a><a href="orders.csv">人员顺序复算</a><a href="removal.csv">留一人重算</a><a href="intent.csv">来源组合检验</a><a href="stress_whole.csv">合成压力测试</a><a href="../walls/report.html">早期墙段实验</a><a href="../votes.html">早期投票对照</a></div>`;
+      }
+      const filters = {
+        all: "全部图",
+        whole: "满足整圈多数",
+        new: "仅直接法通过",
+        quiet: "整圈通过且无提示",
+        flagged: "整圈通过但有提示",
+        turn: "多人同向偏斜",
+        contour: "完整轮廓偏移",
+        changed: "手稿到提交稿角组变化",
+        closed: "普通共识闭环",
+        strong: "混合来源仍通过",
+        other: "仅替代解满足混合条件",
+        debate: "混合来源仍有分歧",
+        oppose: "存在明确多数反对",
+        bound: "需个人条件才能排除大幅反对",
+        pair: "两个合规备选之间可相差超过 1",
+        fragile: "去掉一人可能失去整圈多数",
+        worse: "加入后各来源均更远",
+        partial: "个人通过，整圈未通过",
+        guard: "个人保护未通过",
+        motion: "位移或几何冲突",
+        structure: "结构或条件不适用",
+        open: "未成环",
+        short: "不足三人",
+      };
+      function shown(t, k) {
+        switch (k) {
+          case "all":
+            return true;
+          case "fragile":
+            return t.stage === "whole" && t.removal?.kept < t.n;
+          case "worse":
+            return t.removal?.worse > 0;
+          case "oppose":
+            return t.objection?.after.strong > 1e-6;
+          case "pair":
+            return t.pair?.peak > 1.000001;
+          case "bound":
+            return t.upper?.geometry >= 1;
+          case "quiet":
+            return t.stage === "whole" && !t.flags.length;
+          case "flagged":
+            return t.flags.length > 0;
+          case "new":
+            return t.stage === "whole" && t.comparisons.post?.strict === false;
+          case "closed":
+            return !!t.original;
+          case "changed":
+            return t.changedGroups;
+          case "turn":
+          case "contour":
+            return t.flags.includes(k);
+          case "strong":
+            return t.independent?.passes;
+          case "other":
+            return !!t.independent?.witness;
+          case "debate":
+            return t.independent && !t.independent.passes && !t.independent.witness;
+          default:
+            return t.stage === k;
+        }
+      }
+      function choose(t) {
+        model.image = t.image;
+        model.mark = null;
+        model.corner = t.support.length ? 1 : 0;
+        const adverse = t.people.filter(
+          (p) =>
+            p.removal?.low > 1e-6 || (p.contour && p.contour.direct - p.contour.origin > 1.000001),
+        );
+        model.person = adverse[0]?.seat ?? t.people[0]?.seat ?? 1;
+        model.overlay = "none";
+      }
+      function explorer() {
+        root.innerHTML = `<div class="browse"><aside class="card"><div class="bar"><b>原始图号</b><small id="count"></small></div>
+    <input type="search" id="query" value="${esc(model.query)}" placeholder="按图号搜索" aria-label="按图号搜索">
+    <select id="stage" aria-label="筛选图组">${Object.entries(filters)
+      .map(
+        ([k, v]) =>
+          `<option value="${k}" ${model.filter === k ? "selected" : ""}>${v} (${D.cases.filter((t) => shown(t, k)).length})</option>`,
+      )
+      .join("")}</select>
+    <div id="list"></div></aside><article id="case" class="case"></article></div>`;
+        $("#query").oninput = (e) => {
+          model.query = e.target.value;
+          fillList();
+        };
+        $("#stage").onchange = (e) => {
+          model.filter = e.target.value;
+          fillList();
+        };
+        fillList();
+      }
+      function fillList() {
+        const items = D.cases.filter(
+          (t) =>
+            shown(t, model.filter) &&
+            t.image.toLowerCase().includes(model.query.trim().toLowerCase()),
+        );
+        $("#count").textContent = `${items.length} / ${D.cases.length} 张`;
+        if (!items.length) {
+          $("#list").innerHTML = "";
+          $("#case").innerHTML = box(
+            `<h3>没有符合的图</h3><p>可以清除搜索词并查看所有记录。</p><div class="block">${filter("清除筛选", "all")}</div>`,
+          );
+          return;
+        }
+        if (!items.some((t) => t.image === model.image)) choose(items[0]);
+        $("#list").innerHTML = items
+          .map((t) =>
+            tag(
+              `<b>${esc(t.image)}</b><small>${t.n} 人　${caption(t)}</small>`,
+              "image",
+              t.image,
+              model.image === t.image ? "sel" : "",
+            ),
+          )
+          .join("");
+        revealList();
+        renderCase();
+      }
+      function revealList() {
+        let s = $("#list"),
+          el = s.querySelector("button.sel");
+        if (!el) return;
+        const a = s.getBoundingClientRect(),
+          b = el.getBoundingClientRect();
+        if (b.top < a.top || b.bottom > a.bottom)
+          s.scrollTop +=
+            b.top - a.top - Math.floor(s.clientHeight / Math.max(b.height, 1) / 3) * b.height;
+        if (b.left < a.left || b.right > a.right) s.scrollLeft += b.left - a.left;
+      }
+      function supportMatrix(t, p) {
+        const cols = t.support.length;
+        function line(q) {
+          let cells = t.support
+            .map((v, j) => {
+              const m = q.marks.find((y) => y.corner === j + 1);
+              const c = m ? (m.matches === false ? "lost" : "") : "no";
+              const glyph = !m ? "–" : m.matches === false ? "×" : t.plan ? "✓" : "•";
+              return `<td class="square ${c} ${j + 1 === model.corner && p.seat === q.seat ? "point" : ""}"><button aria-label="第${q.seat}人 角${j + 1}" data-j="${q.seat}" data-i="${j + 1}" title="${m ? `本人第 ${m.index} 角${m.gap != null ? `，最大超出 ${signed(m.gap)}` : ""}` : "未画此角"}">${glyph}</button></td>`;
+            })
+            .join("");
+          return `<tr data-j="${q.seat}" class="${p.seat === q.seat ? "who" : ""}">
+      <td><button data-j="${q.seat}" aria-label="第${q.seat}人">${q.seat}</button></td>
+      ${cells}<td>${q.matched}/${q.marks.length}</td><td>${!t.plan ? "—" : q.backs ? "<b>是</b>" : "否"}</td></tr>`;
+        }
+        return `<div class="bar"><h3>${t.plan ? "同一批人能否支持全部角？" : "每个人画了哪些角？"}</h3>${t.plan ? label(`${t.plan.whole} / ${t.n} 人`) : label(`${t.n} 人`, "gray")}</div>
+   <div class="legend top8"><span><i class="box square"></i>${t.plan ? "角在参照内" : "本人画过"}</span>${t.plan ? '<span><i class="box square lost"></i>超出参照</span>' : ""}<span><i class="box square no"></i>未画</span></div>
+   <div class="gridTable top8" id="matrix"><table class="matrixrow"><thead><tr><th>人</th>${Array.from({ length: cols }, (_, i) => `<th><button data-i="${i + 1}" aria-label="选择角 ${i + 1}">${i + 1}</button></th>`).join("")}<th>入选/画过</th><th>整圈</th></tr></thead>
+   <tbody>${t.people.map(line).join("")}</tbody></table></div><p class="xs muted">点数字或格子查看本人证据。${t.plan ? `整圈还要求本人没多画其他角，且所有实体墙都直接相连。需至少 ${t.quota} 人。` : "灰格不补票。"}</p>`;
+      }
+      function badgeLine(t, p) {
+        let x = reasonName[t.reason] || "";
+        if (t.stage === "whole")
+          x = `${t.status === "aligned" ? "沿用原有正交环。" : "一次求出共用方向和墙位。"}${t.plan.whole} 人逐角满足两套参照，达到整圈门槛 ${t.quota} 人。${t.restarts ? `更换验证多数时尝试 ${t.restarts} 个组合。` : ""}`;
+        if (t.stage === "partial")
+          x = `通过个人保护，整圈相容 ${t.plan.whole} 人，门槛 ${t.quota} 人。仅展示诊断，保留普通共识。`;
+        if (t.stage === "guard")
+          x =
+            "存在严格正交的几何方案，但未找到同时保护每个人的解。保留普通共识，超限候选仅供检查。";
+        if (t.stage === "motion")
+          x += t.extra ? " 下图可以切换到放宽人工中心移动上限的诊断解。该解不计通过。" : "";
+        if (t.insufficient)
+          x += ` 另有独立的人数限制。同结构者 ${t.structure} 人，严格多数需 ${t.quota} 人。`;
+        if (t.tolerance) {
+          const a = t.tolerance;
+          if (a.status === "structure")
+            x += ` 同结构只够 ${t.structure} 人，需 ${t.quota} 人。无论移动多少都不能补足。`;
+          else if (a.status === "fixed") x += ` 原环固定，所需容差为 ${fmt(a.chosen, 4)}。`;
+          else {
+            x += ` 最低共同容差的数值范围为 ${interval(a)}。`;
+            if (a.status === "excluded") x += " 下界已超过 1。";
+            if (a.status === "passed") x += ` 当前选中方案用到 ${fmt(a.chosen, 4)}。`;
+            if (a.status === "unresolved") x += " 目前无法排除仍有可行解。";
+          }
+        }
+        if (t.flags.includes("turn"))
+          x += ` 角 ${t.turn.corners
+            .map((s, i) => (s.flag ? i + 1 : null))
+            .filter(Boolean)
+            .join("、")} 的原手稿同向偏离直角，建议看原图。`;
+        if (t.flags.includes("membership"))
+          x += " 工具改变了至少一组入选角的人员构成，请查角组对应。";
+        if (t.flags.includes("contour")) x += " 至少一人的完整下边界变差超过一单位，请查长墙。";
+        return note(
+          esc(x || t.reason || "保留来源记录。"),
+          t.stage !== "whole" || !!t.flags.length,
+        );
+      }
+      function room(t, p) {
+        const chosen = t.plan?.xy ?? t.attempt?.xy;
+        const overlay = { none: null };
+        for (const key in t.comparisons) overlay[key] = t.comparisons[key].xy;
+        if (t.objection?.after.strong > 1e-6) {
+          overlay.object = t.objection.xy;
+          if (t.objection.selected) overlay.veto = t.objection.selected.xy;
+        }
+        if (p?.ideal) overlay.ideal = p.ideal;
+        if (p?.without) overlay.without = p.without;
+        if (t.independent?.witness) overlay.robust = t.independent.witness.xy;
+        if (t.extra) overlay.extra = t.extra.xy;
+        if (!(model.overlay in overlay)) model.overlay = "none";
+        const name = media[model.overlay],
+          other = overlay[model.overlay];
+        const opts = Object.keys(overlay)
+          .map(
+            (k) =>
+              `<option value="${k}" ${k === model.overlay ? "selected" : ""}>${media[k]}</option>`,
+          )
+          .join("");
+        let hint = "";
+        if (model.overlay === "closest")
+          hint = `蓝线在同一批合规备选中最贴近普通共识。相对蓝线，联合解使全体平均遗憾变化 ${signed(t.comparisons.closest.mean, 4)}，第 ${p.seat} 人变化 ${signed(p.closest.risk, 4)}。`;
+        else if (model.overlay === "object")
+          hint = `${t.objection.who.length} 人始终更接近蓝线，改善下限 ${fmt(t.objection.after.strong, 4)}。第 ${p.seat} 人换到蓝线的改善下限 ${signed(t.objection.improvement[p.seat - 1], 4)}。`;
+        else if (model.overlay === "veto")
+          hint = `在扩大的合规备选中，先去掉有明确多数反对的方案，再选平均遗憾最低的。比不加此条件的扩池最优解多让步 ${fmt(t.objection.selected.cost, 4)}。`;
+        else if (t.comparisons[model.overlay]) {
+          const b = t.comparisons[model.overlay];
+          hint = `该对照的基础保护值 ${fmt(b.cost, 3)}。${b.strict == null ? "使用早期按手稿等权方案。" : b.strict ? "也达到整圈要求。" : "未同时达到全部整圈要求。"}`;
+        } else if (model.overlay === "ideal")
+          hint = `蓝线是第 ${p.seat} 人产生最大遗憾的同一间合法对照房，可能没有整圈多数。`;
+        else if (model.overlay === "without")
+          hint = `保留所有人的结构票、保护和备选，蓝线仅去掉第 ${p.seat} 人的评分。加入本人的评分使其遗憾减少 ${fmt(p.participation, 4)}。`;
+        else if (model.overlay === "robust")
+          hint = `同伴任意换来源时，蓝线有 ${t.independent.witness.who.length} 人支持整圈。它是单列可行解，原选择未改变。`;
+        else if (model.overlay === "extra")
+          hint = `人工中心的最大端点偏移 ${fmt(t.extra.old.pixels)} 像素，超出原有保护。`;
+        else hint = "地面按真实比例叠加。小圆点为相机，箭头指向全景中央。点击标号定位。";
+        const i = model.corner - 1,
+          j = (model.corner % t.support.length) + 1,
+          w = t.walls[i];
+        return `<div class="bar"><h3>俯视布局</h3>${Object.keys(overlay).length > 1 ? `<select id="overlay" aria-label="叠加对照" class="s">${opts}</select>` : ""}</div>
+    <div class="field top8">${planSvg(t.original.xy, chosen, other, model.corner, false, p?.marks)}</div>
+    <div class="legend top8"><span><i class="dash"></i>普通共识</span>${chosen ? `<span><i></i>${t.stage === "whole" ? "联合解" : t.stage === "guard" ? "超限候选" : "局部候选"}</span>` : ""}${other ? `<span><i class="blue"></i>${name}</span>` : ""}</div>
+    <div class="xs muted top8">${hint}</div>
+    ${
+      w
+        ? `${hr}<h4>角 ${model.corner} 与下一段墙</h4>${lines([
+            [`角 ${i + 1} 的结构票数`, `${t.support[i]} / ${t.n}`],
+            ["局部顶高 · 相机高度为 1", fmt(t.original.heights[i], 3)],
+            [`墙 ${i + 1} → ${j}`, `${w.direct} 人直连 · ${w.intervening} 人画了中间角`],
+            [`第 ${p.seat} 人`, edgeClass[p.walls[i]] || "无记录"],
+          ])}`
+        : ""
+    }`;
+      }
+      function fold(t, p) {
+        const f = p.removal;
+        if (!f) return `<p class="s muted">原队不足四人，拿走一人后不够三人，不重算整间房。</p>`;
+        const a = t.removal;
+        const label = {
+          whole: "仍有整圈多数",
+          base: "仅达到基础保护",
+          plus: "加强保护通过，整圈未通过",
+          skip: "没有形成适用的正交候选",
+          review: "需要复核",
+        };
+        const status = f.after === "whole" && t.stage !== "whole" ? "出现整圈多数" : label[f.after];
+        const changed =
+          f.sameOrder == null
+            ? f.afterClosed
+              ? "仅重算后闭环"
+              : t.original
+                ? "失去闭环"
+                : "两次均未闭环"
+            : f.sameOrder
+              ? "其余人角组和环序相同"
+              : "其余人的角组或环序改变";
+        return `<details class="top8" id="fold" ${f.low > 1e-6 || f.maxGround > 0.25 ? "open" : ""}><summary>整份拿走第 ${p.seat} 人的稿件，${status}</summary>
+     <p class="s">剩余 ${t.n - 1} 人重新分组、计票、估计各角高度和拟合。${t.selectedCount} 角变为 ${f.afterCount} 角，${changed}。${f.after === "whole" ? "" : esc(reasonName[f.reason] || "")}</p>
+     ${
+       f.M == null
+         ? `<p class="s muted">只有两次都满足整圈多数，其余原始点对逐组对应且环序相同时，才比较加入前后的个人距离。</p>`
+         : `<div class="two top8"><div>${lines([
+             ["加入本人后距手稿的变化", signed(f.M, 4)],
+             ["加入本人后距提交稿的变化", signed(f.F, 4)],
+           ])}</div><div>${lines([
+             ["逐角选来源的变化范围", signed(f.low, 4) + " 至 " + signed(f.high, 4)],
+             ["所画入选角的平均移动", fmt(f.displacement, 4)],
+           ])}</div></div><p class="xs muted">用全员解减去重算解。负值表示加入后更接近本人。局部角高也可变化。与固定备选、只去掉本人评分的检查分开计算。</p>`
+     }
+     ${
+       f.parts
+         ? `<div class="top8">${table(
+             ["距离变化分解", "按手稿", "按提交稿"],
+             [
+               ["仅平面", ...f.parts.floor.slice(0, 2).map((v) => signed(v, 4))],
+               ["仅局部高度", ...f.parts.height.slice(0, 2).map((v) => signed(v, 4))],
+               ["实际合计", signed(f.M, 4), signed(f.F, 4)],
+             ],
+             2,
+           )}</div>
+      <p class="xs muted">把先换平面、先换角高两种次序的贡献取平均。按列相加得到实际变化。交叉组合只用于分解，未参加投票。</p>
+      ${lines([
+        ["普通共识的最大地面变化", fmt(f.ordinaryFloorShift, 4)],
+        ["联合解的最大地面变化", fmt(f.maxGround, 4)],
+      ])}
+      <p class="xs muted">以相机高度为单位。这两行比较两支队伍各自的结果，区别于同队相对普通共识的位移限额。</p>`
+         : ""
+     }
+     <p class="s">本图共做 ${a.n} 次整人重算，${a.kept} 次得到整圈多数，${a.matched} 次可以比较本人距离。</p>
+   </details>`;
+      }
+      function member(t, p) {
+        const active =
+          p.marks.find((m) => m.index === model.mark) ||
+          p.marks.find((m) => model.corner && m.corner === model.corner) ||
+          p.marks[0];
+        const rows = p.marks.map((m) => {
+          const group = t.groups.find((g) => g.group === m.group);
+          const status = m.corner
+            ? `角 ${m.corner}`
+            : m.selected == null
+              ? "未计票"
+              : m.selected
+                ? "达标未成环"
+                : "落选";
+          const left = [
+            tag(`${m.index}`, "mark", m.index, active.index === m.index ? "sel" : ""),
+            `<span class="${m.selected === false ? "rust" : ""}">${status}</span>`,
+            group ? `${group.id} · ${group.support} 票` : "—",
+            fmt(m.move),
+          ];
+          return !t.plan
+            ? left
+            : [
+                ...left,
+                fmt(m.M),
+                fmt(m.peerM),
+                fmt(m.F),
+                fmt(m.peerF),
+                `<span class="${m.matches === false ? "rust" : ""}">${signed(m.gap)}</span>`,
+                signed(m.change),
+                m.witness || "—",
+              ];
+        });
+        return `<div class="bar"><h3>第 ${p.seat} 人 · ${act[p.action] || esc(p.action)}${p.action === "applied" ? "" : "，沿用原稿"}</h3>
+    <select class="s" id="person" aria-label="选择人员">${t.people.map((q) => `<option value="${q.seat}" ${q.seat === p.seat ? "selected" : ""}>第 ${q.seat} 人 · ${q.matched}/${q.marks.length} 角入选</option>`).join("")}</select></div>
+    <div class="choices">${label(`本人 ${p.marks.length} 角，入选 ${p.matched} 角`, "gray")}${t.plan ? label(classes[p.category], p.complete ? "" : "alert") + label(p.backs ? "计入整圈多数" : "参与评分，未计入整圈", p.backs ? "" : "alert") : ""}${p.alwaysBacks ? label("同伴混用来源仍符合", "blue") : ""}</div>
+    ${
+      t.plan
+        ? `<div class="two"><div>${lines([
+            ["平均距离 · 手稿 / 提交", fmt(p.M) + " / " + fmt(p.F)],
+            ["同伴参照超出的均值", signed(p.joint, 3)],
+            ["逐角变差取正后平均", fmt(p.positive, 3)],
+          ])}</div>
+    <div>${lines([
+      ["个人最大遗憾", fmt(p.risk, 3)],
+      ["加入本人评分减少的遗憾", fmt(p.participation, 3)],
+      ["完整地面轮廓距离变化", p.contour ? signed(p.contour.direct - p.contour.origin, 3) : "—"],
+    ])}</div></div>`
+        : ""
+    }
+    <div class="block">${table(["原序", "位置", "角组与票数", "工具位移", ...(t.plan ? ["距手稿", "手稿参照", "距提交", "提交参照", "超出", "变差", "对照来源"] : [])], rows, p.marks.indexOf(active))}</div>
+    <p class="xs muted">工具位移取宽 1024 的全景图上两端较大移动量。${t.plan ? "距离列用球面等效像素。超出取两套同伴差中的较大值，≤ 1 记为角相容。变差相对于普通共识，负值表示更近。对照来源 M 表示手稿，F 表示提交稿。" : ""}落选角保留原序，不参与位置评分。点击原序可查看反查参数。</p>
+    ${fold(t, p)}
+    <details id="lookup"><summary>反查原始记录 · 仅本机</summary><p class="s">在实验目录运行。程序先核对版本和角组，只打印这一人与所选点对。输出含本机记录标识与点位，请勿转发。</p><pre id="cmd"></pre></details>`;
+      }
+      function lookup(t, p, i) {
+        const cmd = $("#cmd");
+        if (cmd)
+          cmd.textContent = `python replay_people.py --project "../../dist/管理者试用/历史标注复核.panoproj" --panel straighten --lookup ${t.image} --seat ${p.seat} --point ${i}`;
+      }
+      function objectionInfo(t, p) {
+        if (!t.upper) return "";
+        const a = t.objection,
+          b = t.upper;
+        const mode = t.pair?.peak > 1.000001;
+        const o = a && a.after.strong > 1e-6;
+        return box(
+          `<div class="bar"><h3>其他正交房能否获得多数支持？</h3>${label(o ? "有明确多数反对" : "未见明确反对", o ? "alert" : "gray")}</div>
+    <div class="two block"><div>${lines([
+      ["仅几何限制的上界", fmt(b.geometry, 4)],
+      ["加上个人保护的上界", fmt(b.base, 4)],
+      ["全部整圈要求的上界", fmt(b.complete, 4)],
+    ])}</div>
+    <div>${lines([
+      ["已比较的整圈备选", a ? a.admissible : "原有正交环，全部锁定"],
+      ["按最有利来源的已见改善", a ? fmt(a.after.possible, 4) : "0"],
+      ["按最不利来源的已见改善", a ? fmt(a.after.strong, 4) : "0"],
+    ])}</div></div>
+    <p class="s muted">每人可逐角选择手稿或提交稿，比较时使用同一份点对。以同一间替代房让过半数人共同改善的幅度计。上界是浮点数值外估。</p>
+    ${
+      o
+        ? `<div class="block">${note(`第 ${a.who.join("、")} 人无论如何选择来源，都更接近同一间替代房。共同改善下限 ${fmt(a.after.strong, 4)}。直接换解，另有人最多可能远 ${fmt(a.worstExtra, 4)}。`, true)}</div>
+      <details class="top8"><summary>逐人看换成最强反对方案的影响</summary><div class="block">${table(
+        ["人", "改善下限", "遗憾变化", "无论来源都更近"],
+        a.improvement.map((v, i) => [
+          i + 1,
+          signed(v, 4),
+          signed(a.riskChange[i], 4),
+          a.who.includes(i + 1) ? "是" : "否",
+        ]),
+        p.seat - 1,
+      )}</div>
+      <p class="s muted">改善下限为正表示更近。遗憾变化用替代房减去主解，正值表示代价上升。两项都在扩大后的候选池内计算。另可在俯视图查看排除明确反对后遗憾最小的备选。</p></details>`
+        : ""
+    }
+     ${
+       mode
+         ? `<details class="block"><summary>为什么满足同样的条件仍需要选房？</summary>
+     <p class="s">本图另有两个合规备选，若选第一个，换到第二个后能让 ${t.pair.witness.length} 人同时改善至少 ${fmt(t.pair.peak, 4)}。以下是一个可复算的来源组合。这是检验判据的反例，两间房都未替换主解。</p>
+     <div class="block">${table(
+       ["人", "共同对照下的改善", "每角的来源"],
+       t.pair.witness.map((w) => [
+         w.seat,
+         fmt(w.gain, 4),
+         w.marks.map((m) => m.corner + " " + m.use).join("　"),
+       ]),
+     )}</div>
+     <div class="field top8">${planSvg(t.original.xy, t.pair.start, t.pair.alternative, 0, true)}</div>
+     <div class="legend top8"><span><i></i>第一个备选</span><span><i class="blue"></i>第二个备选</span><span><i class="dash"></i>普通共识</span></div></details>`
+         : ""
+     }
+    <div class="choices">${tab("看全部多数检查", "debate")}</div>`,
+          "block",
+        );
+      }
+      function extraInfo(t) {
+        let x = "";
+        if (t.plan) {
+          const a = t.plan,
+            v = t.independent,
+            z = t.mixed;
+          x += `<div class="two">${box(`<h3>几何约束复核</h3>${lines([
+            ["主方向 · 模 90°", fmt(((((a.proof.theta * 180) / Math.PI) % 90) + 90) % 90, 3) + "°"],
+            ["相邻单位墙向量点积上界", a.right.toExponential(2)],
+            ["共享墙位重建残差", a.proof.incidence.toExponential(2)],
+            ["相对普通共识最大回投位移", fmt(a.shift, 3) + " px"],
+            ["最大地面移动", fmt(a.ground, 3) + " 相机高"],
+            ["原有角高中最大改变量", fmt(a.proof.heightMax, 3)],
+            ["短墙检查", `${a.motion.shortCount} 段`],
+            ["高一致人工中心保护", `${a.motion.protected} 角`],
+          ])}
+       <p class="xs muted">相对人工中心仍超过 4 像素的角有 ${a.motion.over4} 个。只允许保持或缩小原本就存在的超出。</p>`)}
+       ${box(`<h3>每个人的让步</h3>${lines([
+         ["进入保护范围的候选", `${t.attempted} 间`],
+         ["同级备选", `${t.allowed} 间`],
+         ["加强保护值", fmt(a.Tplus, 4)],
+         ["平均个人遗憾", fmt(a.risk, 4)],
+         ["最高个人遗憾", fmt(a.maxRisk, 4)],
+       ])}
+         ${v ? `<p class="s">若每位同伴在每角独立选手稿或提交稿，仍有 ${v.support}/${t.n} 人始终符合整圈条件。${v.passes ? "每个人的平均超出也均在限内。" : v.witness ? `另有一间合条件的房，${v.witness.who.length} 人始终符合。可在俯视图切换。` : "本次未找到符合更强条件的房间。"}</p>` : ""}
+         ${z ? `<p class="s muted">额外检查 ${z.trials} 种个人来源组合，扩充到 ${z.pool} 个对照。允许替代房只达到基础保护 B，过半数人可同时改善的最大已见值 ${fmt(z.majority, 3)}。这只是已检查候选的结果。</p>` : ""}`)}
+     </div>`;
+        }
+        const groups = t.groups.map((g) => [
+          g.id,
+          g.support,
+          g.order ? `角 ${g.order}` : g.selected ? "到票未成环" : "落选",
+          g.ambiguous ? "有" : "无",
+          t.people
+            .filter((p) => p.marks.some((m) => m.group === g.group))
+            .map((p) => p.seat)
+            .join("、"),
+        ]);
+        x += box(
+          `<details ${t.original ? "" : "open"}><summary>全部角组与支持者　·　${groups.length} 组</summary><p class="s">手工稿入选 ${t.originalCount} 角，模拟提交稿入选 ${t.selectedCount} 角。${t.n >= 3 ? `本图至少 ${Math.ceil(t.n / 2)} 票入选。` : "不足 3 人，未启动分组。"}手工稿与模拟提交稿的入选角人员组成${t.changedGroups ? "有变化" : "没有变化"}。</p>${groups.length ? table(["角组", "人数", "位置", "对应歧义", "图内人员编号"], groups) : ""}</details>
+    ${
+      t.changedGroups && t.changes.length
+        ? `<details><summary>手工稿与提交稿的角组变化</summary><p class="s">两边的角组编号分别生成。共享人数按原始点对身份统计。</p>${table(
+            ["手工组", "提交组", "人数变化", "共享人数", "入选变化"],
+            t.changes.map((g) => [
+              g.left || "—",
+              g.right || "—",
+              `${g.leftCount} → ${g.rightCount}`,
+              g.shared,
+              `${g.leftIn ? "入" : "未入"} → ${g.rightIn ? "入" : "未入"}`,
+            ]),
+          )}</details>`
+        : ""
+    }
+    ${
+      t.walls.length
+        ? `<details><summary>每一面墙的直接证据</summary>${table(
+            ["墙", "直连", "中间有角", "虚拟", "已核实的手绘相邻人员"],
+            t.walls.map((w, j) => [
+              `${j + 1} → ${((j + 1) % t.walls.length) + 1}`,
+              w.direct,
+              w.intervening,
+              w.virtual,
+              w.verified.join("、") || "—",
+            ]),
+          )}</details>`
+        : ""
+    }`,
+          "block",
+        );
+        return x;
+      }
+      function renderCase() {
+        const t = view(model.image),
+          p = t.people[model.person - 1];
+        const previous = $("#matrix"),
+          left = previous?.scrollLeft || 0,
+          top = previous?.scrollTop || 0;
+        $("#case").innerHTML =
+          `${box(`<div class="bar"><h2>${esc(t.image)}</h2><div class="row">${badge(t)}${t.flags.map((v) => label(alertName[v], "alert")).join("")}</div></div>
+    <p class="s muted">${t.n} 人参加　·　${t.applied} 人模拟使用成功　·　${t.selectedCount} 角入选　·　${t.original ? "已形成普通闭环" : "未形成普通闭环"}</p>
+    <div class="top8">${badgeLine(t, p)}</div>`)}
+    ${t.original ? `<div class="lab block">${box(room(t, p))}${box(supportMatrix(t, p))}</div>` : ""}
+    ${p ? box(member(t, p), "block") : ""}
+    ${objectionInfo(t, p)}
+    <div class="block">${extraInfo(t)}</div>${files()}`;
+        if (p)
+          lookup(
+            t,
+            p,
+            model.mark ??
+              p.marks.find((m) => model.corner && m.corner === model.corner)?.index ??
+              1,
+          );
+        if ($("#matrix")) {
+          $("#matrix").scrollTop = top;
+          $("#matrix").scrollLeft = left;
+        }
+        if ($("#overlay"))
+          $("#overlay").onchange = (e) => {
+            model.overlay = e.target.value;
+            renderCase();
+          };
+        if ($("#person"))
+          $("#person").onchange = (e) => {
+            model.person = Number(e.target.value);
+            model.mark = null;
+            renderCase();
+            revealSeat();
+          };
+      }
+      function revealSeat() {
+        const parent = $("#matrix"),
+          target = parent?.querySelector(".who");
+        if (parent && target)
+          parent.scrollTop +=
+            target.getBoundingClientRect().top -
+            parent.getBoundingClientRect().top -
+            parent.clientHeight * 0.45;
+      }
+      function debates() {
+        const B = D.checks,
+          r = B.sensitivity[0],
+          c = B.closest,
+          t = view("wc2JMjhGNzB-54"),
+          a = t.objection;
+        const row = (value, i) =>
+          `<div class="delta"><b>第 ${i + 1} 人</b><div><i class="${value < 0 ? "negative" : ""}" style="width:${Math.min(49, Math.abs(value) * 48)}%;${value < 0 ? "right" : "left"}:50%"></i></div><span class="${value < 0 ? "rust" : "good"}">${signed(value, 3)}</span></div>`;
+        const S = D.removal,
+          P = S.paired,
+          O = S.effects;
+        const compareRows = [
+          ["普通共识，未要求正交", O.ordinary, 2],
+          ["在合规房中选离共识最近的", O.closest, 1],
+          [
+            "在合规房中按人选择",
+            { near: S.high.near, far: S.worse, flip: S.flip, M: S.M.mean, F: S.F.mean },
+            0,
+          ],
+        ].map(([name, q, j]) => [
+          name,
+          q.near,
+          q.flip,
+          q.far,
+          pct(P.rates[j], 1),
+          signed(q.M, 3),
+          signed(q.F, 3),
+        ]);
+        root.innerHTML = `<div class="method">${box(`${title("异议检查　/　一个真实队伍的模拟", "九个人画过这间房，五个人还能提出更近的方案")}
+      <p>图 ${esc(t.image)} 的 ${t.plan.whole} 个人对联合解都符合整圈条件。再从同样合规的 ${a.admissible} 个备选里找一个替代房，要求同一批过半数的人无论逐角选择手稿或提交稿，都能更接近它。</p>
+      <div class="two block"><div><div class="field">${planSvg(t.original.xy, t.plan.xy, a.xy, 0, true)}</div>
+      <div class="legend top8"><span><i></i>冻结的联合解</span><span><i class="blue"></i>最强反对方案</span><span><i class="dash"></i>普通共识</span></div></div>
+      <div><h4>各人换成蓝线后的改善下限</h4><div class="top8">${a.improvement.map(row).join("")}</div>
+      <p class="s muted">正值表示两种来源任意组合都更近。负值表示某种组合可能更远。每行是一份完整的个人证据。</p></div></div>
+      <div class="two block">${note(`第 ${a.who.join("、")} 人都更接近蓝线。即使逐角取各自较不利的来源，他们也至少改善 ${fmt(a.after.strong, 3)} 单位。`)}
+      ${note(`第 ${a.improvement.indexOf(Math.min(...a.improvement)) + 1} 人最多会远 ${fmt(a.worstExtra, 3)} 单位。若直接采纳蓝线，平均个人遗憾上升 ${fmt(a.extra, 3)}。`, true)}</div>
+      <div class="choices">${pick("查看九人的每一票", t.image)}${filter("查看有明确多数反对的图", "oppose")}</div>`)}
+   <div class="two block">${box(`${title("01　/　已检查的房间", "对比同一间房，允许每个人有不同解释")}
+      <p>只看 ${B.changed} 张新解。把同时通过全部条件的候选从 ${B.choices.toLocaleString()} 个扩大到 ${B.admissible.toLocaleString()} 个。存在明确多数反对的图从 ${B.before} 张增至 ${r.robust} 张。</p>
+      <div class="block">${table(
+        ["共同改善超过", "所有来源均支持", "某种来源能支持"],
+        B.sensitivity.map((k) => [fmt(k.limit, 2) + " 单位", k.robust + " 张", k.possible + " 张"]),
+      )}</div>
+      <p class="s muted">要求过半数人更接近同一个替代房。左列让每人逐角选对替代房最不利的点，右列允许最有利的点。按人平均后比较，阈值加 10⁻⁶ 以处理数值误差。</p>
+      <p>找到的最大共同改善依次为 ${fmt(B.robust, 4)} 和 ${fmt(B.possible, 4)}。其他房间仍可能有更强的反例。</p>`)}
+     ${box(`${title("02　/　整个连续范围", "不只检查手里已有的候选")}
+      <p>冻结选中的房间，让反对者在同一结构和高度下任选另一间房。容许每人每角采用最有利的来源。在逐级缩小的替代范围内，计算多数人共同改善的上界。</p>
+      ${plot("几何和位移限制", B.geometry.n, B.n)}${plot("加上个人保护", B.protected.n, B.n)}${plot("加上整圈要求", B.complete.n, B.n)}
+      <div class="block">${note(`${B.complete.n} 张可在相同整圈要求下，排除严格多数同时改善至少 1 单位。上界最大为 ${fmt(B.complete.peak, 4)}。这不能排除更小的分歧。`)}</div>
+      <p class="s">这项检验有实际筛选能力。保持所有要求，仅把起点换成别的合规解，有 ${B.anyPair} 张能直接找到共同改善超过 1 的反例，最大 ${fmt(B.peakPair, 3)}。</p>
+      <div class="choices">${filter("检查这类反例", "pair")}${filter("几何上界单独未排除", "bound")}</div>`)}
+   </div>
+   ${box(
+     `${title("03　/　保护少数人", "出现小幅反对，要立即换解吗？")}
+      <p>若只保留没有明确多数反对的候选，再按个人遗憾选择，扩大的候选池里有 ${B.through}/${B.changed} 张能选出这样的房。与扩池后单纯最小化个人遗憾相比，平均代价 ${fmt(B.cost.mean, 4)}，最大 ${fmt(B.cost.high, 4)}。</p>
+      <p>但在原来候选里已通过这项检查的胜者，换成扩大的候选池后有 ${B.changed - B.persist} 张又面临明确反对。把最小的数值差都当作否决票，会让选择随候选变化。本轮把这些异议留给复核，没有改动已冻结的输出。</p>
+      <details class="block"><summary>连续上界的计算和局限</summary>
+      <p>每人比较 P 和同一个 Q。逐角取 d(P) − d(Q) 在两套点中较大的值，再按本人角数平均。把所有人由大到小排序，取超过一半所需的第 k 个数。在连续的 Q 上最大化这个数。反对者和证明 Q 具有整圈支持的人可不同。</p>
+      <p>把可行域向外放宽，保留共用墙轴、闭合、相机投影、手稿中心和位移的必要条件。用球面角距下界约束改善空间，逐步加入公共支撑平面、来源开关和保护条件。只有真实方案可用作改善下限。上界取数值求解器的对偶界并向外加余量。${B.timeouts} 次中间求解达到时限，计入各图的最终上界未依赖超时结果。</p>
+      <p>这是一项浮点数值核查。1 单位沿用原来的个人保护标尺，没有经过真人标定。无论能否排除更大改善，都不能由此推知人的真实表态。</p></details>`,
+     "block",
+   )}
+   ${box(
+     `${title("04　/　相同的备选集合", "每个人的评分改变了什么？")}
+      <p>在同一批已通过全部保护的备选中，把选择规则换成按支持数加权、向普通共识拟合的 1° Huber 球面损失。和这项对照比较，逐人规则按定义不会增加平均个人遗憾。${B.avg.near} 张确实降低，另 ${B.changed - B.avg.near} 张持平。</p>
+      <div class="block">${table(["新解与同池对照", "个人遗憾降低", "在容差内持平", "个人遗憾增加", "最大增加"], [[c.n + " 人次", c.near, c.n - c.near - c.far, c.far, fmt(c.high, 4)]])}</div>
+      <h3>拿走整份稿件，再看本人加入后是否更接近</h3>
+      <p>${S.comparable}/${S.original} 人次可逐角对应。这里分别用原班人马和其余人员重算。下表前三个数按人次计，其后按图内比例再跨图等权。距离变化列按人次平均，负数表示本人加入后更近。</p>
+      <div class="block">${table(["决定布局的规则", "始终更近", "随来源反转", "始终更远", "始终更近 · 图均", "手稿变化", "提交变化"], compareRows, 2)}</div>
+      <p class="s muted">${P.images} 张可比图按 ${P.buildings} 栋建筑重抽。逐人规则相对同池对照，始终更近的图均比例差为 ${signed(100 * (P.rates[0] - P.rates[1]), 2)} 个百分点，探索性 95% 区间 [${P.intervals[0].map((x) => signed(100 * x, 2)).join(", ")}]。相对未约束的普通共识为 ${signed(100 * (P.rates[0] - P.rates[2]), 2)} 个百分点。</p>
+      <p>更常出现“始终更近”仍不代表每个人拉近的幅度都更大。对同一人逐角用相同来源比较两种规则的改善幅度，逐人法有 ${O.vsClosest.near} 次始终更大，${O.vsClosest.far} 次始终更小，${O.vsClosest.flip} 次方向不定，另 ${S.comparable - O.vsClosest.near - O.vsClosest.far - O.vsClosest.flip} 次持平或触及零点。</p>
+      <div class="choices">${filter("查看两套来源均变远的一人", "worse")}${tab("核对留一人重算方法", "method")}</div>`,
+     "block",
+   )}${files()}</div>`;
+      }
+      function demo() {
+        const b = D.demo,
+          [x, y] = b.plans;
+        function panel(t, j) {
+          const a = t.distances;
+          const zoom = (p) => [125 + 3100 * (p[0] - 1), 95 + 3100 * (p[1] + 1.008)];
+          const pt = (p, c, s, d, e) => {
+            const [u, v] = zoom(p);
+            return `<circle cx="${u}" cy="${v}" r="4" fill="${c}"/><text x="${u + d}" y="${v + e}" font-size="12" fill="${c}">${s}</text>`;
+          };
+          const zoomed = `<svg viewBox="0 0 280 182"><rect x="4" y="4" width="272" height="174" rx="7" fill="#f4f6f0"/>${pt(b.xy[1], "#965020", "普通共识", 7, -6)}${pt(x.xy[1], "#066c63", "X", 6, 12)}${pt(y.xy[1], "#465ca7", "Y", 6, -4)}${pt(t.shapes[0][1], "#283d41", "第 1 人", -56, 2)}<text x="13" y="20" font-size="11" fill="#5d7372">同一角局部放大</text></svg>`;
+          return box(`<div class="bar"><h2>${j ? "乙组" : "甲组"} · 3 人</h2>${label(`3 人都更靠近 ${j ? "Y" : "X"}`)}</div>
+       <div class="two top8"><div class="field">${planSvg(b.xy, x.xy, y.xy, 0, true)}</div><div class="field">${zoomed}</div></div>
+       <div class="legend top8"><span><i class="dash"></i>同一个普通共识</span><span><i></i>候选 X</span><span><i class="blue"></i>候选 Y</span></div>
+       <div class="block">${table(
+         ["人", "到 X", "到 Y", "Y 减 X", "更近"],
+         a[0].map((q, i) => [
+           i + 1,
+           fmt(q, 6),
+           fmt(a[1][i], 6),
+           signed(t.delta[i], 6),
+           `<b>${t.delta[i] > 0 ? "X" : "Y"}</b>`,
+         ]),
+       )}</div>
+       <p class="s muted">上下各 4 个球面端点的平均角距，数值小的更近。这里的个别差异非常小，示例用于检验信息损失。</p>
+       <details class="block"><summary>依次核对最差的 1 到 8 个端点</summary><p class="s">分别把 X、Y 的端点误差由大至小排序，再比较前 k 个误差总和。表中仍取 Y 减 X。</p>
+       ${table(
+         ["k", "第 1 人", "第 2 人", "第 3 人"],
+         t.tail[0].map((_, i) => [i + 1, ...t.tail.map((a) => signed(a[i], 6))]),
+       )}</details>`);
+        }
+        root.innerHTML = `${box(`${title("构造反例　/　两支合成队伍", "普通共识完全相同，两组人却给出相反的排序")}
+      <p>构造两组各三人的标注，分别调用桌面模拟规整、分组和投票。两组最终的四角坐标、局部高度、每角 3 票、每墙 3 人直连以及移动边界相同。比较通过同一套几何与人工中心保护的两个正交矩形 X、Y。</p>`)}
+      <div class="two block">${b.teams.map(panel).join("")}</div>
+      ${box(
+        `<h2>这能说明什么？</h2><p>只保存普通共识和票数，后续程序对这两组就只能作出相同判断。若只在 X 和 Y 中二选一，至少一组会得到三个人都更远的结果。要尊重这项全体一致的偏好，最终选择时必须保留每个人的实际观测或等价的信息。</p>
+      <p>这只证明合并结果不足以重建所有人的比较。它没有证明任何后规整都会变差，也没有证明 X、Y 是所有可行布局里的全局最优。</p>
+      <div class="block">${table(
+        ["方案", "最大回投位移", "最大地面位移", "相邻墙点积绝对值"],
+        b.plans.map((p, i) => [
+          i ? "Y" : "X",
+          fmt(p.shift, 5) + " px",
+          fmt(p.ground, 6),
+          p.right.toExponential(2),
+        ]),
+      )}</div>
+      <div class="choices">${tab("看实际求解规则", "method")}${pick("看 5 人的局部分歧", "pa4otMbVnkk-14")}</div>`,
+        "block",
+      )}`;
+      }
+      function methods() {
+        const z = D.endpoints,
+          r = D.regret.post,
+          t = D.stress,
+          L = D.removal;
+        const titles = {
+          clean: "标准正交",
+          outliers: "部分角偏离",
+          ceiling: "少数人顶点偏低",
+          notch: "短凹口",
+          slant2: "斜墙 2°",
+          slant5: "斜墙 5°",
+          bias5: "正交墙共同画偏 5°",
+          slant12: "斜墙 12°",
+          slant22: "斜墙 22°",
+        };
+        const names = {
+          manual: "只按手稿距离",
+          submitted: "只按提交距离",
+          middle: "两来源距离均值",
+          group: "整队最大遗憾",
+          robust: "逐人最大遗憾再平均",
+        };
+        root.innerHTML = `<div class="method">${box(`${title("算法　/　固定结构、联合选择", "先约束房间，再让每个人比较房间")}
+    <p>纯手工组沿用原共识，模型预标注组单独保留。这里模拟从空白手绘并可使用曼哈顿工具的第三类任务。首稿必须属于同图、同目标、同条件。没用、失败、拒绝、撤销或继续手改都不改变既有资格。</p>
+    <h3>1　冻结结构和点对身份</h3>
+    <p>桌面版 ${esc(D.version)} 的 ${esc(D.algorithm.version)} 在提交稿 F 上作双向环序匹配。每人每角至多一票，至少半数入选。回到每个入选点对最近一次同版的完整人工落点 M，保留两套来源。没有同版证据时不把不同修订的端点拼成一对。未入选的角不再参与定位，照常留档。</p>
+    <p>遇到虚拟门槛、不确定的斜墙、缺实体相邻证据、无法验证的角序或没有保留辅助端点时，保持原结果。不给原始手工稿强行规整，也不恢复已被人删改的旧角。</p>
+    <h3>2　只在正交房间里选</h3>
+    <div class="formula">nᵢ = ( cos(θ + aᵢπ/2), sin(θ + aᵢπ/2) )<br>Pᵢ = dᵢ₋₁ nᵢ₋₁ + dᵢ nᵢ</div>
+    <p>aᵢ 取 0 或 1 且沿环交替，dᵢ 是有符号的墙位。每个角是前后两墙的交点，最后一面墙与第一面墙也共享同一组轴。每角保留原共识 F₀ 的局部顶高。检查角序、锁点、无自交、凹凸方向、墙长、转折深度、全景跨度和逐点回投。</p>
+    <p>相对 F₀，上下端点最多移动 4 像素，地面不超过 0.25 个相机高度。手稿中心用同组 M 的中位数，端点通常限 4 像素，至少 3 人且离散度中位数不超过 1 的角收紧到 1。若 F₀ 已超出手稿中心限额，只允许保持或缩小超出。任一基准下长度小于 0.30 的短墙另做双向保长。</p>
+    <h3>3　逐人保护，再检查同一批人能否支持整圈</h3>
+    <p>用半径为 1 的球上两条视线的夹角，先对同一角的上下端点平均。距离单位是宽 1024 的全景图赤道上一个像素的张角，即 0.3515625°。以下 1 单位是实验选择，尚未用真人标定。</p>
+    <div class="formula">gᵢⱼ = maxₛ [dᵢⱼˢ(P) − bᵢⱼˢ]<br>hᵢⱼ = max(0, maxₛ [dᵢⱼˢ(P) − dᵢⱼˢ(F₀)])</div>
+    <p>来源 s 取手稿 M 或提交 F。b 是此人到同一角其他支持者的两端平均距离的中位数，排除本人，按同一来源分别计算。每个人对已匹配角平均，要求平均 g 和平均 h 都不超过 1。只累计变差量可以避免另一角变好把损失抵掉。平均限额仍允许个别角变差超过 1。</p>
+    <p><b>整圈多数</b>还要求同一批严格超过全队一半的人没有多画或漏画，逐墙直接相连，且每个角都满足 g ≤ 1。其余人仍参与位置比较。一人若一个角都对不上，交给人工核查。合格首稿的结构门槛、按角计算的局部支持和最终整圈多数各不相同。</p>
+    <h3>4　每个人只有一份损失</h3>
+    <div class="formula">Rⱼ(P) = max<sub>Q ∈ B</sub> mean<sub>i ∈ Iⱼ</sub> max<sub>s ∈ {M,F}</sub> [dᵢⱼˢ(P) − dᵢⱼˢ(Q)]<br>P* = arg min<sub>P ∈ C</sub> mean<sub>j</sub> Rⱼ(P)</div>
+    <p>如果某个人可以选另一间合规房 Q，他最多能少让步多少？同一个人一轮只能拿一间房作对照。每个角可以认同不同来源，比较 P 和 Q 时必须用同一份点对。不给工具另加一票。每个人先在本人已匹配角内平均，再让所有人等权。</p>
+    <details><summary>基础集合 B、整圈集合 C 和求解细节</summary>
+    <p>B 要求几何合规、各人手稿平均距离不超过本人参照加 1、各角至少一半该角支持者在本人手稿参照加 1 内，以及相对 F₀ 的逐角两来源最大增量在各人内部平均后 ≤ 1。C 再要求上面的 g、h 和严格整圈多数。Q 可以是 B 中没有整圈多数的房间，使少数人的机会成本保留下来。C 为空时，不发布专项解。</p>
+    <p>先用墙位和方向构造初值，优化最大超出量。按转折和人员重新选取可支持同一间房的多数，尝试固定组合及一次交换。然后为每人分别生成两来源的理想方案，联合优化个人遗憾的上界变量。几何经独立桌面回投与 Python 验算，最终在复核过的有限候选中重算全部距离。连续搜索非凸，未找到解不等于无解。</p>
+    </details>
+    <details><summary>固定可行集合下，计入我的评分为何不会使我的遗憾变大？</summary>
+    <p>固定结构、成员、保护条件与候选集。令 P 是全员和最小的房，Q 是仅去掉 j 的评分项后的赢家。有 ΣᵢRᵢ(P) ≤ ΣᵢRᵢ(Q)，同时 Σᵢ≠ⱼRᵢ(Q) ≤ Σᵢ≠ⱼRᵢ(P)。相减得到 Rⱼ(P) ≤ Rⱼ(Q)。${J.conditional} 个可比较人次中 ${J.strictGain} 个严格减少，其余在数值容差内持平。这里没有删除人的结构票或重组队伍。</p>
+    </details>
+    <details><summary>连其他人如何采用工具也未知时，参照如何变化？</summary>
+    <p>固定本人及一个角的来源。对每位同伴，在他的两套点对中取离本人较近的一套，再求中位数。这是本人参照最小的情形。对本人两种来源取较大的超出量，就能检验逐人平均与同一批整圈支持者是否对任意组合都成立。没有找到不变的同一批人，不表示存在某种组合能让所有多数消失。</p>
+    </details>`)}
+    ${box(
+      `${title("完整重算　/　拿走整份稿件", "一个人会改变结果吗？")}
+    <p>原队至少 4 人的 ${L.images} 张图共 ${L.n.toLocaleString()} 次重算，包含原先没有通过的图。每次留出一人，重放其余人的工具操作、分组、计票、同伴参照、角高和完整求解。原队未通过但拿走一人后通过的有 ${L.gained} 次。</p>
+    ${plot("重算仍通过", L.kept, L.original)}${plot("同时保持角组", L.comparable, L.original, true)}
+    <p class="s">原先通过且可以重算的 ${L.rooms} 张里，${L.allKept} 张无论拿走谁都通过，${L.allSame} 张还始终保留其余人的成组关系和环序。</p>
+    <div class="block">${table(
+      ["加入本人前后的距离差", "更近", "持平", "更远", "均值", "最大增加"],
+      [
+        ["手稿 M", L.M],
+        ["提交稿 F", L.F],
+        ["逐角取小", L.low],
+        ["逐角取大", L.high],
+      ].map(([k, s]) => [
+        k,
+        s.near,
+        s.n - s.near - s.far,
+        s.far,
+        signed(s.mean, 4),
+        signed(s.high, 4),
+      ]),
+    )}</div>
+    <p class="s muted">仅对两次均通过、其余人的原始点对逐组对应、环序相同的 ${L.comparable} 人次，计算全员解减去重算解在本人已匹配角上的平均距离变化。${L.flip} 次随来源选择可反向，${L.worse} 次不论来源都更远。各次重算共享人员和图片。</p>
+    <div class="choices">${filter("查看拿走一人可能失去整圈多数的图", "fragile")}${filter("查看加入后两套来源都更远的图", "worse")}</div>`,
+      "block",
+    )}
+    ${box(
+      `${title("独立挑战　/　冻结原解", "如果本人更认同工具稿，结论会变吗？")}
+    <p>在早期只按手稿评分与后规整都满足基本保护的 ${z.n} 张图里，按手稿比较，${z.atM} 张有过半数人更接近早期解。全部改按最终模拟稿比较，只余 ${z.atF} 张。这促使我们把工具前后视作一份观测的两种解释。</p>
+    <p>对 ${U.n} 张新整圈解，另按人枚举 ${U.trials.toLocaleString()} 种来源组合，搜索整间房的对照。${U.firstMisses || 0} 次首轮未收敛，换起点后仍有 ${U.misses} 次未收敛。${U.rejected} 个新几何未过复核。总计 ${U.pool.toLocaleString()} 个图内备选，按图等权汇总。</p>
+    <div class="block">${table(
+      ["同条件选择规则", "平均个人遗憾", "各图最差个人均值", "整队最大遗憾", "过半数可同时改善"],
+      Object.entries(names).map(([id, name]) => [
+        name,
+        ...["mean", "worst", "collective", "majority"].map((k) => fmt(U.rules[id][k], 4)),
+      ]),
+      4,
+    )}</div>
+    <p class="s muted">越低越好。个人遗憾允许每个人用各自最有利的对照。整队遗憾要求全队拿同一间房对比。逐人方案优先照顾每个人，按全队一间对照的指标仍有取舍。各法取自相同有限候选，候选生成重点针对逐人法。</p>
+    <div class="two block">${note(`与后规整同样通过整圈多数的 ${r.n} 张中，直接法在 ${r.gain} 张上平均个人遗憾更低，${r.lose} 张更高。平均差 ${signed(r.diff, 4)}，建筑重抽 95% 区间 [${r.interval.map((d) => signed(d, 4)).join(", ")}]。`)}
+    ${note(`扩大对照后，${U.reselect.far} 张存在同样达到整圈标准、平均遗憾还更低的方案。最大额外改善 ${fmt(U.reselect.high, 4)}，平均 ${fmt(U.reselect.mean, 4)}。没有把这些方案回填为主解。`, true)}</div>
+    <p>进入最终比较的候选都满足严格几何和个人保护。另用更广的旧候选重算，${J.steps.initial} 张早期逐人平均方案满足整圈标准，直接从原池重选能到 ${J.steps.choice} 张，补充连续拟合后达到 ${J.steps.expanded} 张。完全去掉旧候选，从头求解能得到 ${J.steps.single} 张，更换多数验证组合后达到 ${J.stage.whole} 张。</p>`,
+      "block",
+    )}
+    ${box(
+      `${title("边界检查", "哪些分歧要保留？")}
+    <p>在 ${J.people} 个图内人次中有 ${J.shape.extra} 人次额外画了落选角，${J.shape.missing} 人次少画了入选角，${J.shape.both} 人次两者兼有。逐人距离只覆盖已匹配角。对历史模拟可再用同一版完整人工环做独立核对，把落选角也计入双向球面下边界距离。</p>
+    <div class="block">${table(
+      ["原稿与输出角集", "人次", "更近", "更远", "平均变化", "最大变差"],
+      Object.entries({
+        all: "所有人",
+        same: "角集相同",
+        extra: "另画落选角",
+        missing: "少画入选角",
+        both: "既多画也少画",
+      }).map(([id, s]) => {
+        const c = J.contour[id];
+        return [s, c.n, c.near, c.far, signed(c.mean, 4), fmt(c.high, 3)];
+      }),
+    )}</div>
+    <p class="s muted">相对于模拟提交后的普通共识。以 2,048 个等弧长中点近似一侧到另一条连续地面轮廓的平均球面距离，再交换方向取均值。没有用它重新分组。</p>
+    <h3>另做 480 组合成回放</h3><p>每种情形 5 人、15 人各 30 组。相同序号共享随机种子，用于配对比较。原始模拟中合规图的受保护短墙为 ${J.short} 段，短墙主要靠合成凹口检验。</p>
+    <div class="block">${table(
+      ["场景", "图数", "整圈通过", "其中有偏斜提示", "通过图内受保护短墙"],
+      Object.keys(titles).map((k) => [titles[k], t[k].n, t[k].whole, t[k].alert, t[k].short]),
+    )}</div>
+    <div class="block">${note(`5° 斜墙与正交墙共同画偏共用同一批观测，按两种真因列示。轻微斜墙会通过。真实房型仍要结合图像、墙体标签或人工核实。`, true)}</div>`,
+      "block",
+    )}
+    ${box(
+      `${title("研究依据", "借用的思路与本实验的改动")}
+    <p><a href="https://cdn.aaai.org/ojs/16681/16681-13-20175-1-2-20210518.pdf#page=1" target="_blank" rel="noopener">Filtser 与 Filtser，AAAI 2021</a> 对空间投票的多数比较采用比例放宽。我们的检验改为两种来源下共同节省多少角距离，各人观察到的角也可能不同，文中的存在性结论不能直接套用。</p>
+    <p><a href="https://mattlease.com/papers/braylan-jair23.pdf#page=29" target="_blank" rel="noopener">Braylan 等，JAIR 2023</a> 讨论了多对象标注的对应和合并。这里在成组之后还要保证各角能组成同一个房间，并保留逐人证据。</p>
+    <p><a href="https://dare.uva.nl/id/daaea4bf-2db8-4ca0-8aed-d7b9a395caeb" target="_blank" rel="noopener">Endriss，AAMAS 2018</a> 区分个人判断约束与集体结果的可行性约束。这里允许人提交不同画法，整间候选须满足同一组几何条件。</p>
+    <p><a href="https://ijcai.org/proceedings/2011/58" target="_blank" rel="noopener">Lu 与 Boutilier，IJCAI 2011</a> 在偏好信息不完整时使用最小最大遗憾。本实验把不确定性具体化为每个点对的两种解释，先计算每人的最大遗憾，再按人等权。</p>
+    <p><a href="https://openaccess.thecvf.com/content_cvpr_2018/papers/Zou_LayoutNet_Reconstructing_the_CVPR_2018_paper.pdf#page=4" target="_blank" rel="noopener">LayoutNet，CVPR 2018</a> 提供了全景布局与几何约束联合处理的例子。这里的输入是可反查的多人点对和投票。</p>
+    <p>原有结构规则依据用户 CSCW 稿件正文与补充材料 C13，并用桌面版首稿筛选和几何检查重放。早期实验已查看过两批建筑，本轮全部按探索性分析解释。相关指标不是真人意见调查。</p>`,
+      "block",
+    )}${files()}</div>`;
+      }
+      function openSection(name) {
+        model.tab = name;
+        $("#tabs").innerHTML = Object.entries(tabs)
+          .map(([key, value]) => tab(value, key, key === name ? "sel" : ""))
+          .join("");
+        ({ home, cases: explorer, debate: debates, proof: demo, method: methods })[name]();
+        window.scrollTo(0, 0);
+      }
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-action]");
+        if (b) {
+          const { action: a, v } = b.dataset;
+          if (a === "tab") openSection(v);
+          if (a === "filter" || a === "case") {
+            model.query = "";
+            model.filter = a === "filter" ? v : "all";
+            if (a === "case") choose(view(v));
+            else {
+              const t = D.cases.find((r) => shown(r, v));
+              if (t) choose(t);
+            }
+            openSection("cases");
+          }
+          if (a === "image") {
+            choose(view(v));
+            document
+              .querySelectorAll("#list button")
+              .forEach((x) => x.classList.toggle("sel", x === b));
+            revealList();
+            renderCase();
+            if (innerWidth > 820) window.scrollTo(0, 0);
+          }
+          if (a === "mark") {
+            const t = view(model.image),
+              p = t.people[model.person - 1],
+              m = p.marks.find((k) => k.index === Number(v));
+            model.mark = m.index;
+            if (m.corner) model.corner = m.corner;
+            renderCase();
+            lookup(t, p, m.index);
+            $("#lookup").open = true;
+            $("#lookup").scrollIntoView({ block: "nearest" });
+          }
+          return;
+        }
+        const j = e.target.closest("[data-j]"),
+          i = e.target.closest("[data-i]");
+        if (!i && !j) return;
+        model.mark = null;
+        if (j) model.person = Number(j.dataset.j);
+        if (i) model.corner = Number(i.dataset.i);
+        renderCase();
+      });
+      document.addEventListener("keydown", (e) => {
+        if ((e.key === "Enter" || e.key === " ") && e.target.matches("g[data-i]")) {
+          e.preventDefault();
+          model.mark = null;
+          model.corner = Number(e.target.dataset.i);
+          renderCase();
+        }
+      });
+      let initial = decodeURIComponent(location.hash.slice(1));
+      if (view(initial)) {
+        choose(view(initial));
+        initial = "cases";
+      }
+      openSection(Object.hasOwn(tabs, initial) ? initial : "home");
+    </script>
+  </body>
+</html>

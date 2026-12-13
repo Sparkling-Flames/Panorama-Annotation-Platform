@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
+    />
+    <title>个人辅助怎样改变群体布局 · 投票与定位对照</title>
+    <style>
+      :root {
+        --ink: #182f39;
+        --muted: #516970;
+        --paper: white;
+        --line: #d6e1df;
+        --teal: #006957;
+        --blue: #2058aa;
+        --rust: #b54724;
+        --bg: #f2f5f2;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.62 "Segoe UI",
+          "Microsoft YaHei UI",
+          system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        background: #12333a;
+        color: white;
+      }
+      main,
+      .top {
+        max-width: 1260px;
+        padding: 24px 30px;
+        margin: auto;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      figure {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 3.3vw, 37px);
+        letter-spacing: 0.02em;
+        margin: 5px 0 9px;
+        line-height: 1.32;
+      }
+      h2 {
+        font-size: 21px;
+        line-height: 1.5;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      p {
+        margin: 6px 0;
+      }
+      summary {
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .kicker {
+        color: #9de7d1;
+        font-size: 13px;
+        font-weight: 650;
+        letter-spacing: 0.1em;
+      }
+      header p {
+        color: #def3ef;
+        margin-top: 4px;
+      }
+      .controls,
+      .split,
+      nav,
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+      nav {
+        margin-top: 18px;
+      }
+      nav button {
+        color: #cce3df;
+        background: #153a41;
+        border-color: #578080;
+      }
+      button,
+      select {
+        border: 1px solid #b9cac8;
+        border-radius: 7px;
+        padding: 7px 12px;
+        background: white;
+        font: inherit;
+        color: var(--ink);
+        cursor: pointer;
+        max-width: 100%;
+      }
+      button:hover,
+      select:hover,
+      button[aria-pressed="true"] {
+        background: #daf4ea;
+        color: #00533f;
+        border-color: #76b7a8;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #eca848;
+        outline-offset: 2px;
+      }
+      .split {
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      section,
+      article {
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: var(--paper);
+        padding: 20px;
+        margin-bottom: 17px;
+      }
+      .overview {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 13px;
+      }
+      article {
+        padding: 14px 18px;
+      }
+      article b {
+        display: block;
+        font-size: 29px;
+        line-height: 1.45;
+        color: var(--teal);
+      }
+      small,
+      .fine,
+      figcaption {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .summary {
+        border-left: 4px solid #11836f;
+        background: #eaf7f1;
+        padding: 10px 15px;
+        margin: 12px 0 0;
+        border-radius: 0 7px 7px 0;
+      }
+      .note {
+        padding: 8px 11px;
+        background: #fff4e5;
+        border-radius: 6px;
+        color: #75411a;
+      }
+      .scroller {
+        max-width: 100%;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        margin: 10px 0;
+      }
+      table {
+        border-collapse: collapse;
+        text-align: right;
+        white-space: nowrap;
+        font-size: 14px;
+        width: 100%;
+      }
+      th,
+      td {
+        padding: 8px 11px;
+        border-bottom: 1px solid #e1e8e7;
+      }
+      th {
+        font-weight: 600;
+        color: #38545d;
+        background: #f0f5f4;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      tr:hover td,
+      tr.active td {
+        background: #eff8f5;
+      }
+      td small {
+        display: block;
+        font-size: 12px;
+      }
+      .pos {
+        color: #006b53;
+      }
+      .neg {
+        color: #a8411d;
+      }
+      .pos,
+      .neg {
+        font-weight: 600;
+      }
+      .link {
+        border: 0;
+        background: transparent;
+        color: var(--blue);
+        padding: 0;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      details {
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+      }
+      summary {
+        color: #285863;
+      }
+      .inspect {
+        display: grid;
+        grid-template-columns: minmax(300px, 1fr) minmax(385px, 1.12fr);
+        gap: 20px;
+        margin: 12px 0;
+      }
+      .inspect > div {
+        min-width: 0;
+      }
+      svg {
+        width: 100%;
+        display: block;
+        border: 1px solid var(--line);
+        background: #f9fbfa;
+        border-radius: 8px;
+        margin: 8px 0;
+      }
+      .legend {
+        gap: 5px 13px;
+        font-size: 14px;
+      }
+      .legend label {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .legend input {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+      }
+      #evidence {
+        overflow-wrap: anywhere;
+      }
+      #team {
+        font-size: 19px;
+        font-weight: 650;
+      }
+      #sample {
+        max-width: min(100%, 360px);
+      }
+      #detail {
+        scroll-margin-top: 12px;
+      }
+      #target,
+      #team,
+      .split > *,
+      .controls {
+        overflow-wrap: anywhere;
+        min-width: 0;
+        max-width: 100%;
+      }
+      footer {
+        font-size: 13px;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+        padding: 0 5px 15px;
+      }
+      a {
+        color: var(--blue);
+      }
+      @media (max-width: 900px) {
+        .inspect {
+          grid-template-columns: 1fr;
+        }
+        .overview {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        main,
+        .top {
+          padding: 17px;
+        }
+      }
+      @media (max-width: 560px) {
+        main,
+        .top {
+          padding: 12px;
+        }
+        section,
+        article {
+          padding: 12px;
+          margin-bottom: 12px;
+        }
+        .overview {
+          gap: 9px;
+        }
+        article b {
+          font-size: 23px;
+        }
+        article {
+          font-size: 13px;
+        }
+        h2 {
+          font-size: 18px;
+        }
+        body {
+          font-size: 14px;
+        }
+        td,
+        th {
+          padding: 7px 9px;
+        }
+        button,
+        select {
+          padding: 6px 8px;
+        }
+        .controls,
+        nav {
+          gap: 6px;
+        }
+        #team {
+          font-size: 17px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="top">
+        <div id="kicker" class="kicker"></div>
+        <h1>个人辅助怎样改变群体布局</h1>
+        <p id="title"></p>
+        <nav id="panels" aria-label="切换观察条件"></nav>
+      </div>
+    </header>
+    <main>
+      <div id="content"></div>
+      <footer id="footer"></footer>
+    </main>
+    <script type="application/json" id="data">
+      <!--RESULTS-->
+    </script>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const report = JSON.parse($("data").textContent);
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      const ix = (n, d = 2) => (n == null ? "—" : n.toFixed(d));
+      const sign = (n, d = 3) => (n == null ? "—" : (n > 0 ? "+" : "") + ix(n, d));
+      const diff = (n, d = 3, up = true) =>
+        n == null
+          ? "—"
+          : `<span class="${Math.abs(n) < 1e-9 ? "" : n > 0 === up ? "pos" : "neg"}">${sign(n, d)}</span>`;
+      const table = (headers, rows, what) =>
+        `<div class="scroller" tabindex="0" role="region" aria-label="${esc(what)}"><table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((x) => `<td>${x ?? "—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+      const variants = {
+        straighten: "整圈拉直",
+        range: "小幅规整",
+        replay: "旧 42 组回放",
+        actual: "真实工具任务",
+      };
+      const labels = {
+        H: "原手工共识",
+        F: "提交点投票",
+        FJ: "提交点投票 · 联合求解",
+        V: "人工点投票",
+        VJ: "人工点投票 · 联合求解",
+        ref: "研究参考",
+      };
+      const reasons = {
+        ok: "成环",
+        participants: "不足三人",
+        corners: "入选不足四角",
+        coverage: "无人覆盖全部角",
+        order: "环序冲突",
+        position: "位置不明",
+        aligned: "已正交",
+        oblique: "疑似斜墙",
+        topology: "转向或边族不符",
+        "no-retained": "无保留辅助",
+        "no-direct": "缺直接支持",
+        "not-found": "未找到合格解",
+        "no-ring": "未成环",
+        "no-manual": "人工点缺失",
+        "manual-missing": "人工点缺失",
+        locked: "含锁定角",
+        ambiguous: "对应有歧义",
+        space: "空间或封口需复核",
+        manual: "纯手工",
+      };
+      const why = (k) => (Object.hasOwn(reasons, k) ? reasons[k] : esc(k));
+      const vname = {
+        gt_original: "原始参考",
+        user_adopted_reference_20261028: "采用修订参考",
+        user_ceiling_adopted_20261028: "顶高校订参考",
+      };
+      const titles = {
+        all: "各自可配对",
+        common: "全部路线都可评分",
+        changed: "两种投票有分歧",
+        differentCount: "入选角数改变",
+        sameCount: "角数相同但成员改变",
+        stable: "入选成员一致",
+      };
+      const palette = {
+        H: "#454f5e",
+        F: "#cf6727",
+        FJ: "#b74113",
+        V: "#219591",
+        VJ: "#006858",
+        ref: "#3b61bc",
+      };
+      const sim = report.simulation;
+      const src = (k) => ({ H: "hand", F: "final", V: "matched" })[k[0]];
+      const valid = (o) => o?.status === "ok";
+
+      const anyShort = (r) => Object.values(r.motions).some((d) => d.shortBefore || d.shortAfter);
+      let cohort, group, paths, rows, current, control;
+      const tally = (field) => rows.reduce((n, r) => n + (r[field] || 0), 0);
+      const link = (r, s) =>
+        `<button type="button" class="link" data-index="${rows.indexOf(r)}">${esc(s ?? r.image)}</button>`;
+      const card = (label, num, note) =>
+        `<article>${label}<b>${num}</b><small>${note}</small></article>`;
+      function overview() {
+        const changed = rows.filter((r) => r.fv.changed),
+          gain = rows.filter((r) => valid(r.routes.V) && !valid(r.routes.F)).length,
+          lose = rows.filter((r) => !valid(r.routes.V) && valid(r.routes.F)).length;
+        const count = changed.filter((r) => r.final.length !== r.matched.length).length;
+        const ratio = sim ? tally("applied") : `${tally("shown")} / ${tally("accepted")}`;
+        const applied = rows.reduce((n, r) => n + r.trace.activePeople, 0);
+        let intro = sim
+          ? `在内存中逐人尝试${cohort === "straighten" ? "整圈拉直" : "小幅规整"}。成功就模拟采用，失败原稿照常投票。${cohort === "replay" ? "此页只复现事先选出的成功者名单。" : "旧回放与两种模拟有重叠，三个面板不能相加。"}`
+          : `按允许工具的任务分组，实际未使用、拒绝、撤销、重做和手改的合格首稿均保留。共 ${applied} 份首稿最终仍有辅助端点。`;
+        let notes = paths.map((k) => {
+          const p = group.paths[k],
+            eligible = k.endsWith("J")
+              ? rows.filter((r) => r[k === "FJ" ? "finalGate" : "matchedGate"] == null).length
+              : null;
+          return [
+            `<b style="color:${palette[k]}">${k}</b>　${labels[k]}`,
+            p.valid,
+            `+${p.gains} / −${p.lost}`,
+            eligible,
+            eligible == null
+              ? null
+              : `${p.joints} / ${eligible - p.joints} / ${p.valid - eligible}`,
+            p.short,
+            ix(p.commonMean.iou == null ? null : p.commonMean.iou * 100, 3),
+            ix(p.commonMean.sb, 4),
+          ];
+        });
+        const misses = paths.map(
+          (k) =>
+            `<b>${k}</b>　${
+              Object.entries(group.paths[k].missing)
+                .map(([code, n]) => why(code) + " " + n)
+                .join("，") || "全部成环"
+            }`,
+        );
+        const failures = ["FJ", "VJ"].map((k) => {
+          let kept = new Map();
+          for (const r of rows) {
+            const p = r.routes[k];
+            if (p.result === "kept") kept.set(p.reason, (kept.get(p.reason) ?? 0) + 1);
+          }
+          return `<b>${k}</b> 保留本路普通共识　${[...kept].map(([a, n]) => why(a) + " " + n).join("，") || "无"}`;
+        });
+        const plain = group.paired["F/H/common"],
+          joint = group.paired["FJ/F/common"],
+          traced = group.paired["VJ/H/common"];
+        const headline = plain?.n
+          ? `<p class="summary">在共同可评分的 ${plain.n} 张图上，个人规整后按提交点投票，相对原手工共识的平均 IoU 变化为 ${sign(100 * plain.iou.mean)} 个百分点。接着联合求解又改变 ${sign(100 * joint.iou.mean)} 个百分点。若从投票开始用可追溯人工点，最终较原手工共识改变 ${sign(100 * traced.iou.mean)} 个百分点。</p>`
+          : "";
+        return `<div class="overview">${card("同图团队", group.attempts, `${group.teams} 组达到三人门槛`)}${card("合格首稿", group.people, sim ? `${ratio} 份模拟采用` : `展示 / 采用 ${ratio}`)}${card("入选成员有分歧", changed.length, `${count} 组入选角数改变`)}${card("有效环 · 提交点 → 人工点", `${group.paths.F.valid} → ${group.paths.V.valid}`, `新增 ${gain} 组，失去 ${lose} 组`)}</div>
+<section><div class="split"><h2>01　同图、同人、同版参考</h2><a href="#detail">逐图核对 ↓</a></div>
+<p>${intro}</p>${headline}
+<p class="fine">${sim ? "H 直接对原手工稿做共识。" : ""}F 用最终提交点配对和投票。V 改用可追溯的成对人工点配对和投票，无法追溯时保留提交点。两路都按提交点取中位数。加 J 表示在各自固定的角组上用人工观测做 M4-M，失败或不适用时保留本路普通共识。</p>
+${table(["路线", "有效环", `较 ${control} 得 / 失`, "适用", "通过 / 未通过 / 不适用", "短墙数", "IoU ↑ %", "边界 ↓ °"], notes, "各路线覆盖与共同样本的平均得分")}
+<p class="fine">成环和短墙按全部尝试统计。右侧两列${group.common ? `只比较各路线共同有分数的 ${group.common} 张图` : "暂无共同可评分图"}。未成环不填分，保留原解计入比较。长度小于 0.30 个相机高度记短墙。</p>
+<details><summary>未成环或保留原解的原因</summary>${[...misses, ...failures].map((a) => `<p>${a}</p>`).join("")}</details>
+</section>`;
+      }
+      function pairedPanel() {
+        const strata = [...new Set(Object.keys(group.paired).map((p) => p.split("/")[2]))];
+        return `<section><div class="split"><h2>02　效果来自哪一步</h2><select aria-label="配对比较子集" id="scope">${strata.map((x) => `<option value="${esc(x)}">${esc(titles[x] ?? vname[x.slice(8)] ?? x)}</option>`).join("")}</select></div>
+<p class="fine">后一方案的分数减去前一方案。IoU 差用百分点，球面下边界误差用度。绿色为改善，橙色为变差。区间按建筑整栋重抽 ${report.draws.toLocaleString("zh-CN")} 次，取按图等权均值的 2.5% 和 97.5% 分位数。双优、双差只计两项同时改善或变差的图。</p>
+<div id="paired"></div></section>`;
+      }
+      const comparisons = [
+        "F/H",
+        "FJ/H",
+        "FJ/F",
+        "V/H",
+        "VJ/H",
+        "VJ/V",
+        "V/F",
+        "VJ/FJ",
+        ...(sim ? [] : ["VJ/F"]),
+      ];
+      function updatePairs() {
+        const scope = $("scope").value;
+        const detail = [];
+        for (const q of comparisons) {
+          const s = group.paired[q + "/" + scope];
+          if (!s) continue;
+          const [m, c] = q.split("/");
+          function number(key, f, up = true) {
+            if (!s.n) return "—";
+            const z = s[key],
+              d = key === "iou" ? 3 : 4;
+            return (
+              diff(z.mean * f, d, up) +
+              (z.interval
+                ? `<small>[${z.interval.map((x) => sign(x * f, d)).join(", ")}]</small>`
+                : "")
+            );
+          }
+          detail.push([
+            `<b>${c} → ${m}</b>`,
+            `${s.n} / ${s.buildings}`,
+            number("iou", 100),
+            number("sb", 1, false),
+            s.n ? `${s.bothBetter} / ${s.bothWorse}` : null,
+            s.n ? `${s.iou.wins} / ${s.iou.tie} / ${s.iou.losses}` : null,
+          ]);
+        }
+        let html = table(
+          ["路线变化", "图 / 栋", "平均 ΔIoU ↑", "平均 Δ边界 ↓", "双优 / 双差", "IoU 优 / 平 / 差"],
+          detail,
+          "配对变化和区间",
+        );
+        const a = group.leverage["VJ/FJ"];
+        if (scope === "all" && a && Math.abs(a.iou) > 1e-9) {
+          const s = group.paired["VJ/FJ/all"],
+            target = rows.find((r) => r.image === a.image);
+          html += `<div class="summary">两条联合路线有 ${s.n} 张图可比，其中 ${s.iou.tie} 张 IoU 持平。影响最大的是 ${link(target)}，改用人工点投票后该图的 IoU 变化为 ${sign(100 * a.iou)} 个百分点。仅作敏感性检查，移除该图后，余下 ${a.n} 张的平均差从 ${sign(100 * s.iou.mean)} 变为 ${sign(100 * a.without.iou)} 个百分点，边界平均差为 ${sign(a.without.sb, 4)}°。主表保留此图。</div>`;
+        }
+        $("paired").innerHTML = html;
+      }
+      function changePanel() {
+        const list = rows.filter((r) => r.fv.changed);
+        let html = `<section><h2>03　哪些角的票变了</h2><p>${sim ? "本次模拟没有后续手改。人工点投票与原手工角组相同是模拟设计的结果，不能直接说明更准确。" : "按提交版的存活点对检查身份。手工新画和重新定位的完整点对以当前记录为准，未共同出现的上下端点不拼接。"}</p>`;
+        if (list.length) {
+          const data = list.map((r) => {
+            const f = r.routes.FJ,
+              v = r.routes.VJ;
+            const delta = (k) => (f.scores && v.scores ? v.scores[k] - f.scores[k] : null);
+            const d = delta("iou");
+            const counts = [...(sim ? [r.hand.length] : []), r.final.length, r.matched.length];
+            const status = (o) =>
+              valid(o) ? (o.result === "kept" ? "保留普通共识" : "联合通过") : why(o.status);
+            return [
+              link(r),
+              `${r.n} / ${Math.ceil(r.n / 2)}`,
+              counts.join(" → "),
+              r.reference?.xy.length,
+              status(f),
+              status(v),
+              diff(d == null ? null : d * 100),
+              diff(delta("sb"), 4, false),
+            ];
+          });
+          html += table(
+            [
+              "点击图号核对",
+              "人数 / 门槛",
+              sim ? "H → F → V 角数" : "F → V 角数",
+              "参考角数",
+              "FJ",
+              "VJ",
+              "VJ−FJ IoU",
+              "VJ−FJ 边界",
+            ],
+            data,
+            "投票差异逐图定位",
+          );
+          html += `<p class="fine">角数是通过门槛的组数，达到门槛仍可能因覆盖或环序问题无法成环。参考角数只作核对，未参与聚类、拟合或选解。</p>`;
+        } else html += `<p class="summary">本面板未观察到两种投票方式的入选成员变化。</p>`;
+        const sw = group.switches;
+        if (sw)
+          html +=
+            `<details open><summary>如果只切换一个人的采用状态</summary><p>在 ${sw.teams} 张达到三人且至少有一份成功建议的图里，逐人做两种切换。每种共 ${sw.trials} 次，团队和选票始终相同。这里只检查结构，不拟合新位置。</p>` +
+            table(
+              [
+                "提交点投票 · 每列为次数 / 图数",
+                "成员变化",
+                "角数改变",
+                "失去闭环",
+                "获得闭环",
+                "与人工点投票分歧",
+              ],
+              [
+                ["无人采用 → 仅一人采用", sw.only],
+                ["成功者全采用 → 仅一人不采用", sw.exclude],
+              ].map(([key, o]) => [
+                key,
+                ...["changed", "count", "lost", "gained", "disagree"].map(
+                  (k) => `${o[k].times} / ${o[k].teams}`,
+                ),
+              ]),
+              "单人切换试验",
+            ) +
+            `<p class="fine">对每一列分别去重。另有 ${sw.extra} 张图只在切换中出现投票分歧。模拟切换次数不能解释为真实用户的采用概率。</p></details>`;
+        return html + "</section>";
+      }
+      function inspector() {
+        return `<section id="detail">
+<div class="split"><h2>04　逐图核对</h2><div class="controls"><select id="filter" aria-label="筛选图组"></select><button id="prev" aria-label="上张">←</button><select id="sample" aria-label="选择图号"></select><button id="next" aria-label="下张">→</button></div></div>
+<div class="split"><div id="team"></div><small id="target"></small></div>
+<div class="inspect"><figure><div class="legend" id="legend"></div><div id="plan"></div><figcaption>以相机为原点，所有路线共用坐标与比例。虚线为研究参考或普通共识，实线为联合路线。圆点表示转角。可关闭重叠图层。</figcaption></figure>
+<div><div id="results"></div><div id="evidence"></div></div></div><details><summary>查看角组票数、相邻墙直接支持和短墙长度</summary><div id="walls"></div></details></section>`;
+      }
+      function draw(r) {
+        const layers = Object.fromEntries(
+          [...paths.map((k) => [k, r.routes[k].xy]), ["ref", r.reference?.xy]].filter(([, p]) => p),
+        );
+        const all = [[0, 0], ...Object.values(layers).flat()];
+        const first = all.map((p) => p[0]),
+          second = all.map((p) => p[1]);
+        const left = Math.min(...first),
+          right = Math.max(...first),
+          top = Math.min(...second),
+          bottom = Math.max(...second);
+        const scale = Math.min(
+          454 / Math.max(0.1, right - left),
+          280 / Math.max(0.1, bottom - top),
+        );
+        const u = (x) => 250 + (x - (left + right) / 2) * scale,
+          v = (y) => 166 + (y - (top + bottom) / 2) * scale;
+        let svg = '<svg viewBox="0 0 500 348" role="img" aria-label="地面布局的同尺度叠图">';
+        for (const k of ["ref", "H", "F", "V", "FJ", "VJ"]) {
+          const pts = layers[k];
+          if (!pts || !$("layer" + k)?.checked) continue;
+          const stroke = palette[k],
+            dash = k === "ref" ? "8 5" : k.length === 1 ? "3 4" : "none";
+          svg += `<g fill="none" stroke="${stroke}"><title>${labels[k]}</title><polygon points="${pts.map(([x, z]) => [u(x), v(z)].join(",")).join(" ")}" stroke-width="${k.endsWith("J") ? 2.8 : 2}" stroke-dasharray="${dash}" stroke-linejoin="round"/>`;
+          for (const [i, [x, z]] of pts.entries())
+            svg += `<circle fill="white" cx="${u(x)}" cy="${v(z)}" r="${k.endsWith("J") ? 3.4 : 2.6}" stroke-width="1.8"><title>${k} · ${i + 1}　(${ix(x, 3)}, ${ix(z, 3)})</title></circle>`;
+          svg += "</g>";
+        }
+        const bar = 10 ** Math.floor(Math.log10(125 / scale));
+        if (Object.keys(layers).length)
+          svg += `<circle fill="#182f39" stroke="#fff" stroke-width="1.8" r="5" cx="${u(0)}" cy="${v(0)}"><title>相机</title></circle><path d="M20 325v5 h${bar * scale} v-5" stroke="#45606b" stroke-width="1.8" fill="none"/><text x="${30 + bar * scale}" y="334" font-size="13" fill="#395563">${bar} 个相机高度</text>`;
+        else
+          svg +=
+            '<text x="250" y="170" text-anchor="middle" font-size="16" fill="#425769">该组没有有效环或参考布局</text>';
+        $("plan").innerHTML = svg + "</svg>";
+      }
+      function selectRow(i) {
+        current = i;
+        const r = rows[i];
+        $("sample").value = String(i);
+        $("team").textContent =
+          `${r.image}　${r.n} 人 · ${r.n < 3 ? "不足三人" : Math.ceil(r.n / 2) + " 票入选"}`;
+        $("target").textContent = r.reference
+          ? `${vname[r.reference.version] ?? "研究参考"} · ${r.reference.version}`
+          : r.referenceStatus === "not-provided"
+            ? "未提供研究参考"
+            : `参考状态 ${r.referenceStatus}`;
+        $("target").title = r.reference?.id ?? "";
+        $("legend").innerHTML = [...paths, "ref"]
+          .map((k) => {
+            const present = k === "ref" ? r.reference : r.routes[k].xy;
+            const on = k === "ref" || k === "H" || k.endsWith("J");
+            return `<label style="color:${present ? palette[k] : "#708387"}"><input type="checkbox" id="layer${k}" ${present ? (on ? "checked" : "") : "disabled"} style="accent-color:${palette[k]}" />${k === "ref" ? "参考" : k}</label>`;
+          })
+          .join("");
+        $("legend").onchange = () => draw(r);
+        draw(r);
+        function status(d) {
+          if (!valid(d)) return why(d.status);
+          return d.result === "kept"
+            ? "保留 · " + why(d.reason)
+            : d.result === "joint"
+              ? "联合通过"
+              : "普通共识";
+        }
+        $("results").innerHTML = table(
+          ["路线", "角", "状态", "IoU %", "边界 °", `较 ${control} 最大 px`],
+          paths.map((k) => {
+            const d = r.routes[k],
+              m = r.motions[k + "/" + control];
+            return [
+              `<b style="color:${palette[k]}">${k}</b>`,
+              r[src(k)].length,
+              status(d),
+              d.scores ? ix(d.scores.iou * 100) : null,
+              ix(d.scores?.sb, 3),
+              ix(m?.maxPx),
+            ];
+          }),
+          "该图的结果",
+        );
+        const t = r.trace;
+        let e = `<p>${sim ? `逐人规整 ${r.applied} 份成功，${r.n - r.applied} 份保留原稿。` : `曾展示 ${r.shown} 份，曾采用 ${r.accepted} 份，仍有辅助点 ${t.activePeople} 份。`}共 ${t.total} 对端点，${t.current} 对直接用人工点，${t.recovered} 对可追溯，${t.mixed} 对保留当前混合或来源不全的坐标。</p>`;
+        if (r.activity) {
+          const a = r.activity;
+          e += `<p class="fine">未展示 ${a.unseen} 人，展示未采用 ${a.notAccepted} 人（含明确拒绝 ${a.dismissed}），全部撤销 ${a.undone} 人，仍有生效记录 ${a.active} 人（末次为重做 ${a.redone}）。与末次生效建议相比，${a.editedPeople} 人手改了 ${a.editedPairs} 对坐标，另有新增 ${a.insertedPairs} 角、移除 ${a.removedPairs} 角。</p>`;
+        }
+        const changes = sim ? r.hf : r.fv;
+        if (changes.changed) {
+          const left = sim ? "H" : "F",
+            right = sim ? "F" : "V";
+          e += `<h3>${left} → ${right} 的票流</h3><p class="fine">每行追踪一批相同的点对。括号内是该组总票数，● 表示入选，○ 表示落选。组号只在本路线内有效。</p>`;
+          const cell = (p, s) => `${p[s + "In"] ? "●" : "○"} ${esc(p[s])} (${p[s + "Count"]})`;
+          e += table(
+            [left + " 角组", "转入票数", right + " 角组", "测量时对应"],
+            changes.events.map((p) => [
+              cell(p, "left"),
+              p.shared,
+              cell(p, "right"),
+              p.match ? "是" : "—",
+            ]),
+            "改变入选结果的角组票流",
+          );
+        } else e += `<p class="fine">两种投票下的入选成员一致。</p>`;
+        const sw = r.switches;
+        if (sw?.trials)
+          e += `<p class="fine">仅一人采用时，${sw.only.changed}/${sw.trials} 次改变入选成员。成功者中仅一人不采用时，${sw.except.changed}/${sw.trials} 次改变入选成员。</p>`;
+        $("evidence").innerHTML = e;
+        let wallHtml = table(
+          ["路线", "入选角组及支持人数", "同序各墙的直接支持人数"],
+          [...(sim ? ["H"] : []), "F", "V"].map((k) => [
+            k,
+            r[src(k)].map((a) => `${esc(a.id)} (${a.n})`).join("　") || "—",
+            r[src(k) + "Direct"].join(" · ") || "—",
+          ]),
+          "角和墙的支持",
+        );
+        const edges = [];
+        for (const [q, d] of Object.entries(r.motions)) {
+          const [m, c] = q.split("/");
+          for (const info of d.edges)
+            if (info.old < 0.3 || (info.new != null && info.new < 0.3)) {
+              edges.push([
+                `${c} → ${m}`,
+                info.i + 1,
+                ix(info.old, 3),
+                info.afterIndex == null ? null : info.afterIndex + 1,
+                ix(info.new, 3),
+                {
+                  exact: "两端票相同",
+                  overlap: "两端多数对应",
+                  "no-ring": "对侧未成环",
+                  "not-adjacent": "不再相邻",
+                  unpaired: "缺端点对应",
+                }[info.match],
+              ]);
+            }
+        }
+        wallHtml += edges.length
+          ? table(
+              ["比较", "原墙序号", "原长", "后墙序号", "后长", "对应依据"],
+              edges,
+              "涉及短墙的比较",
+            )
+          : "<p>该图没有涉及短墙的原边。</p>";
+        $("walls").innerHTML =
+          wallHtml +
+          '<p class="fine">墙的序号按各自环序从 1 起算，墙 i 连接角 i 和下一角。只从原边向后追踪，缺少原边的新墙在 walls.csv 单列。</p>';
+      }
+      function reviewPanel() {
+        const check = group.review;
+        if (!check) return "";
+        const risk = rows.find((r) => r.image === check.worst);
+        const buckets = [
+          ["membership", "角组成员有分歧"],
+          ["motion", "成员一致，累计位移大"],
+          ["other", "其余满三人团队"],
+        ];
+        const stats = buckets.map(([key, label]) => {
+          const s = check.strata[key];
+          return [label, s.n, s.paired, ...[1, 2, 3, 5].map((n) => s.tails[n].join(" / "))];
+        });
+        const detail = risk
+          ? `降幅最大的是 ${link(risk)}。该图 H、F、FJ 的 IoU 分别为 ${["H", "F", "FJ"].map((k) => ix(100 * risk.routes[k].scores.iou, 2) + "%").join("、")}。`
+          : "";
+        return `<section><h2>06　哪些图值得先看</h2>
+<p>这是查看结果后追加的检查。对 H 与 FJ 可对应的角，若累计位移超过 4 像素或 0.25 个相机高度，记为累计位移大。${group.changed} 张图出现投票分歧，${check.shifted} 张位移大，其中 ${check.overlap} 张重叠，合计 ${check.flagged} / ${group.teams} 张。</p>
+<p class="fine">按投票分歧优先归类。各阈值列分别列出 FJ 相对 H 的 IoU 下降 / 上升超过指定百分点的图数。同一张图可出现在多列。</p>
+${table(["互斥分组", "团队", "可配对", "超过 1 点", "超过 2 点", "超过 3 点", "超过 5 点"], stats, "事后检查各类大幅变化的图数")}
+<p class="summary">${detail}大位移可能带来改善，也可能增加误差。这些标记仅供复核，未参与投票、求解和候选选择。真实工具任务没有历史模拟中的 H，不能直接套用这条检查。</p></section>`;
+      }
+      function movementPanel() {
+        const data = [];
+        for (const q of comparisons) {
+          const d = group.movement[q];
+          if (!d) continue;
+          const [m, c] = q.split("/");
+          const stat = (v, n) =>
+            v.n ? `${ix(v.median, n)} / ${ix(v.p95, n)} / ${ix(v.peak, n)}` : "—";
+          data.push([
+            `${c} → ${m}`,
+            `${d.maxPx.n} / ${d.matchedCorners}`,
+            stat(d.maxPx, 2),
+            stat(d.maxGround, 3),
+            ix(d.maxHeight.peak, 3),
+            `${d.trackedShort} / ${d.shortBefore}`,
+            `${d.shortToLong} / ${d.longToShort}`,
+            ix(d.minShortRatio, 3),
+          ]);
+        }
+        return `<section><h2>05　端点位移和短墙</h2><p>每张图先取可对应点中的最大位移，再跨图列出中位数、95 分位和最大值。端点按宽 1024 的等距柱状图折算并处理接缝，地面位移与角高以相机高度计。</p>
+${table(["比较", "图 / 对应角", "端点 px", "地面位移", "角高最大差", "原短墙可追踪 / 总数", "短变长 / 长变短", "原短墙最小长度比"], data, "几何与短墙变化")}
+<p class="fine">只在双方角组共享的同一批点对都过半时测量。追踪墙段还要求两端继续相邻，允许环序反向。未对应的角不计零。短墙分类跨越 0.30 不等于新增或删除墙角。</p>
+<p class="note">联合求解的 4 像素和 0.25 地面位移上限只约束 F → FJ 与 V → VJ。各角高度在此步固定，个人规整及角组中位数变化仍可能改变共识高度。</p></section>`;
+      }
+      const filters = {
+        all: ["全部图", () => true],
+        split: ["投票分歧", (r) => r.fv.changed],
+        fail: ["至少一路未成环", (r) => paths.some((k) => !valid(r.routes[k]))],
+        short: ["涉及短墙", anyShort],
+        kept: ["联合路线有回退", (r) => ["FJ", "VJ"].some((k) => r.routes[k].result === "kept")],
+        switch: [
+          "仅在切换中有分歧",
+          (r) => !r.fv.changed && (r.switches?.only.disagree || r.switches?.except.disagree),
+        ],
+      };
+      if (sim)
+        filters.shift = [
+          "累计位移大",
+          (r) => {
+            const m = r.motions["FJ/H"];
+            return m.maxPx > 4.000001 || m.maxGround > 0.250001;
+          },
+        ];
+      function samples(index) {
+        const pass = filters[$("filter").value][1];
+        const indexes = rows.flatMap((r, i) => (pass(r) ? [i] : []));
+        $("sample").innerHTML = indexes
+          .map(
+            (i) =>
+              `<option value="${i}">${esc(rows[i].image)}${rows[i].task ? " · " + esc(rows[i].task) : ""}</option>`,
+          )
+          .join("");
+        selectRow(indexes.includes(index) ? index : indexes[0]);
+      }
+      function turn(step) {
+        const s = $("sample");
+        s.selectedIndex = (s.selectedIndex + step + s.length) % s.length;
+        selectRow(Number(s.value));
+      }
+      function show(key) {
+        cohort = key;
+        group = report.cohorts[key];
+        paths = Object.keys(group.paths);
+        rows = group.rows;
+        control = sim ? "H" : "F";
+        for (const el of $("panels").children)
+          el.setAttribute("aria-pressed", el.dataset.panel === key);
+        $("content").innerHTML =
+          (!sim && !group.people
+            ? '<section class="note">当前项目没有合格工具首稿。下表保留首发任务，尚无可评分布局。</section>'
+            : "") +
+          overview() +
+          pairedPanel() +
+          changePanel() +
+          inspector() +
+          movementPanel() +
+          reviewPanel();
+        $("scope").onchange = updatePairs;
+        updatePairs();
+        $("filter").innerHTML = Object.entries(filters)
+          .map(([k, [name, fn]]) => {
+            const n = rows.filter(fn).length;
+            return n ? `<option value="${k}">${name} · ${n}</option>` : "";
+          })
+          .join("");
+        $("filter").onchange = () => samples(current);
+        $("sample").onchange = (e) => selectRow(Number(e.target.value));
+        $("prev").onclick = () => turn(-1);
+        $("next").onclick = () => turn(1);
+        const a = group.leverage["VJ/FJ"];
+        const changed = rows.findIndex((r) => r.fv.changed);
+        samples(
+          changed >= 0 && a
+            ? rows.findIndex((r) => r.image === a.image)
+            : rows.findIndex((r) => valid(r.routes.F)),
+        );
+      }
+      $("content").onclick = (e) => {
+        const a = e.target.closest("[data-index]");
+        if (a) {
+          $("filter").value = "all";
+          samples(Number(a.dataset.index));
+          $("detail").scrollIntoView({ block: "start" });
+        }
+      };
+      $("kicker").textContent =
+        `群体布局研究　/　${sim ? "历史手工模拟 · 非真实工具回件" : "真实任务 · 首稿核查"}`;
+      $("title").textContent = sim
+        ? "先逐人尝试曼哈顿规整，再分开验证角点投票和联合定位。仅用历史纯手工稿模拟工具组，模型预标稿未参与。"
+        : "从空白开始手画，允许使用工具。其他条件独立，未从历史模拟补入任何成员。";
+      $("footer").textContent =
+        `本地只读实验 · 平台 ${report.version} · ${report.algorithm.version} · ${report.source} · ${report.release ?? "未提供参考"} · 建筑重抽种子 ${report.seed}。${report.calibration.n ? `已复核 ${report.calibration.n} 份个人稿的参考指标。` : ""} 实验不写回项目，落选角和未成环结果均不自动修补。`;
+      const keys = Object.keys(report.cohorts);
+      $("panels").innerHTML = keys
+        .map((k) => `<button data-panel="${esc(k)}">${esc(variants[k] ?? k)}</button>`)
+        .join("");
+      $("panels").onclick = (e) => {
+        if (e.target.dataset.panel) show(e.target.dataset.panel);
+      };
+      if (keys.length) show(keys.includes("straighten") ? "straighten" : keys[0]);
+      else $("content").innerHTML = "<section>项目中没有本条件的首发任务。</section>";
+    </script>
+  </body>
+</html>
