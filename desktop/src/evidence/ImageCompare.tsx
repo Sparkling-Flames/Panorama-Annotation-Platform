@@ -12,10 +12,12 @@ import * as review from "../review/labels.ts";
 import { methodOf } from "../project/method.ts";
 import { targetLabel } from "../spaces.ts";
 import { outline, Panorama, ZoomControls, type Outline } from "./OverlayView.tsx";
-import { imageTargets, useComparison } from "./useComparison.ts";
+import { imageTargets, peerFilter } from "../project/targets.ts";
+import { useComparison } from "./useComparison.ts";
 import "./imageCompare.css";
 
 type Props = {
+  initial?: { taskId: string; recordId?: string };
   asset: Asset;
   rows: Row[];
   gt?: GroundTruth;
@@ -81,6 +83,7 @@ function Plan({ layers, t }: { layers: Outline[]; t: Text }) {
 }
 
 export function ImageCompare({
+  initial,
   asset,
   rows,
   gt,
@@ -98,13 +101,14 @@ export function ImageCompare({
     [rows, asset.id],
   );
   const tasks = useMemo(() => imageTargets(imageRows, reviews), [imageRows, reviews]);
-  const [taskId, choose] = useState(tasks[0]?.taskId ?? "");
+  const [taskId, choose] = useState(initial?.taskId ?? tasks[0]?.taskId ?? "");
   const job = tasks.find((j) => j.taskId === taskId);
   const { value: c, error } = useComparison(taskId, job?.filter ?? {});
-  const [record, pick] = useState("");
+  const [record, pick] = useState(initial?.recordId ?? "");
+  const [withoutMe, setWithoutMe] = useState(!!initial?.recordId);
   const [method, setMethod] = useState("");
   const labels = review.methodOptions(t);
-  const [showGT, toggleGT] = useState(true);
+  const [showGT, toggleGT] = useState(!initial?.recordId);
   const [showGroup, toggleGroup] = useState(true);
   const [view, setView] = useState(FULL);
   const { answers, byMethod } = useMemo(() => {
@@ -122,25 +126,31 @@ export function ImageCompare({
   const decision = c?.filter.targets?.[record];
   const classified = decision && tasks.find((j) => j.taskId === decision);
   const included = new Set(c?.inputs.map((i) => i.recordId));
+  const eligible = !!c && c.N > c.algorithm.minimumPeople && included.has(record);
+  const peerMode = eligible && withoutMe;
+  const filter = useMemo(() => (peerMode && c ? peerFilter(c, record) : {}), [peerMode, c, record]);
+  const peers = useComparison(peerMode ? taskId : "", filter);
+  const displayed = peerMode ? peers.value : c;
   const layers = useMemo(() => {
     const result: Outline[] = [];
-    if (showGroup && c?.ring) result.push({ ...outline(c.ring), layer: "consensus" });
+    if (showGroup && displayed?.ring)
+      result.push({ ...outline(displayed.ring), layer: "consensus" });
     if (showGT && gt) result.push({ ...outline(referenceRing(gt)), layer: "gt" });
     if (current) result.push({ ...outline(current.receipt.revision.ring), layer: "person" });
     return result;
-  }, [c, showGroup, gt, showGT, current?.receipt]);
+  }, [displayed, showGroup, gt, showGT, current?.receipt]);
   const close = () => navigate();
   const groupState =
-    error ||
+    (peerMode ? peers.error : error) ||
     (!job
       ? t("尚未分配", "Unassigned")
-      : !c
+      : !displayed
         ? t("计算中…", "Computing…")
-        : c.ring
-          ? t(c.N + " 人纳入", c.N + " included")
-          : c.N < 3
+        : displayed.ring
+          ? t(displayed.N + " 人纳入", displayed.N + " included")
+          : displayed.N < 3
             ? t("不足 3 人", "Fewer than 3")
-            : c.issues[0]?.[lang] || t("未成环", "No valid ring"));
+            : displayed.issues[0]?.[lang] || t("未成环", "No valid ring"));
   return (
     <Overlay title={t("按图对照", "Compare layouts")} onClose={close}>
       <section className="ic">
@@ -211,14 +221,26 @@ export function ImageCompare({
             </button>
             <button
               data-layer="consensus"
-              aria-label={t("共识结果", "Consensus")}
+              aria-label={peerMode ? t("同伴共识", "Peer consensus") : t("共识结果", "Consensus")}
               title={groupState}
-              disabled={!c?.ring}
-              aria-pressed={!!c?.ring && showGroup}
+              disabled={!displayed?.ring}
+              aria-pressed={!!displayed?.ring && showGroup}
               onClick={() => toggleGroup(!showGroup)}
             >
-              {t("共识结果", "Consensus")} <small className="clip">{groupState}</small>
+              {peerMode ? t("同伴共识", "Peer consensus") : t("共识结果", "Consensus")}{" "}
+              <small className="clip">{groupState}</small>
             </button>
+            {eligible && (
+              <button
+                aria-pressed={peerMode}
+                onClick={() => {
+                  setWithoutMe(!peerMode);
+                  toggleGroup(true);
+                }}
+              >
+                {t("排除本人", "Exclude self")}
+              </button>
+            )}
             {current && (
               <button aria-pressed="true" data-layer="person" onClick={() => pick("")}>
                 <b className="clip">{current.person}</b>
@@ -235,7 +257,16 @@ export function ImageCompare({
               <>
                 <span className="ic-reason">
                   <b>{current.person}</b>
-                  {c && <span>{participation(c, current.row, record, t)}</span>}
+                  {c && (
+                    <span>
+                      {peerMode
+                        ? t(
+                            "仅用其余首稿重算 · 全组仍为 " + c.N + " 人",
+                            "Peer comparison · full group " + c.N,
+                          )
+                        : participation(c, current.row, record, t)}
+                    </span>
+                  )}
                   <span className="ic-target">
                     {targetLabel(current.row.task)} ·{" "}
                     {review.target(current.receipt.revision, t, current.row.manifest.tasks)}

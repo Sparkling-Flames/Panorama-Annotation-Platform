@@ -50,6 +50,7 @@
 .ic-bar {
   padding: 10px 14px;
   background: var(--navy);
+  flex-wrap: wrap;
 }
 .ic-bar button {
   border: 1px solid transparent;

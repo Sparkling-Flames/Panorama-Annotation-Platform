@@ -1,0 +1,136 @@
+import { ArrowUpRight, Layers } from "lucide-react";
+import type { Lang } from "../model.ts";
+import type { Text } from "../ui/common.tsx";
+import { thumbnail } from "../ui/bridge.ts";
+import type { QualityGroup } from "./report.ts";
+
+export const percent = (n?: number) => (n === undefined ? "—" : (100 * n).toFixed(1) + "%");
+export const elapsed = (ms?: number) => {
+  if (ms === undefined) return "—";
+  const s = Math.floor(ms / 1000);
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+};
+
+type Props = {
+  group: QualityGroup;
+  name: string;
+  highlight: string;
+  open: (recordId?: string) => void;
+  t: Text;
+  lang: Lang;
+};
+
+export function GroupDetail({ group: g, name, highlight, open, t, lang }: Props) {
+  const n = g.people.length;
+  const paired = g.people.filter((p) => p.iou !== undefined).length;
+  const notes = [
+    g.issue?.[lang],
+    g.changed &&
+      t(
+        `移除一人后，${g.changed}/${n} 次成环状态或角数改变`,
+        `Ring status or count changed in ${g.changed}/${n} omissions`,
+      ),
+    g.split && t(`${g.split} 段有人多画了中间角`, `${g.split} spans with intervening corners`),
+    g.ambiguous && t(`${g.ambiguous} 个角组匹配有歧义`, `${g.ambiguous} ambiguous clusters`),
+  ].filter(Boolean);
+  return (
+    <aside className="qr-details">
+      <button
+        className="qr-open"
+        onClick={() => open()}
+        aria-label={t("按图对照", "Compare layouts")}
+      >
+        <img src={thumbnail(g.assetId)} alt="" />
+        <span className="clip">{name}</span>
+        <Layers size={15} />
+        {t("按图对照", "Compare")}
+      </button>
+      <div className="qr-caption">
+        <b className="clip" title={g.target}>
+          {g.target}
+        </b>
+        <small>
+          {t("回件 ", "Returns ")}
+          {g.returned}/{g.assigned} · {t("独立首稿 ", "Eligible ")}
+          {n}
+        </small>
+      </div>
+      {!!notes.length && <div className="qr-note">{notes.join(" · ")}</div>}
+      <div className="qr-caption">
+        <b>{t("逐人排除本人", "Leave one out")}</b>
+        <small>
+          {t("可比 ", "Comparable ")}
+          {paired}/{n}
+        </small>
+      </div>
+      {n ? (
+        <>
+          <div className="qr-record qr-label">
+            <span>{t("人员", "Person")}</span>
+            <span>{t("本人 / 同伴角数", "Corners / peers")}</span>
+            <span>{t("底面 IoU", "Floor IoU")}</span>
+            <span>{t("用时", "Time")}</span>
+          </div>
+          <div className="qr-scroll">
+            {g.people.map((p) => {
+              const { participantId: id } = p;
+              const overlap =
+                p.unavailable === "few"
+                  ? t("人不足", "Too few")
+                  : p.unavailable === "no-ring"
+                    ? t("无闭环", "No ring")
+                    : p.unavailable
+                      ? t("未算出", "No area")
+                      : percent(p.iou);
+              const tool = p.accepted
+                ? t("采用过", "Accepted")
+                : p.shown
+                  ? t("仅预览", "Previewed")
+                  : t("未预览", "Unseen");
+              return (
+                <button
+                  key={p.recordId}
+                  className="qr-record"
+                  data-focus={highlight === id}
+                  aria-label={t(`对照 ${id} 的首稿`, `Inspect ${id}'s first submission`)}
+                  title={
+                    id +
+                    " · " +
+                    p.recordId +
+                    (p.changed ? t(" · 排除后结构变化", " · Ring changed") : "")
+                  }
+                  onClick={() => open(p.recordId)}
+                >
+                  <span className="clip">
+                    {id}
+                    {g.method === "tools" && <small>{tool}</small>}
+                  </span>
+                  <span className={p.changed ? "qr-change" : ""}>
+                    {p.corners} / {p.peerCorners ?? "—"}
+                    {p.changed && " *"}
+                  </span>
+                  <strong>{overlap}</strong>
+                  <span>{elapsed(p.activeMs)}</span>
+                  <ArrowUpRight size={14} />
+                </button>
+              );
+            })}
+          </div>
+          <p>
+            {t(
+              "点击首稿查看对照。* 表示排除该人后，闭环状态或角数变化。少于 3 名同伴不计算 IoU。",
+              "Open a submission to compare. * Ring status or count changed. IoU requires at least 3 peers.",
+            )}
+          </p>
+        </>
+      ) : (
+        <p>
+          {t(
+            "没有符合条件的独立首稿。可进入按图对照查看原答及排除依据。",
+            "No eligible submissions. Open comparison to inspect returns and eligibility.",
+          )}
+        </p>
+      )}
+    </aside>
+  );
+}

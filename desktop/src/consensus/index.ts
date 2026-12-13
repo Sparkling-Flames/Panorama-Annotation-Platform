@@ -4,15 +4,10 @@ import type { Ring } from "../model.ts";
 import type { Row } from "../contracts.ts";
 import { algorithm, clusters, distance } from "./matching.ts";
 import { selectTeam } from "./selection.ts";
+import { median } from "../core/statistics.ts";
 import type { Adjustment, Comparison, Corner, Filter, Member, Wall } from "./types.ts";
 
 export type * from "./types.ts";
-
-function median(values: number[]) {
-  values.sort((a, b) => a - b);
-  const mid = Math.floor(values.length / 2);
-  return values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
-}
 
 function aggregate(id: string, members: Member[], N: number): Corner {
   const scores = members.map((m) => members.reduce((sum, p) => sum + distance(m, p, true), 0));

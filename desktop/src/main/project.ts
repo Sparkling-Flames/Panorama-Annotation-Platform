@@ -132,10 +132,14 @@ start("project", (win) => {
           if (folder) return io.call({ action, data, folder, backupRoot });
           return;
         }
+        case "quality":
         case "reviews": {
+          const quality = action === "quality";
           const dest = await save(
-            t("导出多人复核", "Export structural reviews"),
-            destination("PanoReviews", "export"),
+            quality
+              ? t("导出全项目质量复核", "Export project quality review")
+              : t("导出多人复核", "Export structural reviews"),
+            destination(quality ? "PanoQuality" : "PanoReviews", "export"),
             "json",
           );
           if (dest) return io.call({ action, paths: [dest] });
@@ -166,6 +170,7 @@ start("project", (win) => {
           return;
         }
         case "close":
+        case "qualityStep":
         case "compare":
         case "saveReview":
         case "resolve":

@@ -1,4 +1,4 @@
-import { ShapeUtils, Vector2 } from "three";
+import { floorFaces } from "../geometry/floor.ts";
 import {
   hasEdge,
   isVirtual,
@@ -39,13 +39,7 @@ export function surfaces(ring: Ring, overlayFit?: Preview) {
     else walls.push({ id, a, b });
   });
   // Only valid, explicitly closed polygons have floor and ceiling triangles.
-  const faces =
-    !changes && issues.length === 0
-      ? ShapeUtils.triangulateShape(
-          points.map((p) => new Vector2(p!.x, p!.z)),
-          [],
-        )
-      : [];
+  const faces = !changes && !issues.length ? floorFaces(points as Point3[]) : [];
   return { ring, points, walls, closure, faces, issues, moved };
 }
 

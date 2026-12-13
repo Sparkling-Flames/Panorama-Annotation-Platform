@@ -2,6 +2,7 @@ import { copyFileSync, constants } from "node:fs";
 import type { FeedbackPlan, IssuePlan } from "../contracts.ts";
 import { compare } from "../consensus/index.ts";
 import { rows } from "../project/rows.ts";
+import { qualityStep } from "../quality/scan.ts";
 import type { ReviewPlan } from "../project/model.ts";
 import { ProjectFile } from "../storage/project.ts";
 import { snapshot, storage, restoreVersion, restoreCopy } from "../storage/snapshots.ts";
@@ -61,6 +62,8 @@ export function handleProject({ action, data, paths = [], folder, backupRoot }: 
       active.resolve(assignmentId, recordId, reason);
       break;
     }
+    case "qualityStep":
+      return qualityStep(active.state);
     case "compare": {
       const { taskId, filter } = data as Pick<ReviewPlan, "taskId" | "filter">;
       return compare(rows(active.state), taskId, filter);
@@ -68,6 +71,7 @@ export function handleProject({ action, data, paths = [], folder, backupRoot }: 
     case "saveReview":
       report = active.saveReview(data as ReviewPlan);
       break;
+    case "quality":
     case "reviews":
     case "csv":
     case "json":

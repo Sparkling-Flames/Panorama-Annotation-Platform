@@ -2,6 +2,7 @@ import { Activity, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Archive,
+  ChartNoAxesCombined,
   CircleAlert,
   Clock3,
   CornerUpLeft,
@@ -20,6 +21,7 @@ import { rows } from "../project/rows.ts";
 import { Allocation } from "../allocation/Allocation.tsx";
 import { companionOf } from "../spaces.ts";
 import { Study } from "../evidence/Study.tsx";
+import { QualityPanel } from "../quality/QualityPanel.tsx";
 import { Review } from "../review/Review.tsx";
 import { Frame, useShell } from "../ui/common.tsx";
 import { Welcome } from "../ui/Welcome.tsx";
@@ -36,7 +38,7 @@ function ProjectApp() {
   const shell = useShell("project");
   const { t, lang, run, info } = shell;
   const [session, setSession] = useState<Session>();
-  const [panel, setPanel] = useState<"images" | "assignments">("images");
+  const [panel, setPanel] = useState<"images" | "assignments" | "quality">("images");
   const [sheet, setSheet] = useState<Dialog>(null);
   const [issues, setIssues] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
@@ -307,6 +309,14 @@ function ProjectApp() {
                 <Users />
                 {t("多人复核", "Group review")}
               </button>
+              <button
+                aria-pressed={panel === "quality"}
+                disabled={!records.length}
+                onClick={() => setPanel("quality")}
+              >
+                <ChartNoAxesCombined />
+                {t("质量复核", "Quality review")}
+              </button>
             </nav>
             <div className="summary-metrics">
               <h3>{t("定稿回收进度", "Return progress")}</h3>
@@ -377,6 +387,23 @@ function ProjectApp() {
                 change={setChosen}
                 add={add}
                 issue={() => setSheet("allocate")}
+              />
+            ) : panel === "quality" ? (
+              <QualityPanel
+                project={project}
+                rows={records}
+                t={t}
+                lang={lang}
+                inspect={inspect}
+                study={(id) => setStudy({ fromImage: id })}
+                download={() =>
+                  exec(
+                    t("正在导出质量复核", "Exporting quality review"),
+                    "quality",
+                    undefined,
+                    saved,
+                  )
+                }
               />
             ) : (
               <Assignments
