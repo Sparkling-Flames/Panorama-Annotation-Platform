@@ -82,6 +82,7 @@ test("RV6 personal and GT overlays stay separate from votes and clear on the nex
     fireEvent.change(method, { target: { value: "" } });
     expect(active()).toBe("false");
     click("查看标注 D");
+    expect(screen.getByRole("button", { name: "查看标注 D" }).textContent).toContain("首答 · room");
     const layers = () =>
       Array.from(container.querySelectorAll(".em-lines path[data-layer]"), (el) =>
         el.getAttribute("data-layer"),
