@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Box,
   Check,
@@ -9,11 +9,10 @@ import {
   Unlink,
   ZoomIn,
 } from "lucide-react";
-import type { Lang, Ring, UV, Preview } from "../model.ts";
+import type { Lang, Ring, Preview } from "../model.ts";
 import { isVirtual, protectedPair, imageShift } from "../geometry/index.ts";
 import type { Selection } from "./editing.ts";
 import { evidenceLabel, labels, Tool, type Common } from "./shared.tsx";
-import { Loupe } from "./Panorama.tsx";
 import { Plan } from "./Plan.tsx";
 import { surfaces, thresholdDifference } from "./projections.ts";
 import { ModelPane } from "./ModelPane.tsx";
@@ -153,7 +152,6 @@ export function CornerStrip({
 }
 
 type PreviewProps = Common & {
-  width: number;
   add: boolean;
   readOnly: boolean;
   expanded: boolean;
@@ -161,15 +159,11 @@ type PreviewProps = Common & {
   axis?: number;
   bearing?: number;
   adopted?: Preview;
-  follow: RefObject<((point: UV) => void) | null>;
-  lockedU?: number;
-  point: UV;
-  fallback: UV;
-  onPick: (uv: UV) => void;
+  setLoupe: (node: HTMLDivElement | null) => void;
+  locked: boolean;
 };
 
 export function PreviewPane({
-  width,
   add,
   readOnly,
   expanded,
@@ -177,11 +171,8 @@ export function PreviewPane({
   axis,
   bearing,
   adopted,
-  follow,
-  lockedU,
-  point,
-  fallback,
-  onPick,
+  setLoupe,
+  locked,
   ...common
 }: PreviewProps) {
   const t = labels(common.lang);
@@ -198,25 +189,16 @@ export function PreviewPane({
     [openedModel, adopted],
   );
   const [aligned, setAligned] = useState(true);
-  const [hover, setHover] = useState<UV>();
-  const cursor = hover ?? fallback;
   const otherEvidence = common.companion?.ring.closure?.evidence;
   const difference =
     common.companion && tab !== "loupe" && thresholdDifference(common.room, common.companion);
 
-  // Pointer coordinates update only the magnifier. Other views keep their camera.
-  useEffect(() => {
-    if (tab === "loupe") follow.current = setHover;
-    return () => {
-      follow.current = null;
-    };
-  }, [tab, follow]);
   const caption =
     tab === "loupe"
       ? readOnly
         ? t("选择端点查看细节", "Select an endpoint for details")
         : add
-          ? lockedU === undefined
+          ? !locked
             ? t("移动鼠标查看局部细节", "Move over the panorama for detail")
             : t("已锁定 X · 点击确定墙脚高度", "X locked · click to set the floor height")
           : t("点击微调选中端点", "Click to refine the selected point")
@@ -256,21 +238,12 @@ export function PreviewPane({
           {expanded ? <Minimize2 /> : <Maximize2 />}
         </Tool>
       </div>
-      <div className="pe-views">
+      <div className="pe-views" ref={tab === "loupe" ? setLoupe : null}>
         {tab === "plan" && <Plan {...common} axis={axis} bearing={aligned ? bearing : undefined} />}
         {openedModel && (
           <div className="pe-three-slot" hidden={tab !== "model"}>
             <ModelPane {...common} {...replay} readOnly={readOnly} />
           </div>
-        )}
-        {tab === "loupe" && (
-          <Loupe
-            {...common}
-            point={add ? { u: lockedU ?? cursor.u, v: cursor.v } : point}
-            locked={lockedU !== undefined}
-            scale={Math.max(960, width * 3)}
-            onPick={onPick}
-          />
         )}
       </div>
       <div className="pe-assumption">

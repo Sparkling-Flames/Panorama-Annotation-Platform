@@ -111,22 +111,17 @@ export function ImageCompare({
   const [showGT, toggleGT] = useState(true);
   const [showGroup, toggleGroup] = useState(true);
   const [view, setView] = useState(FULL);
-  const answers = useMemo(
-    () =>
-      imageRows
-        .flatMap((r) =>
-          r.receipts.map((receipt) => ({
-            row: r,
-            person: r.manifest.participantId,
-            method: methodOf(r),
-            task: r.task,
-            receipt,
-          })),
-        )
-        .sort((a, b) => a.person.localeCompare(b.person)),
-    [imageRows],
-  );
-  const visible = answers.filter((a) => !method || a.method === method);
+  const { answers, byMethod } = useMemo(() => {
+    const answers = imageRows
+      .flatMap((row) => {
+        const person = row.manifest.participantId;
+        const method = methodOf(row);
+        return row.receipts.map((receipt) => ({ row, person, method, receipt }));
+      })
+      .sort((a, b) => a.person.localeCompare(b.person));
+    return { answers, byMethod: Map.groupBy(answers, (a): string => a.method) };
+  }, [imageRows]);
+  const visible = method ? (byMethod.get(method) ?? []) : answers;
   const current = visible.find((a) => a.receipt.recordId === record);
   const decision = c?.filter.targets?.[record];
   const classified = decision && tasks.find((j) => j.taskId === decision);
@@ -246,7 +241,7 @@ export function ImageCompare({
                   <b>{current.person}</b>
                   {c && <span>{participation(c, current.row, record, t)}</span>}
                   <span className="ic-target">
-                    {targetLabel(current.task)} ·{" "}
+                    {targetLabel(current.row.task)} ·{" "}
                     {target(current.receipt.revision, t, current.row.manifest.tasks)}
                   </span>
                   {decision && (
@@ -302,7 +297,7 @@ export function ImageCompare({
               {t("全部标注方式", "All methods")} · {answers.length}
             </option>
             {Object.entries(labels).map(([key, label]) => {
-              const n = answers.filter((a) => a.method === key).length;
+              const n = byMethod.get(key)?.length ?? 0;
               if (!n && (key === "unknown" || key === "oos")) return null;
               return (
                 <option key={key} value={key}>
@@ -313,10 +308,10 @@ export function ImageCompare({
           </select>
           <div className="ic-list">
             {!visible.length && <p>{t("暂无回件", "No responses")}</p>}
-            {visible.map(({ row, receipt, person, task, method }) => {
+            {visible.map(({ row, receipt, person, method }) => {
               const { recordId: id, revision: rev } = receipt;
               const version = row.receipts.length > 1 ? receiptLabel(receipt, t) : kind(rev, t);
-              const name = version + " · " + targetLabel(task);
+              const name = version + " · " + targetLabel(row.task);
               return (
                 <button
                   aria-label={t("查看标注 ", "View response ") + person}

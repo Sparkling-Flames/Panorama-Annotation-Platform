@@ -267,6 +267,9 @@
 .pe-loupe {
   cursor: crosshair;
 }
+.pe-loupe :is(.pe-index, .pe-leader) {
+  display: none;
+}
 .pe-panorama .pe-selecting {
   cursor: grab;
 }
@@ -395,8 +398,8 @@
 }
 .pe-target {
   stroke: var(--amber);
-  stroke-width: 2;
-  fill: #0d1c386b;
+  stroke-width: 1.5;
+  fill: none;
 }
 .pe-fit-focus {
   stroke: #fff;

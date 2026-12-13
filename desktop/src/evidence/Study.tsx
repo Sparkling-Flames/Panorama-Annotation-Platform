@@ -343,7 +343,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
         <ReviewOptions
           c={original}
           job={job}
-          rows={rows}
+          byTask={byTask}
           close={close}
           t={t}
           apply={(v) =>
@@ -355,7 +355,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
         />
       )}
       {sheet === "version" && saved && updates && (
-        <VersionSheet t={t} decision={saved} updates={updates} rows={rows} close={close} />
+        <VersionSheet t={t} decision={saved} updates={updates} byTask={byTask} close={close} />
       )}
       {sheet === "save" && (
         <DecisionSheet

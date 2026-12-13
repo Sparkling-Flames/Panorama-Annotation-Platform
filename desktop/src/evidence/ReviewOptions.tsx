@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Eye, SlidersHorizontal } from "lucide-react";
 import type { Comparison, Filter } from "../consensus/types.ts";
 import type { Job } from "../contracts.ts";
-import type { Row } from "../project/rows.ts";
 import { targetLabel } from "../spaces.ts";
 import { methodLabel } from "../review/labels.ts";
 import type { Method } from "../project/method.ts";
@@ -18,37 +17,34 @@ function exposure(filter: Filter, t: Text) {
 
 export function ReviewOptions({
   c,
-  rows,
+  byTask,
   job,
   t,
   close,
   apply,
 }: {
   c: Comparison;
-  rows: Row[];
+  byTask: ReadonlyMap<string, Job>;
   job: Job;
   t: Text;
   close: () => void;
   apply: (filter: Filter) => void;
 }) {
   const [filter, set] = useState(c.filter);
-  const [included, select] = useState(
-    new Set(c.filter.assignmentIds ?? [...c.inputs, ...c.excluded].map((i) => i.assignmentId)),
-  );
   const { assignmentIds, targets, reason, ...rest } = filter;
   const restricted = !!filter.exposure && filter.exposure !== "independent";
-  const jobs = new Map(
-    rows
-      .filter(
-        (r) =>
-          !r.task.source &&
-          (r.task.taskId === job.taskId ||
-            (job.space && job.space.groupId === r.task.space?.groupId)),
-      )
-      .map((r) => [r.task.id, r.task]),
+  const scopes = [...byTask.values()].filter(
+    (j) =>
+      !j.source &&
+      (j.taskId === job.taskId || (job.space && job.space.groupId === j.space?.groupId)),
   );
-  const scopes = Array.from(new Map(Array.from(jobs.values(), (j) => [j.taskId, j])).values());
-  const people = [...c.inputs, ...c.excluded].filter((i) => jobs.has(i.assignmentId));
+  const people = [...c.inputs, ...c.excluded].filter((p) =>
+    scopes.some((s) => s.taskId === p.taskId),
+  );
+  const ids = new Set(people.map((p) => p.assignmentId));
+  const [included, select] = useState(
+    () => new Set(assignmentIds?.filter((id) => ids.has(id)) ?? ids),
+  );
   function classify(record: string, target: string) {
     const choices = { ...targets };
     if (target) choices[record] = target;
@@ -60,9 +56,7 @@ export function ReviewOptions({
       ...rest,
       ...(targets && Object.keys(targets).length ? { targets } : {}),
       ...(restricted ? { reason: reason!.trim() } : {}),
-      ...(!people.every((i) => included.has(i.assignmentId))
-        ? { assignmentIds: [...included].filter((id) => jobs.has(id)) }
-        : {}),
+      ...(included.size < ids.size ? { assignmentIds: [...included] } : {}),
     });
   }
   return (
@@ -144,7 +138,8 @@ export function ReviewOptions({
           </thead>
           <tbody>
             {people.map((p) => {
-              const name = p.participantId + " · " + targetLabel(jobs.get(p.assignmentId)!);
+              const label = targetLabel(byTask.get(p.taskId)!);
+              const name = p.participantId + " · " + label;
               const record = p.recordId;
               return (
                 <tr key={p.assignmentId}>
@@ -165,7 +160,7 @@ export function ReviewOptions({
                     </label>
                     <small>{p.batchId.slice(0, 8)}</small>
                   </td>
-                  <td>{targetLabel(jobs.get(p.assignmentId)!)}</td>
+                  <td>{label}</td>
                   <td>
                     {!p.actual
                       ? "—"

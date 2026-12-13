@@ -109,23 +109,22 @@ function Response({
   const [dialog, setDialog] = useState<"details" | "feedback" | "resolve">();
   const close = () => setDialog(undefined);
   const preview = previews.find((p) => p.id === previewId);
-  const primary = stage === "final" || !preview ? rev.ring : preview[stage];
+  const stages: { value: Stage; label: string; ring: Ring }[] = [
+    { value: "final", label: t("定稿", "Final"), ring: rev.ring },
+  ];
+  if (preview)
+    stages.push(
+      { value: "input", label: t("规整前", "Before"), ring: preview.input },
+      { value: "output", label: t("规整建议", "Proposal"), ring: preview.output },
+    );
+  const { ring: primary, label: stageTitle } = stages.find((s) => s.value === stage) ?? stages[0];
   const clicks = useMemo(() => originalPoints(primary), [primary]);
   const parent = receipts.filter((r) => r.revision.id === rev.parentId);
-  const titles = {
-    final: t("定稿", "Final"),
-    input: t("规整前", "Before"),
-    output: t("规整建议", "Proposal"),
-  };
   const layers = [
     { value: "none", label: t("不叠加", "None"), ring: undefined },
     { value: "clicks", label: t("原始落点", "Initial points"), ring: clicks },
+    ...stages.filter((s) => s.value !== stage),
   ];
-  if (stage !== "final") layers.push({ value: "final", label: titles.final, ring: rev.ring });
-  if (preview && stage !== "input")
-    layers.push({ value: "input", label: titles.input, ring: preview.input });
-  if (preview && stage !== "output")
-    layers.push({ value: "output", label: titles.output, ring: preview.output });
   if (task.source)
     layers.push({
       value: "source",
@@ -149,14 +148,11 @@ function Response({
   const toolbar = (
     <div className="rv-tools">
       <div className="rv-switch" role="group" aria-label={t("当前图层", "Main layer")}>
-        {(["final", "input", "output"] as const).map(
-          (s) =>
-            (s === "final" || preview) && (
-              <button key={s} aria-pressed={stage === s} onClick={() => changeStage(s)}>
-                {titles[s]}
-              </button>
-            ),
-        )}
+        {stages.map(({ value, label }) => (
+          <button key={value} aria-pressed={stage === value} onClick={() => changeStage(value)}>
+            {label}
+          </button>
+        ))}
       </div>
       {preview ? (
         <select
@@ -302,7 +298,7 @@ function Response({
           row={row}
           reason={issue}
           current={primary}
-          stageTitle={titles[stage]}
+          stageTitle={stageTitle}
           close={close}
           inspect={(id) => {
             setPreviewId(id);

@@ -120,7 +120,7 @@ export function Editor({
   const [showFit, setShow] = useState(true);
   const [expanded, setExpanded] = useState(false);
   const [joint, setJoint] = useState(false);
-  const follow = useRef<((point: UV) => void) | null>(null);
+  const [loupe, setLoupe] = useState<HTMLDivElement | null>(null);
   const busy = dragging || !!upper;
   const add = !readOnly && adding && (!!insertion || canAppend(ring));
   const supportsFit = assist && !readOnly;
@@ -162,9 +162,6 @@ export function Editor({
   );
   const active = pairs.find((p) => p.id === picked?.id);
   const selection = active && (!picked?.edge || isCurrent(ring, picked.edge)) ? picked : null;
-  const selectedPoint = selection
-    ? active?.[selection.part === "top" ? "top" : "bottom"]
-    : undefined;
   const status = useRef(onBusy);
   status.current = onBusy;
   useEffect(() => {
@@ -556,7 +553,7 @@ export function Editor({
               : undefined
           }
           onMove={move}
-          onHover={(p) => follow.current?.(p)}
+          loupe={loupe && { host: loupe, width }}
           onDragging={setDragging}
           onSelect={(s) => setPicked(s)}
         />
@@ -647,7 +644,7 @@ export function Editor({
       <div className="pe-aside">
         <PreviewPane
           {...common}
-          width={width}
+          setLoupe={setLoupe}
           add={add}
           readOnly={readOnly}
           expanded={expanded}
@@ -655,16 +652,7 @@ export function Editor({
           axis={readOnly ? readOnlyFit?.angle : showFit ? preview?.angle : undefined}
           bearing={planFit?.options.method === "straighten" ? planFit.angle : undefined}
           adopted={!preview && !showBoth ? applied : undefined}
-          follow={follow}
-          lockedU={sameX ? upper?.u : undefined}
-          point={selectedPoint ?? upper ?? view}
-          fallback={upper ?? view}
-          onPick={(point) => {
-            if (readOnly) return;
-            if (add) place(point);
-            else if (active && selection && selection.part !== "wall")
-              move(active.id, selection.part, point);
-          }}
+          locked={sameX && !!upper}
         />
         <div className="pe-inspector">
           {readOnly && readOnlyFit ? (

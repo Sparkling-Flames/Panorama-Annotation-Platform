@@ -9,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import type { UV } from "../model.ts";
 import { delta } from "../geometry/index.ts";
 import { reposition, type End, type Selection } from "./editing.ts";
@@ -36,7 +37,8 @@ type LayerProps = {
   snapping?: boolean;
 };
 const pixels = (value: number) => Math.round(value * 100) / 100;
-const endRadius = 5;
+const endRadius = 3.5;
+const ends = ["top", "bottom"] as const;
 const Layer = memo(function Layer({ room, w, h, selected, ghost, snapping }: LayerProps) {
   const points = (path: UV[]) => path.map((p) => pixels(p.u * w) + "," + pixels(p.v * h)).join(" ");
   const tags = useMemo(
@@ -108,7 +110,7 @@ const Layer = memo(function Layer({ room, w, h, selected, ghost, snapping }: Lay
                   }
                 />
               )}
-              {(["top", "bottom"] as const).map((part) => (
+              {ends.map((part) => (
                 <g
                   key={part}
                   data-pair={p.id}
@@ -124,10 +126,10 @@ const Layer = memo(function Layer({ room, w, h, selected, ghost, snapping }: Lay
                     <circle r="8" className="pe-fit-focus" />
                   )}
                   {picked && (snapping || (!ghost && selected?.part === part)) && (
-                    <circle r="10" className="pe-target" />
+                    <circle r="8" className="pe-target" />
                   )}
                   {picked && snapping && <path d="M-17 0h10M7 0h10" className="pe-fixed" />}
-                  <circle r={ghost ? 4 : endRadius} className="pe-end" />
+                  <circle r={ghost ? 3 : endRadius} className="pe-end" />
                   {!ghost && (
                     <>
                       <circle r="11" fill="transparent" />
@@ -287,7 +289,7 @@ type CanvasProps = Common & {
   onStroke: (top: UV, bottomV: number) => void;
   onMove: (id: string, end: End, p: UV) => void;
   onDragging: (busy: boolean) => void;
-  onHover?: (p: UV) => void;
+  loupe?: { host: HTMLDivElement; width: number } | null;
 };
 
 function pointIn(element: Element, event: { clientX: number; clientY: number }) {
@@ -295,15 +297,38 @@ function pointIn(element: Element, event: { clientX: number; clientY: number }) 
   return { x: event.clientX - rect.left, y: event.clientY - rect.top };
 }
 
-function selectionAt(element: EventTarget): Selection | undefined {
-  const data = (element as Element).closest<SVGElement>("[data-pair]")?.dataset;
-  const { pair, part } = data ?? {};
-  if (pair && (part === "top" || part === "bottom" || part === "wall")) return { id: pair, part };
+function hitAt(
+  element: Element,
+  start: UV,
+  frame: Frame,
+  room: Room,
+): Pick<Drag, "target" | "offset"> {
+  const { pair, part } = element.closest<SVGElement>("[data-pair]")?.dataset ?? {};
+  if (!pair) return {};
+  if (part === "wall") return { target: { id: pair, part } };
+  // Transparent hit circles overlap at short walls. Only a number owns its click outright.
+  const label = element.closest(".pe-index");
+  let nearest = Infinity;
+  let hit: Pick<Drag, "target" | "offset"> = {};
+  for (const p of room.ring.pairs) {
+    for (const end of ends) {
+      if (label && (pair !== p.id || end !== "top")) continue;
+      const x = delta(start.u, p[end].u) * frame.w;
+      const y = (p[end].v - start.v) * frame.h;
+      const distance = Math.hypot(x, y);
+      if (distance >= nearest) continue;
+      nearest = distance;
+      hit = {
+        target: { id: p.id, part: end },
+        offset: distance > endRadius ? { x, y } : undefined,
+      };
+    }
+  }
+  return hit;
 }
 
 export function Panorama(props: CanvasProps) {
-  const { view, setView, add, readOnly, half, onMove, onClickAt, onDragging, onHover, lang } =
-    props;
+  const { view, setView, add, readOnly, half, onMove, onClickAt, onDragging, lang } = props;
   const t = labels(lang);
   const ref = useRef<SVGSVGElement>(null);
   const size = useMeasure(ref);
@@ -326,9 +351,8 @@ export function Panorama(props: CanvasProps) {
     if (snapped || !cursor || !handle) return props.room;
     return surfaces(reposition(props.room.ring, handle.id, handle.part, cursor, props.sameX));
   }, [handle, cursor, props.room, props.sameX, snapped]);
-  const tip = cursor
-    ? toScreen(frame, half && props.sameX ? { u: half.u, v: cursor.v } : cursor)
-    : null;
+  const pointer = cursor && half && props.sameX ? { u: half.u, v: cursor.v } : cursor;
+  const tip = pointer && toScreen(frame, pointer);
   const start = half ? toScreen(frame, half) : moving === "stroke" ? drag.current : null;
   const reset = () => {
     drag.current = null;
@@ -379,17 +403,18 @@ export function Panorama(props: CanvasProps) {
       ...p,
       start,
       view,
-      target: selectionAt(e.target),
+      ...hitAt(e.target as Element, start, frame, props.room),
       panOnly: e.button !== 0 || e.shiftKey,
     };
   };
   function dragPoint(d: Drag, x: number, y: number) {
+    if (d.moving === "stroke") return toWorld(frame, d.x, y, true);
     return toWorld(frame, x + (d.offset?.x ?? 0), y + (d.offset?.y ?? 0), true);
   }
   const pointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
-    const { x, y } = pointIn(e.currentTarget, e);
     const d = drag.current;
-    if (d && d.pointer !== e.pointerId) return;
+    if (d ? d.pointer !== e.pointerId : !add) return;
+    const { x, y } = pointIn(e.currentTarget, e);
     // Tick adjustments can be smaller than the normal pan/click threshold.
     const tick =
       props.snap && d?.target?.id === props.snap.id && d.target.part !== "wall" && !d.panOnly;
@@ -399,13 +424,6 @@ export function Panorama(props: CanvasProps) {
         if (add && !half) d.moving = "stroke";
         else if (!add && d.target && d.target.part !== "wall") {
           const { id, part } = d.target;
-          const end = props.room.ring.pairs.find((p) => p.id === id)?.[part];
-          if (!end) return reset();
-          // Keep the grab offset for the number and outer hit area. A direct
-          // grab on the painted dot still follows the pointer exactly.
-          const dx = delta(d.start.u, end.u) * frame.w;
-          const dy = (end.v - d.start.v) * frame.h;
-          if (Math.hypot(dx, dy) > endRadius) d.offset = { x: dx, y: dy };
           d.moving = { id, part };
           props.onSelect(d.target);
         }
@@ -417,10 +435,9 @@ export function Panorama(props: CanvasProps) {
       setView(pan(size, d.view, x - d.x, y - d.y));
       return;
     }
-    const uv = d ? dragPoint(d, d.moving === "stroke" ? d.x : x, y) : toWorld(frame, x, y);
+    const uv = d ? dragPoint(d, x, y) : toWorld(frame, x, y);
     if (d && props.snap) setAlt(e.altKey);
     setCursor(uv);
-    if (uv) onHover?.(uv);
   };
   const pointerUp = (e: ReactPointerEvent<SVGSVGElement>) => {
     const d = drag.current;
@@ -455,7 +472,7 @@ export function Panorama(props: CanvasProps) {
         onPointerDown={pointerDown}
         onPointerMove={pointerMove}
         onPointerUp={pointerUp}
-        onPointerLeave={() => !drag.current && setCursor(null)}
+        onPointerLeave={() => !drag.current && !(add && props.loupe) && setCursor(null)}
         onPointerCancel={reset}
         onLostPointerCapture={() => {
           if (drag.current) reset();
@@ -479,34 +496,50 @@ export function Panorama(props: CanvasProps) {
             {(moving === "stroke" || props.sameX) && tip && tip.y > start.y && (
               <path className="pe-stroke" d={`M${start.x} ${start.y}V${tip.y}`} />
             )}
-            <circle cx={start.x} cy={start.y} r="5" />
+            <circle cx={start.x} cy={start.y} r={endRadius} />
           </g>
         )}
         {tip && moving !== "pan" && (add || moving) && (
           <g transform={"translate(" + tip.x + " " + tip.y + ")"} className="pe-cursor">
             <path d="M-17 0h12m10 0h12M0 -17v12m0 10v12" />
-            <circle r="2" />
+            <circle r="1" stroke="none" />
           </g>
         )}
       </svg>
       {photo.message}
+      {/* Both views use the same transient geometry. Only pointer-up edits the drawing. */}
+      {props.loupe &&
+        createPortal(
+          <Loupe
+            {...props}
+            room={display}
+            pointer={pointer}
+            snapped={snapped}
+            width={props.loupe.width}
+          />,
+          props.loupe.host,
+        )}
     </div>
   );
 }
 
-export function Loupe(
-  props: Common & { point: UV; scale: number; locked?: boolean; onPick?: (point: UV) => void },
-) {
+function Loupe(props: CanvasProps & { pointer: UV | null; snapped: Handle | null; width: number }) {
+  const { add, half, selection, snapped, room, proposal } = props;
+  const layer = snapped ? proposal : room;
+  const active = layer?.ring.pairs.find((p) => p.id === selection?.id);
+  const point =
+    (add ? (props.pointer ?? half) : active?.[selection?.part === "top" ? "top" : "bottom"]) ??
+    props.view;
   const ref = useRef<SVGSVGElement>(null);
   const photo = usePhoto(props.src, props.lang);
   const size = useMeasure(ref);
   const view = focus(
     size,
-    props.point,
-    props.scale / Math.max(1, Math.min(size.width, size.height * 2)),
+    point,
+    Math.max(960, props.width * 3) / Math.max(1, Math.min(size.width, size.height * 2)),
   );
   const frame = layout(size, view);
-  const pos = toScreen(frame, props.point);
+  const pos = toScreen(frame, point);
   return (
     <>
       <svg
@@ -515,15 +548,18 @@ export function Loupe(
         aria-busy={photo.loading}
         aria-disabled={!photo.ready}
         onClick={(e) => {
-          if (!photo.ready) return;
+          if (!photo.ready || props.readOnly) return;
           const { x, y } = pointIn(e.currentTarget, e);
           const world = toWorld(frame, x, y);
-          if (world) props.onPick?.(world);
+          if (!world) return;
+          if (add) props.onClickAt(world);
+          else if (selection && selection.part !== "wall")
+            props.onMove(selection.id, selection.part, world);
         }}
       >
         <PanoramaImage {...props} frame={frame} onLoad={photo.onLoad} onError={photo.onError} />
         <g className="pe-ghost" transform={"translate(" + pos.x + " " + pos.y + ")"}>
-          {props.locked && <line y1={-pos.y} y2={size.height - pos.y} />}
+          {half && props.sameX && <line y1={-pos.y} y2={size.height - pos.y} />}
           <path d="M-24 0h13m22 0h13M0 -24v13m0 22v13" />
         </g>
       </svg>

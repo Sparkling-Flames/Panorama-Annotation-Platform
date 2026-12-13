@@ -1,21 +1,20 @@
 import type { teamChanges } from "../consensus/selection.ts";
 import type { Input, Exclusion } from "../consensus/types.ts";
 import type { Decision } from "../project/model.ts";
-import type { Row } from "../project/rows.ts";
+import type { Job } from "../contracts.ts";
 import { targetLabel } from "../spaces.ts";
 import { Modal, type Text } from "../ui/common.tsx";
 
 type Props = {
   decision: Decision;
-  rows: Row[];
+  byTask: ReadonlyMap<string, Job>;
   t: Text;
   updates: ReturnType<typeof teamChanges>;
   close: () => void;
 };
 
-export function VersionSheet({ decision, rows, t, updates, close }: Props) {
+export function VersionSheet({ decision, byTask, t, updates, close }: Props) {
   const { algorithm: c, expert } = decision;
-  const jobs = new Map(rows.map((row) => [row.task.taskId, row.task]));
   const saved = [...c.inputs, ...c.excluded];
   const assigned = new Set(saved.map((i) => i.assignmentId));
   const added = [...updates.changes.values()].filter((i) => !assigned.has(i.assignmentId));
@@ -39,7 +38,7 @@ export function VersionSheet({ decision, rows, t, updates, close }: Props) {
         ? t("未分类", "Unclassified")
         : i.expertTarget === "unsuitable"
           ? t("不适用", "Unsuitable")
-          : targetLabel(jobs.get(i.expertTarget)!);
+          : targetLabel(byTask.get(i.expertTarget)!);
   const reported = (i: Input | Exclusion) =>
     !i.actual
       ? "—"
@@ -86,7 +85,7 @@ export function VersionSheet({ decision, rows, t, updates, close }: Props) {
               return (
                 <tr key={i.assignmentId}>
                   <td>
-                    {i.participantId} · {targetLabel(jobs.get(i.taskId)!)}
+                    {i.participantId} · {targetLabel(byTask.get(i.taskId)!)}
                     <br />
                     <small title={i.assignmentId}>
                       {t("分配 ", "Assignment ")}

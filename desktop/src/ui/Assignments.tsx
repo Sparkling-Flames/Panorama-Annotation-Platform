@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import { Eye, PackageOpen, SlidersHorizontal } from "lucide-react";
 import { targetLabel } from "../spaces.ts";
 import type { Project } from "../project/model.ts";
@@ -7,16 +7,20 @@ import { isReplay, methodOf } from "../project/method.ts";
 import { methodOptions } from "../review/labels.ts";
 import { completionLabel, Modal, Thumbnail, type Text } from "./common.tsx";
 
+const forReview = (row: Row) => row.receipts.length > 0 && row.status !== "disabled";
+
 export function countAssignments(rows: Row[]) {
-  const valid = rows.filter((r) => !r.task.source && r.status !== "disabled");
-  return {
-    total: valid.length,
-    received: valid.filter((r) => r.status === "received").length,
-    pending: valid.filter((r) => r.status === "pending" || r.status === "reported").length,
-    conflicts: rows.filter((r) => r.status === "conflict").length,
-    returned: rows.filter((r) => r.task.source).length,
-    review: rows.filter((r) => r.receipts.length && r.status !== "disabled").length,
-  };
+  const counts = { total: 0, received: 0, pending: 0, conflicts: 0, returned: 0, review: 0 };
+  for (const row of rows) {
+    if (row.task.source) counts.returned++;
+    if (row.status === "conflict") counts.conflicts++;
+    if (forReview(row)) counts.review++;
+    if (row.task.source || row.status === "disabled") continue;
+    counts.total++;
+    if (row.status === "received") counts.received++;
+    if (row.status === "pending" || row.status === "reported") counts.pending++;
+  }
+  return counts;
 }
 export const emptyFilters = { person: "", batch: "", asset: "", method: "", status: "" };
 type Props = {
@@ -29,16 +33,8 @@ type Props = {
   resend: (packageId: string) => void;
   toggle: (id: string, disabled: boolean) => void;
 };
-export function Assignments({
-  project,
-  rows,
-  filters,
-  onFilter,
-  t,
-  review,
-  resend,
-  toggle,
-}: Props) {
+export function Assignments(props: Props) {
+  const { project, rows, filters, onFilter, t, review, resend, toggle } = props;
   const { person, batch, asset, method, status } = filters;
   const methods = methodOptions(t);
   const [detail, setDetail] = useState<Row>();
@@ -49,9 +45,15 @@ export function Assignments({
     conflict: t("待处理", "Conflict"),
     disabled: t("已停用", "Disabled"),
     received: t("已收到", "Received"),
+    feedback: t("返工分配", "Feedback rounds"),
+    review: t("待复核", "For review"),
   };
-  const batches = Array.from(new Set(project.packages.map((m) => m.batchId)));
-  const people = Array.from(new Set(project.packages.map((m) => m.participantId)));
+  const batches = new Map<string, number>();
+  const people = new Set<string>();
+  for (const { batchId, participantId } of project.packages) {
+    if (!batches.has(batchId)) batches.set(batchId, batches.size + 1);
+    people.add(participantId);
+  }
   const assets = new Map(project.assets.map((a) => [a.id, a]));
   const filtered = rows.filter(
     (r) =>
@@ -65,77 +67,57 @@ export function Assignments({
       !status ||
       r.status === status ||
       (status === "feedback" && r.task.source) ||
-      (status === "review" && r.receipts.length && r.status !== "disabled"),
+      (status === "review" && forReview(r)),
   );
   const totals = countAssignments(filtered);
+
+  const field = (key: keyof typeof filters, label: string) => ({
+    className: "field",
+    "aria-label": label,
+    value: filters[key],
+    onChange: (e: ChangeEvent<HTMLSelectElement>) =>
+      onFilter({ ...filters, [key]: e.target.value }),
+  });
+  const options = (items: Record<string, string>) =>
+    Object.entries(items).map(([id, text]) => (
+      <option key={id} value={id}>
+        {text}
+      </option>
+    ));
+
   return (
     <>
       <div className="filter-bar assign-filters">
         <SlidersHorizontal size={17} />
-        <select
-          className="field"
-          value={batch}
-          aria-label={t("筛选批次", "Filter batch")}
-          onChange={(e) => onFilter({ ...filters, batch: e.target.value })}
-        >
+        <select {...field("batch", t("筛选批次", "Filter batch"))}>
           <option value="">{t("全部批次", "All batches")}</option>
-          {batches.map((b, i) => (
-            <option key={b} value={b}>
-              {t("批次", "Batch")} {i + 1} · {b.slice(0, 8)}
+          {Array.from(batches, ([id, n]) => (
+            <option key={id} value={id}>
+              {t("批次", "Batch")} {n} · {id.slice(0, 8)}
             </option>
           ))}
         </select>
-        <select
-          className="field"
-          value={person}
-          aria-label={t("筛选人员", "Filter participant")}
-          onChange={(e) => onFilter({ ...filters, person: e.target.value })}
-        >
+        <select {...field("person", t("筛选人员", "Filter participant"))}>
           <option value="">{t("全部人员", "All people")}</option>
-          {people.map((p) => (
-            <option key={p}>{p}</option>
+          {Array.from(people, (id) => (
+            <option key={id}>{id}</option>
           ))}
         </select>
-        <select
-          className="field"
-          value={asset}
-          aria-label={t("筛选图片", "Filter image")}
-          onChange={(e) => onFilter({ ...filters, asset: e.target.value })}
-        >
+        <select {...field("asset", t("筛选图片", "Filter image"))}>
           <option value="">{t("全部全景", "All images")}</option>
-          {project.assets.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name} · {a.id.slice(0, 6)}
+          {project.assets.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name} · {id.slice(0, 6)}
             </option>
           ))}
         </select>
-        <select
-          className="field"
-          aria-label={t("筛选标注方式", "Filter annotation method")}
-          value={method}
-          onChange={(e) => onFilter({ ...filters, method: e.target.value })}
-        >
+        <select {...field("method", t("筛选标注方式", "Filter annotation method"))}>
           <option value="">{t("全部标注方式", "All methods")}</option>
-          {Object.entries(methods).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
+          {options(methods)}
         </select>
-        <select
-          className="field"
-          aria-label={t("筛选状态", "Filter status")}
-          value={status}
-          onChange={(e) => onFilter({ ...filters, status: e.target.value })}
-        >
+        <select {...field("status", t("筛选状态", "Filter status"))}>
           <option value="">{t("全部状态", "All states")}</option>
-          {Object.entries(opts).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-          <option value="feedback">{t("返工分配", "Feedback rounds")}</option>
-          <option value="review">{t("待复核", "For review")}</option>
+          {options(opts)}
         </select>
         <span className="hint">
           {t("显示", "Showing")} {shown.length} / {rows.length}
@@ -168,7 +150,7 @@ export function Assignments({
                   <td>
                     <b>{m.participantId}</b>
                     <small>
-                      {t("批次", "Batch")} {batches.indexOf(m.batchId) + 1} · {t("包", "Pkg")}{" "}
+                      {t("批次", "Batch")} {batches.get(m.batchId)} · {t("包", "Pkg")}{" "}
                       {m.packageId.slice(0, 8)}
                     </small>
                   </td>
