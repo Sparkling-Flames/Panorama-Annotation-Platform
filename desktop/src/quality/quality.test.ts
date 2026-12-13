@@ -32,6 +32,10 @@ test("RV9/10 两人画出短墙，两人省略。固定首稿后逐人移除重�
   ];
   const before = structuredClone(list);
   const [g] = assessImage(list);
+  assert.deepEqual(g.counts, [
+    { corners: 4, people: 2 },
+    { corners: 5, people: 2 },
+  ]);
   assert.deepEqual(
     [g.assigned, g.returned, g.people.length, g.corners, g.changed],
     [5, 4, 4, 5, 2],
