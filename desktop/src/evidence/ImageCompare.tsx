@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Users, X } from "lucide-react";
-import type { Asset, Row } from "../contracts.ts";
+import type { Asset, Revision, Row } from "../contracts.ts";
 import type { Lang } from "../model.ts";
 import type { Comparison } from "../consensus/types.ts";
 import { referenceRing, type Project, type GroundTruth } from "../project/model.ts";
@@ -45,7 +45,9 @@ function participation(c: Comparison, row: Row, id: string, t: Text) {
       "Excluded · not the chosen branch’s first submission",
     );
   const method = methodOf(row);
-  if (item.code === "condition" && (method === "unknown" || method === "oos"))
+  if (item.code === "condition" && method === "oos")
+    return t("未纳入 · OOS 单独保留", "Excluded · OOS kept separate");
+  if (item.code === "condition" && method === "unknown")
     return t("未纳入 · 历史标注方式未明", "Excluded · unknown historical method");
   return t("未纳入 · ", "Excluded · ") + review.reasonLabel(item.reason, t);
 }
@@ -126,11 +128,19 @@ export function ImageCompare({
   const decision = c?.filter.targets?.[record];
   const classified = decision && tasks.find((j) => j.taskId === decision);
   const included = new Set(c?.inputs.map((i) => i.recordId));
-  const eligible = !!c && c.N > c.algorithm.minimumPeople && included.has(record);
+  const member = included.has(record);
+  const eligible = !!c && c.N > c.algorithm.minimumPeople && member;
   const peerMode = eligible && withoutMe;
   const filter = useMemo(() => (peerMode && c ? peerFilter(c, record) : {}), [peerMode, c, record]);
   const peers = useComparison(peerMode ? taskId : "", filter);
   const displayed = peerMode ? peers.value : c;
+  function membership(id: string, outcome: Revision["outcome"]) {
+    if (outcome === "unable") return t("无法绘制", "Unable");
+    if (outcome === "partial") return t("部分", "Partial");
+    if (!c) return "";
+    if (peerMode && id === record) return t("已排除本人", "Self excluded");
+    return included.has(id) ? t("纳入", "Included") : t("未纳入", "Excluded");
+  }
   const layers = useMemo(() => {
     const result: Outline[] = [];
     if (showGroup && displayed?.ring)
@@ -264,7 +274,9 @@ export function ImageCompare({
                             "仅用其余首稿重算 · 全组仍为 " + c.N + " 人",
                             "Peer comparison · full group " + c.N,
                           )
-                        : participation(c, current.row, record, t)}
+                        : member && !eligible && withoutMe
+                          ? t("同伴不足 3 人 · 仅看全组", "Fewer than 3 peers · full group only")
+                          : participation(c, current.row, record, t)}
                     </span>
                   )}
                   <span className="ic-target">
@@ -360,17 +372,7 @@ export function ImageCompare({
                     {method === "tools" ? review.toolHistory(rev.previews, t) + " · " : ""}
                     {name}
                   </small>
-                  <small>
-                    {rev.outcome === "unable"
-                      ? t("无法绘制", "Unable")
-                      : rev.outcome === "partial"
-                        ? t("部分", "Partial")
-                        : !c
-                          ? ""
-                          : included.has(id)
-                            ? t("纳入", "Included")
-                            : t("未纳入", "Excluded")}
-                  </small>
+                  <small>{membership(id, rev.outcome)}</small>
                 </button>
               );
             })}

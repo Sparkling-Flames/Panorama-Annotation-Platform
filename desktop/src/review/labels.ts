@@ -68,6 +68,11 @@ export function target(rev: Revision, t: Text, group?: Job[]) {
 export function duration(rev: Revision, t: Text) {
   const sessions = rev.effort.sessions;
   if (!sessions.length) return t("无计时记录", "Not timed");
-  const seconds = Math.floor(sessions.reduce((sum, s) => sum + s.activeMs, 0) / 1000);
+  return elapsed(sessions.reduce((sum, s) => sum + s.activeMs, 0));
+}
+
+export function elapsed(ms?: number) {
+  if (ms === undefined) return "—";
+  const seconds = Math.floor(ms / 1000);
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }

@@ -2,14 +2,10 @@ import { ArrowUpRight, Layers } from "lucide-react";
 import type { Lang } from "../model.ts";
 import type { Text } from "../ui/common.tsx";
 import { thumbnail } from "../ui/bridge.ts";
+import { elapsed } from "../review/labels.ts";
 import type { QualityGroup } from "./report.ts";
 
 export const percent = (n?: number) => (n === undefined ? "—" : (100 * n).toFixed(1) + "%");
-export const elapsed = (ms?: number) => {
-  if (ms === undefined) return "—";
-  const s = Math.floor(ms / 1000);
-  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-};
 
 type Props = {
   group: QualityGroup;
@@ -22,6 +18,11 @@ type Props = {
 
 export function GroupDetail({ group: g, name, highlight, open, t, lang }: Props) {
   const n = g.people.length;
+  const people = highlight
+    ? g.people.toSorted(
+        (a, b) => Number(b.participantId === highlight) - Number(a.participantId === highlight),
+      )
+    : g.people;
   const paired = g.people.filter((p) => p.iou !== undefined).length;
   const notes = [
     g.issue?.[lang],
@@ -57,7 +58,7 @@ export function GroupDetail({ group: g, name, highlight, open, t, lang }: Props)
       </div>
       {!!notes.length && <div className="qr-note">{notes.join(" · ")}</div>}
       <div className="qr-caption">
-        <b>{t("逐人排除本人", "Leave one out")}</b>
+        <b>{t("与其余人对照", "Compared with peers")}</b>
         <small>
           {t("可比 ", "Comparable ")}
           {paired}/{n}
@@ -72,11 +73,11 @@ export function GroupDetail({ group: g, name, highlight, open, t, lang }: Props)
             <span>{t("用时", "Time")}</span>
           </div>
           <div className="qr-scroll">
-            {g.people.map((p) => {
+            {people.map((p) => {
               const { participantId: id } = p;
               const overlap =
                 p.unavailable === "few"
-                  ? t("人不足", "Too few")
+                  ? t("人数不足", "Too few")
                   : p.unavailable === "no-ring"
                     ? t("无闭环", "No ring")
                     : p.unavailable

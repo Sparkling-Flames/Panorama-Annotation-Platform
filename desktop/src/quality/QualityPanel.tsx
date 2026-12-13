@@ -5,9 +5,9 @@ import type { Lang } from "../model.ts";
 import type { Project } from "../project/model.ts";
 import type { Text } from "../ui/common.tsx";
 import { request } from "../ui/bridge.ts";
-import { methodOptions } from "../review/labels.ts";
+import { elapsed, methodOptions } from "../review/labels.ts";
 import { ImageCompare } from "../evidence/ImageCompare.tsx";
-import { elapsed, GroupDetail, percent } from "./GroupDetail.tsx";
+import { GroupDetail, percent } from "./GroupDetail.tsx";
 import { summarizePeople, type QualityGroup } from "./report.ts";
 import type { qualityStep } from "./scan.ts";
 import "./quality.css";
@@ -93,6 +93,10 @@ export function QualityPanel({ project, rows, t, lang, inspect, study, download 
   const current = visible.find((g) => g.taskId === selected) ?? visible[0];
   const index = overlay ? visible.findIndex((g) => g.taskId === overlay.group.taskId) : -1;
   const count = byPerson ? persons.length : visible.length;
+  const records = byPerson
+    ? []
+    : visible.flatMap((g) => g.people).filter((p) => !person || p.participantId === person);
+  const comparable = records.filter((p) => p.iou !== undefined).length;
   const show = (mode: boolean) => {
     setByPerson(mode);
     search("");
@@ -119,7 +123,7 @@ export function QualityPanel({ project, rows, t, lang, inspect, study, download 
         <div className="qr-loading" role="status">
           <ScanSearch size={32} />
           {state?.error ??
-            t("正在逐人排除本人，重算同伴共识…", "Recomputing consensus without each participant…")}
+            t("正在依次移除一人，重算同伴共识…", "Recomputing consensus without each participant…")}
           {page && (
             <>
               <progress value={page.done} max={page.total} />
@@ -213,8 +217,8 @@ export function QualityPanel({ project, rows, t, lang, inspect, study, download 
                   "Separate methods and purposes. Medians use available records. Select a row for images.",
                 )
               : t(
-                  "同图不同目标分开。点击任务查看每份首稿与同伴的差异。",
-                  "Separate targets per image. Select a task to compare individual submissions.",
+                  `独立首稿 ${records.length} 份，其中 ${comparable} 份可与同伴对照。同图不同目标分开统计。`,
+                  `${comparable} of ${records.length} first submissions comparable. Targets counted separately.`,
                 )}
           </div>
           {!count ? (
@@ -269,7 +273,7 @@ export function QualityPanel({ project, rows, t, lang, inspect, study, download 
                   <span>{t("独立首稿", "Eligible")}</span>
                   <span>{t("个人角数", "Corners")}</span>
                   <span>{t("全组共识", "Group")}</span>
-                  <span>{t("移除一人", "Omission")}</span>
+                  <span>{t("移除后变化", "Changed")}</span>
                 </div>
                 {visible.map((g) => (
                   <button
@@ -296,7 +300,7 @@ export function QualityPanel({ project, rows, t, lang, inspect, study, download 
                           : t("未成环", "No ring")}
                     </span>
                     <span className={g.changed ? "qr-change" : ""}>
-                      {g.people.length < 4 ? "—" : g.changed + t(" 次变化", " changed")}
+                      {g.people.length < 4 ? "—" : g.changed + " / " + g.people.length}
                     </span>
                   </button>
                 ))}
