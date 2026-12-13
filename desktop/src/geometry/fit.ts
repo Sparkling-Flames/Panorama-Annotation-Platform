@@ -107,13 +107,14 @@ function prepare(input: Ring, options: FitOptions) {
     : pairs.findIndex((p) => p.id === options.axis);
   const a = before[ref],
     b = before[(ref + 1) % n];
-  const angle =
-    options.axis === undefined && ref < 0
+  const angle = options.peer
+    ? options.peer.angle
+    : options.axis === undefined && ref < 0
       ? estimateAxis(before, axes)
       : !a || isVirtual(ring, ref)
         ? null
         : normalize(Math.atan2(b.z - a.z, b.x - a.x));
-  return { ring, before, bounds, eligible, fixed, angle, anchored: ref >= 0 };
+  return { ring, before, bounds, eligible, fixed, angle, anchored: ref >= 0 || !!options.peer };
 }
 type Frame = ReturnType<typeof prepare>;
 

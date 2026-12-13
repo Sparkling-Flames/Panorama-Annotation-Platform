@@ -2,7 +2,7 @@ import { CLOCK, FORMAT, INTERACTION } from "../contracts.ts";
 import type { Consent, Draft, Job, Manifest, Result, Revision, Work } from "../contracts.ts";
 import { sameSpace } from "../spaces.ts";
 import { uniqueTip } from "../revisions.ts";
-import { checkRooms, checkSpace } from "./spaces.ts";
+import { checkPeerAxes, checkRooms, checkSpace } from "./spaces.ts";
 import { checkDrawing, checkOrigins, checkPreviews, checkRing } from "./drawing.ts";
 import { check, id, incompatible, shape, text, timestamp } from "./fields.ts";
 import { spaceContext, validateManifest } from "./manifest.ts";
@@ -195,9 +195,8 @@ export function validateResult(value: unknown, manifest: Manifest): Result {
   check(all.size, "items", "没有已定稿的答卷 / No finalized responses");
   ancestry(all);
   if (manifest.tasks[0].space?.kind === "doorway") {
-    checkRooms(manifest, (id) =>
-      uniqueTip(r.items.find((item) => item.assignmentId === id)!.revisions),
-    );
+    const revisions = (id: string) => r.items.find((item) => item.assignmentId === id)!.revisions;
+    checkRooms(manifest, (id) => uniqueTip(revisions(id)), revisions);
   }
   return r;
 }
@@ -247,6 +246,12 @@ export function validateWork(value: unknown): Work {
       ids.add(d.id);
     }
   }
-  checkRooms(m, (id) => w.items[id].revisions.at(-1));
+  const revisions = (id: string) => w.items[id].revisions;
+  if (m.tasks[0].space?.kind === "doorway")
+    for (const job of m.tasks) {
+      const { draft } = w.items[job.id];
+      if (draft) checkPeerAxes(m, job, draft.drawing.previews, revisions);
+    }
+  checkRooms(m, (id) => revisions(id).at(-1), revisions);
   return w;
 }

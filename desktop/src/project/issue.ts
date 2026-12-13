@@ -2,7 +2,7 @@ import type { FeedbackPlan, IssuePlan, Job, Manifest, Media, Policy } from "../c
 import { FORMAT } from "../contracts.ts";
 import { participantCode } from "../validation/fields.ts";
 import { requirements, validPolicy } from "../validation/manifest.ts";
-import { spaceKey } from "../spaces.ts";
+import { DOOR_AXIS, spaceKey } from "../spaces.ts";
 import { checkPlan } from "../validation/spaces.ts";
 import type { Project } from "./model.ts";
 import { rows } from "./rows.ts";
@@ -25,12 +25,13 @@ function policyOf(input: Policy): Policy {
 export function matchesInitialPolicy(
   task: Job,
   policy: Policy & Pick<IssuePlan, "spaces">,
-  group?: Job[],
+  manifest: Manifest,
 ) {
   const { spaces } = policy;
+  const group = manifest.tasks;
   if (spaces) {
     if (
-      !group ||
+      (spaces.kind === "doorway" && policy.assist && !manifest.requires.includes(DOOR_AXIS)) ||
       group.length !== spaces.targets.length ||
       !group.every(({ space }, i) => {
         const t = spaces.targets[i];
@@ -92,7 +93,7 @@ export function issue(project: Project, plan: IssuePlan): Manifest[] {
     const people = assigned.get(manifest.participantId) ?? new Set<string>();
     const group = manifest.tasks;
     for (const task of spaces ? group.slice(0, 1) : group) {
-      if (!matchesInitialPolicy(task, { ...policy, spaces }, group)) continue;
+      if (!matchesInitialPolicy(task, { ...policy, spaces }, manifest)) continue;
       priorTasks.set(
         task.media.id,
         (spaces ? group : [task]).map(({ taskId, space }) =>

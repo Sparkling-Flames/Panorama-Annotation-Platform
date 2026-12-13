@@ -1,5 +1,14 @@
 import type { Job, Manifest, Revision, Space, SpacePlan } from "../contracts.ts";
-import { completeSide, planOf, sameFloor, spaceKey } from "../spaces.ts";
+import {
+  companionOf,
+  completeSide,
+  DOOR_AXIS,
+  peerAxis,
+  planOf,
+  sameFloor,
+  spaceKey,
+} from "../spaces.ts";
+import type { Preview } from "../model.ts";
 import { check, id, shape, text } from "./fields.ts";
 
 function checkTarget(t: SpacePlan["targets"][number], path: string) {
@@ -64,7 +73,14 @@ export function checkGroup(tasks: Job[]) {
   checkPlan(planOf(tasks)!);
 }
 
-export function checkRooms(m: Manifest, current: (id: string) => Revision | undefined) {
+export function checkRooms(
+  m: Manifest,
+  current: (id: string) => Revision | undefined,
+  revisions?: (id: string) => Revision[],
+) {
+  if (revisions && m.tasks[0].space?.kind === "doorway")
+    for (const job of m.tasks)
+      for (const rev of revisions(job.id)) checkPeerAxes(m, job, rev.previews, revisions);
   if (m.tasks[0].space?.kind !== "doorway" || m.tasks.length !== 2) return;
   const [a, b] = m.tasks.map((t) => current(t.id));
   if (a && b && completeSide(a) && completeSide(b))
@@ -73,4 +89,29 @@ export function checkRooms(m: Manifest, current: (id: string) => Revision | unde
       "spaces",
       "两室不能共用同一轮廓，请分别绘制 / Identical room footprints. Outline each room separately.",
     );
+}
+
+// Check the referenced final, not the other side's current draft or latest revision.
+export function checkPeerAxes(
+  m: Manifest,
+  job: Job,
+  previews: Preview[],
+  revisions: (id: string) => Revision[],
+) {
+  for (const { options } of previews) {
+    const { peer } = options;
+    if (!peer) continue;
+    const other = companionOf(m, job);
+    check(
+      other &&
+        m.requires.includes(DOOR_AXIS) &&
+        revisions(other.id).some((r) => {
+          if (r.id !== peer.revisionId) return false;
+          const axis = peerAxis(r);
+          return axis && Math.abs(axis.angle - peer.angle) < 1e-9;
+        }),
+      "peer",
+      "请核对同包对侧定稿及主轴 / Invalid peer revision or direction",
+    );
+  }
 }

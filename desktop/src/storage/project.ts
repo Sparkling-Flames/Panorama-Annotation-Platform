@@ -24,6 +24,7 @@ import {
 import { exportData, feedback, issue, progressCSV, receive, resolve } from "../project/index.ts";
 import { checkDecisions, decide, exportReviews } from "../project/decisions.ts";
 import { checkGT, matchGT } from "../project/groundTruth.ts";
+import { DOOR_AXIS } from "../spaces.ts";
 import { isReplay } from "../project/method.ts";
 import type { Project, ReviewPlan } from "../project/model.ts";
 import { checkLinks } from "../project/receive.ts";
@@ -81,17 +82,20 @@ function validateSnapshot(store: Store<Project>) {
   const packages = new Set<string>();
   const jobs = new Map<string, { task: Job; manifest: Manifest }>();
   const targets = new Map<string, Omit<Job, "id">>();
-  const groups = new Map<string, string[]>();
+  const groups = new Map<string, { ids: string[]; shared: boolean }>();
   for (const manifest of p.packages) {
     validateManifest(manifest);
     check(manifest.projectId === p.id && !packages.has(manifest.packageId), "packageId");
     packages.add(manifest.packageId);
     const first = manifest.tasks[0];
     if (first.space && !first.source) {
-      const ids = manifest.tasks.map((t) => t.taskId);
+      const group = {
+        ids: manifest.tasks.map((t) => t.taskId),
+        shared: manifest.requires.includes(DOOR_AXIS),
+      };
       const prior = groups.get(first.space.groupId);
-      check(!prior || isDeepStrictEqual(prior, ids), "space.groupId");
-      groups.set(first.space.groupId, ids);
+      check(!prior || isDeepStrictEqual(prior, group), "space.groupId");
+      groups.set(first.space.groupId, group);
     }
     for (const task of manifest.tasks) {
       check(

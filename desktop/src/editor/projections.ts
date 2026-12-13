@@ -53,7 +53,7 @@ export type Room = ReturnType<typeof surfaces>;
 
 // The two rooms can be drawn in opposite directions. Compare undirected
 // segments on the shared floor, without translating either outline.
-export function thresholdDifference(left: Room, right: Room) {
+export function thresholdDifference(left: Room, right: Room, proposed?: Ring) {
   const one = left.ring.closure,
     two = right.ring.closure;
   if (
@@ -100,6 +100,7 @@ export function thresholdDifference(left: Room, right: Room) {
           : "skew";
   const axisA = left.issues.length ? null : wallAxis(left.ring);
   const axisB = right.issues.length ? null : wallAxis(right.ring);
+  const axisAfter = proposed ? wallAxis(proposed) : null;
   const index = (room: Room, id: string) => room.ring.pairs.findIndex((p) => p.id === id) + 1;
   const matches =
     reversed === undefined || apart
@@ -127,6 +128,10 @@ export function thresholdDifference(left: Room, right: Room) {
     midpoint: Math.hypot(mx, mz),
     slide: reversed === undefined ? undefined : slide,
     gap: relation === "parallel" ? gap : undefined,
+    after:
+      axisAfter === null || axisB === null
+        ? undefined
+        : degrees(Math.abs(normalize(axisAfter - axisB))),
     axes:
       axisA === null || axisB === null ? undefined : degrees(Math.abs(normalize(axisA - axisB))),
   };

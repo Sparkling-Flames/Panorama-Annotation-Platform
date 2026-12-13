@@ -30,7 +30,7 @@ function inspectHistory(history: Row[], plan: IssuePlan) {
     selected.get(manifest.participantId)?.has(task.media.id),
   );
   const repeat = matches.some(
-    ({ task, manifest }) => !isReplay(manifest) && matchesInitialPolicy(task, plan, manifest.tasks),
+    ({ task, manifest }) => !isReplay(manifest) && matchesInitialPolicy(task, plan, manifest),
   );
   return { matches, repeat };
 }

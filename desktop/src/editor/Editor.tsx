@@ -19,8 +19,8 @@ import {
   Waypoints,
   X,
 } from "lucide-react";
-import type { Space } from "../contracts.ts";
-import { missingClosure } from "../spaces.ts";
+import type { Revision, Space } from "../contracts.ts";
+import { missingClosure, peerAxis } from "../spaces.ts";
 import type { Drawing, FitOptions, Lang, Preview, Ring, UV } from "../model.ts";
 import {
   ENGINE_VERSION,
@@ -76,6 +76,7 @@ type EditorProps = {
   space?: Space;
   companionSpace?: Space;
   companion?: Ring;
+  axisSource?: Revision;
   onBusy?: (busy: boolean) => void;
 };
 
@@ -98,6 +99,7 @@ export function Editor({
   space,
   companionSpace,
   companion,
+  axisSource,
   onBusy,
 }: EditorProps) {
   const t = labels(lang);
@@ -154,11 +156,15 @@ export function Editor({
     () => (space ? (otherSide ? [space, otherSide] : [space]) : undefined),
     [space, otherSide],
   );
-  const canJoin = doorway && !!companion?.pairs.length && (!companionSpace || !!otherSide);
-  const showBoth = canJoin && joint && !comparison && !readOnlyFit;
+  const peer = useMemo(() => peerAxis(axisSource), [axisSource]);
+  const sharing = !!preview?.options.peer && preview.options.peer.revisionId === axisSource?.id;
+  const otherRing = sharing ? axisSource?.ring : companion;
+  const canJoin = doorway && !!otherRing?.pairs.length && (!companionSpace || !!otherSide);
+  const comparing = (!!comparison && !sharing) || !!readOnlyFit;
+  const showBoth = canJoin && joint && !comparing;
   const otherRoom = useMemo(
-    () => (showBoth ? surfaces(companion) : undefined),
-    [showBoth, companion],
+    () => (showBoth ? surfaces(otherRing) : undefined),
+    [showBoth, otherRing],
   );
   const active = pairs.find((p) => p.id === picked?.id);
   const selection = active && (!picked?.edge || isCurrent(ring, picked.edge)) ? picked : null;
@@ -298,6 +304,7 @@ export function Editor({
     }
     setProblems(undefined);
     setShow(true);
+    if (options.peer) setJoint(true);
     if (whole) {
       const { id, part } = pairs
         .map((p, i) => ({ id: p.id, ...largestShift(p, result.ring.pairs[i], width) }))
@@ -533,7 +540,18 @@ export function Editor({
             readOnly={readOnly}
             broken={!ring.closure && value.past.some((s) => !!s.ring.closure)}
             joint={showBoth}
-            comparing={!!comparison || !!readOnlyFit}
+            comparing={comparing}
+            shareAxis={
+              otherSide && axisSource && supportsFit && !preview
+                ? {
+                    side: otherSide.key,
+                    preview:
+                      peer && canFit && ring.closed
+                        ? () => request({ method: "straighten", peer })
+                        : undefined,
+                  }
+                : undefined
+            }
             toggleJoint={canJoin ? () => setJoint(!joint) : undefined}
           />
         )}

@@ -17,6 +17,7 @@ type Props = {
   joint: boolean;
   comparing: boolean;
   toggleJoint?: () => void;
+  shareAxis?: { side: string; preview?: () => void };
 };
 
 export function Boundary({
@@ -30,6 +31,7 @@ export function Boundary({
   joint,
   comparing,
   toggleJoint,
+  shareAxis,
 }: Props) {
   const t = labels(lang);
   const { pairs, closure } = ring;
@@ -70,6 +72,10 @@ export function Boundary({
     else hint = label + t(" · 虚线处无墙", " · Dashed, no wall");
   }
   const jointLabel = t("联看两室", "Both rooms");
+  const axisLabel = t(
+    "按 " + shareAxis?.side + " 室主轴预览",
+    "Fit to " + shareAxis?.side + " axes",
+  );
   return (
     <div className="pe-boundary">
       <strong>{title}</strong>
@@ -132,6 +138,26 @@ export function Boundary({
       <span className={"pe-hint" + (broken ? " pe-warning" : "")} role="status" title={hint}>
         {hint}
       </span>
+      {shareAxis && (
+        <Tool
+          label={axisLabel}
+          hint={
+            shareAxis.preview
+              ? t(
+                  "仅调整本室，保留封口和对侧定稿",
+                  "Fit only this room. Keep both openings and the other final.",
+                )
+              : t(
+                  "需本室闭合且对侧指定空间定稿有唯一主轴",
+                  "Close this room. The opposite room needs a final with a unique axis.",
+                )
+          }
+          disabled={!shareAxis.preview}
+          onClick={() => shareAxis.preview?.()}
+        >
+          {axisLabel}
+        </Tool>
+      )}
       {toggleJoint && (
         <Tool
           label={jointLabel}

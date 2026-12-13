@@ -276,8 +276,8 @@ function ProjectApp() {
             row={here}
             initialRecordId={evidence?.record}
             openedFrom={evidence && (study ? "study" : "image")}
-            companionSpace={evidence ? undefined : companion?.space}
-            companion={evidence ? undefined : sibling?.selected?.revision.ring}
+            companionSpace={study ? undefined : companion?.space}
+            companion={study ? undefined : sibling?.selected?.revision.ring}
             lang={lang}
             assetName={project.assets.find((a) => a.id === here.task.media.id)?.name ?? ""}
             onBack={() => (evidence ? setEvidence(undefined) : setReviewId(""))}

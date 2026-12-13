@@ -27,6 +27,7 @@ export type Ring = { id: string; closed: boolean; pairs: Pair[]; closure?: Closu
 export type FitOptions = {
   edges?: string[];
   axis?: string;
+  peer?: { revisionId: string; angle: number };
   // Absent only in historical previews with no motion limit.
   method?: "gentle" | "range" | "right" | "straighten";
   keep?: string;

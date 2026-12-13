@@ -1,7 +1,10 @@
 import type { Job, Manifest, Revision, Space, SpacePlan } from "./contracts.ts";
 import { distance, project } from "./geometry/projection.ts";
+import { wallAxis } from "./geometry/axes.ts";
 import { turn } from "./geometry/validation.ts";
 import type { Ring } from "./model.ts";
+
+export const DOOR_AXIS = "door-axis-1";
 
 export function spaceKey(i: number): string {
   return i < 26 ? String.fromCharCode(65 + i) : "S" + (i + 1);
@@ -77,4 +80,10 @@ export function sameFloor(a: Ring, b: Ring) {
 
 export function completeSide(r?: Revision) {
   return r?.actual === "specified" && r.outcome === "complete" && !!r.ring.closure;
+}
+
+export function peerAxis(r: Revision | undefined) {
+  if (!r || !completeSide(r)) return;
+  const angle = wallAxis(r.ring);
+  if (angle !== null) return { revisionId: r.id, angle };
 }

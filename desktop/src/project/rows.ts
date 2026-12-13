@@ -100,7 +100,9 @@ export function checkSelectedRooms(list: Row[], packageId?: string) {
       task.space?.kind === "doorway" && (!packageId || manifest.packageId === packageId),
   );
   for (const [manifest, pair] of Map.groupBy(rooms, (r) => r.manifest)) {
-    checkRooms(manifest, (id) => pair.find((r) => r.task.id === id)?.selected?.revision);
+    const revisions = (id: string) =>
+      pair.find((r) => r.task.id === id)!.receipts.map((r) => r.revision);
+    checkRooms(manifest, (id) => pair.find((r) => r.task.id === id)?.selected?.revision, revisions);
   }
 }
 

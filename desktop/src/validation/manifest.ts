@@ -7,6 +7,7 @@ import {
   type ResponseItem,
 } from "../contracts.ts";
 import { checkGroup, checkSpace } from "./spaces.ts";
+import { DOOR_AXIS } from "../spaces.ts";
 import { checkRing } from "./drawing.ts";
 import { check, counter, id, incompatible, participantCode, shape, text } from "./fields.ts";
 
@@ -34,11 +35,13 @@ export function validPolicy({ purpose, assist, target, instruction }: Policy) {
   );
 }
 
-export function requirements(tasks: Job[]) {
+export function requirements(tasks: Job[], shareAxis = true) {
   const required = ["single-room"];
   if (tasks.some((t) => t.assist)) required.push("manhattan");
   if (tasks.some((t) => t.source)) required.push("feedback");
   if (tasks.some((t) => t.space)) required.push("spaces-1");
+  if (shareAxis && tasks.length === 2 && tasks[0].assist && tasks[0].space?.kind === "doorway")
+    required.push(DOOR_AXIS);
   return required;
 }
 
@@ -129,11 +132,11 @@ export function validateManifest(value: unknown): Manifest {
     if (job.source) check(!assigned.has(job.source.assignmentId), "source.assignmentId");
   }
   checkGroup(m.tasks);
-  const needed = requirements(m.tasks);
+  // A pre-existing pack keeps exactly the capabilities it was issued with.
+  check(Array.isArray(m.requires), "requires", incompatible);
+  const needed = requirements(m.tasks, m.requires.includes(DOOR_AXIS));
   check(
-    Array.isArray(m.requires) &&
-      m.requires.length === needed.length &&
-      needed.every((x) => m.requires.includes(x)),
+    m.requires.length === needed.length && needed.every((x) => m.requires.includes(x)),
     "requires",
     incompatible,
   );

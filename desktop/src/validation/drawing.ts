@@ -108,10 +108,26 @@ export function checkRing(
   }
 }
 
-function checkSelection(options: FitOptions, ring: Ring, path: string) {
+function checkSelection(options: FitOptions, ring: Ring, path: string, space?: Space) {
   const pairs = ring.pairs;
-  shape(options, "axis edges method keep", path);
+  shape(options, "axis edges method keep peer", path);
   const { method, keep, edges } = options;
+  if (options.peer !== undefined) {
+    const peer = shape<NonNullable<FitOptions["peer"]>>(
+      options.peer,
+      "revisionId angle",
+      path + ".peer",
+    );
+    check(
+      space?.kind === "doorway" &&
+        ring.closure &&
+        method === "straighten" &&
+        id(peer.revisionId) &&
+        Number.isFinite(peer.angle) &&
+        Math.abs(peer.angle) <= Math.PI / 4,
+      path + ".peer",
+    );
+  }
   check(
     method === undefined ||
       method === "gentle" ||
@@ -228,7 +244,7 @@ export function checkPreviews(
         );
       else origins.set(q.id, q);
     }
-    const movable = checkSelection(p.options, p.input, at + ".options");
+    const movable = checkSelection(p.options, p.input, at + ".options", space);
     compareRings(p.input, p.output, at + ".output", false, movable);
     // Verify the recorded proposal against its own input, never against the edited final.
     const expected = fit(p.input, p.options);

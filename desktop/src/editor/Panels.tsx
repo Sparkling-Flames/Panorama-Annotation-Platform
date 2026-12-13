@@ -205,7 +205,7 @@ function OpeningReadout({
           <>
             {" "}
             · {t("主轴差 ", "Axes ")}
-            {axes.toFixed(1)}°
+            {axes.toFixed(1)}°{diff.after !== undefined && " → " + diff.after.toFixed(1) + "°"}
           </>
         )}
       </div>
@@ -252,8 +252,9 @@ export function PreviewPane({
   const [aligned, setAligned] = useState(true);
   const otherEvidence = common.companion?.ring.closure?.evidence;
   const difference = useMemo(
-    () => common.companion && thresholdDifference(common.room, common.companion),
-    [common.room, common.companion],
+    () =>
+      common.companion && thresholdDifference(common.room, common.companion, common.proposal?.ring),
+    [common.room, common.companion, common.proposal],
   );
 
   const caption =

@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import type { Work } from "../contracts.ts";
 import type { Drawing } from "../model.ts";
-import { companionOf, targetLabel } from "../spaces.ts";
+import { companionOf, DOOR_AXIS, targetLabel } from "../spaces.ts";
 import { current } from "../core/work.ts";
 import { Editor } from "../editor/Editor.tsx";
 import { Frame, Modal, type Shell, useShell } from "../ui/common.tsx";
@@ -336,6 +336,7 @@ function Session({
           space={job.space}
           companionSpace={other?.space}
           companion={sibling?.draft?.drawing.ring ?? sibling?.revisions.at(-1)?.ring}
+          axisSource={m.requires.includes(DOOR_AXIS) ? sibling?.revisions.at(-1) : undefined}
           width={job.media.width}
           height={job.media.height}
           lang={lang}

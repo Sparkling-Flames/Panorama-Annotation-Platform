@@ -45,7 +45,7 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
         .sort((a, b) => b.px - a.px),
     };
   }, [preview, width]);
-  const { method, keep } = preview.options;
+  const { method, keep, peer } = preview.options;
   const right = method === "right";
   const canKeep =
     !keep &&
@@ -92,12 +92,14 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
         )}
       </div>
       <div className="pe-fit-reference">
-        <span>
-          {right
-            ? t("仅调角 ", "Only #") + moves[0]?.number
-            : axis
-              ? t("基准墙 ", "Reference ") + axis.name
-              : t("自动定轴", "Auto axes")}
+        <span title={peer?.revisionId}>
+          {peer
+            ? t("对侧定稿 ", "Other final ") + peer.revisionId.slice(0, 8)
+            : right
+              ? t("仅调角 ", "Only #") + moves[0]?.number
+              : axis
+                ? t("基准墙 ", "Reference ") + axis.name
+                : t("自动定轴", "Auto axes")}
         </span>
         <b>
           {joint !== null ? (

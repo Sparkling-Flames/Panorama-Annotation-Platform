@@ -11,7 +11,7 @@ import type {
 } from "../contracts.ts";
 import { validateDraft, validateResult, validateRevision } from "../validation/index.ts";
 import { spaceContext } from "../validation/manifest.ts";
-import { checkRooms } from "../validation/spaces.ts";
+import { checkPeerAxes, checkRooms } from "../validation/spaces.ts";
 import { discard } from "./history.ts";
 
 const now = () => new Date().toISOString();
@@ -108,6 +108,7 @@ export function cancelRevision(work: Work) {
 export function saveDraft(work: Work, id: string, value: unknown): Work {
   const job = getJob(work, id);
   const draft = validateDraft(value, job, work.manifest.tasks);
+  checkPeerAxes(work.manifest, job, draft.drawing.previews, (id) => work.items[id].revisions);
   const stored = current(work).draft;
   if (
     id !== work.selected ||
