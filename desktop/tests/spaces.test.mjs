@@ -114,6 +114,7 @@ test("DR2–4 实景门槛先 B 后 A，两室联看、独立回件及项目复�
   await b(w, "A · " + scene.targets[0].label).click();
   await clean(w);
   await outline(w, scene.a, true);
+  assert.equal(await b(w, "按 B 室主轴预览").isEnabled(), true);
   await b(w, "联看两室").click();
   await b(w, "俯视图").click();
   await worker.capture("door-plan");
@@ -135,6 +136,10 @@ test("DR2–4 实景门槛先 B 后 A，两室联看、独立回件及项目复�
   await b(p, "查看答卷").first().click();
   await visiblePhoto(p);
   await b(p, "联看两室").click();
+  await p
+    .locator(".pe-opening-diff")
+    .getByText(/封口夹角/)
+    .waitFor();
   if (process.env.PANO_CAPTURE) await p.locator(".toast").waitFor({ state: "hidden" });
   await owner.capture("door-review");
   await b(p, "返回项目").first().click();

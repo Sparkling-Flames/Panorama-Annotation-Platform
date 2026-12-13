@@ -17,6 +17,10 @@ import {
   reopen,
 } from "./work.ts";
 import { Timer } from "./time.ts";
+import { accept, recordPreview, undo } from "./history.ts";
+import { ENGINE_VERSION, fit, unproject } from "../geometry/index.ts";
+import { issue } from "../project/issue.ts";
+import type { Project } from "../project/model.ts";
 
 const id = crypto.randomUUID();
 const job: Job = {
@@ -48,6 +52,78 @@ const m: Manifest = {
   tasks: [job, job2],
 };
 const start = () => consent(createWork(m));
+
+test("MA8 共用本人对侧定稿方向，保护封口，撤销与回件可追溯，旧包不混组", () => {
+  const project: Project = {
+    id: m.projectId,
+    name: "Door",
+    assets: [{ ...job.media, name: "door.jpg" }],
+    packages: [],
+    received: [],
+    reported: {},
+    disabled: [],
+    choices: [],
+  };
+  const plan = {
+    ...job,
+    notice: "notice",
+    allocations: [{ participantId: "P1", assetIds: [id] }],
+    spaces: {
+      kind: "doorway" as const,
+      targets: [
+        { label: "Kitchen", anchor: { u: 0.1, v: 0.4 } },
+        { label: "Hall", anchor: { u: 0.6, v: 0.5 } },
+      ],
+    },
+  };
+  const [pack] = issue(project, plan);
+  assert.ok(pack.requires.includes("door-axis-1"));
+  const old = { ...pack, requires: pack.requires.filter((x) => x !== "door-axis-1") };
+  validateWork(createWork(old));
+  project.packages.push(old);
+  const [later] = issue(project, {
+    ...plan,
+    allocations: [{ participantId: "P2", assetIds: [id] }],
+  });
+  assert.notEqual(later.tasks[0].taskId, pack.tasks[0].taskId);
+  const [a, b] = pack.tasks;
+  let work = consent(createWork(pack));
+  function outline(z: number, far: number, error: number) {
+    const draft = current(work).draft!;
+    let ring = draft.drawing.ring;
+    for (const [x, y] of [
+      [-1, z],
+      [1, z],
+      [1 + error, far],
+      [-1 + error, far + error],
+    ]) {
+      const { top, bottom } = unproject(x, y, 2);
+      ring = addPair(ring, top, bottom);
+    }
+    ring = closeRing(ring);
+    const [from, to] = ring.pairs;
+    ring.closure = { groupId: a.space!.groupId, from: from.id, to: to.id, evidence: "visible" };
+    return { ...draft, drawing: { ...draft.drawing, ring, sequence: 6 } };
+  }
+  work = finish(saveDraft(work, a.id, outline(0, -2, 0)));
+  const source = current(work).revisions[0];
+  work = select(work, b.id);
+  const draft = outline(0.1, 2, 0.03);
+  const { ring } = draft.drawing;
+  const options = { method: "straighten" as const, peer: { revisionId: source.id, angle: 0 } };
+  const fitB = fit(ring, options);
+  assert.ok(fitB.ok && fitB.angle === 0);
+  assert.deepEqual(fitB.ring.pairs.slice(0, 2), ring.pairs.slice(0, 2));
+  const shown = recordPreview(draft.drawing, options, fitB, ENGINE_VERSION, true);
+  const applied = accept(shown, shown.previews[0].id, true);
+  assert.deepEqual(undo(applied).ring, ring);
+  work = finish(saveDraft(work, b.id, { ...draft, drawing: applied }));
+  const result = resultFor(validateWork(structuredClone(work)));
+  assert.deepEqual(result.items[0].revisions[0], source);
+  assert.throws(() => validateResult(result, old), /对侧|peer/i);
+  result.items[1].revisions[0].previews[0].options.peer!.revisionId = "other";
+  assert.throws(() => validateResult(result, pack), /对侧|peer/i);
+});
 
 test("DR1 同组自报其他空间随首版和修订回读，拒绝原侧、未知目标及返工越界", () => {
   const tasks: Job[] = [job, job2].map((j, i) => ({
