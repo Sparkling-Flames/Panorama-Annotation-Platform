@@ -125,6 +125,8 @@ test("DR2/DR3: explicit last-to-first boundary is absent from panorama, protecte
   fireEvent.click(button("联看两室"));
   expect(plan.querySelectorAll(".pe-virtual")).toHaveLength(2);
   expect(screen.getByText(/封口夹角.*中点距/)).toBeTruthy();
+  expect(plan.querySelectorAll(".pe-jamb-link")).toHaveLength(2);
+  expect(screen.getByText(/端点拟配/)).toBeTruthy();
   expect(plan.querySelector(".pe-plan-ghost")).toBeNull();
   expect(panorama.querySelector(".pe-overlay")).toBeNull();
   expect(save).toHaveBeenCalledTimes(1);
@@ -132,6 +134,7 @@ test("DR2/DR3: explicit last-to-first boundary is absent from panorama, protecte
   fireEvent.click(button("删除转角"));
   expect(screen.getByText(/封口已断开/)).toBeTruthy();
   expect(screen.queryByText(/封口夹角/)).toBeNull();
+  expect(plan.querySelector(".pe-jamb-link")).toBeNull();
   expect(button("曼哈顿规整").disabled).toBe(true);
   fireEvent.click(button("撤销"));
   expect(save.mock.calls.at(-1)![0].ring.closure?.from).toBe(from);

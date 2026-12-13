@@ -100,6 +100,29 @@ test("DR2/DR3: each side keeps its own dashed boundary and three physical walls,
   assert.equal(thresholdDifference(a, b), undefined);
 });
 
+test("DR5: opposite point order and a sideways offset do not inflate the normal gap", () => {
+  const a = doorRoom("A", 0, -2);
+  const b = doorRoom("B", 0.12, 2);
+  const moved = (x: number, z = 0.12) => ({ x, z, h: 2 });
+  const opening = (p: ReturnType<typeof moved>, q: typeof p) => ({
+    ...b, closure: { ...b.closure!, a: p, b: q },
+  });
+  const shifted = opening(moved(1.3), moved(-0.7));
+  for (const diff of [thresholdDifference(a, shifted)!, thresholdDifference(shifted, a)!]) {
+    assert.equal(diff.reversed, true);
+    assert.ok(Math.abs(diff.slide - 0.3) < 1e-9 && Math.abs(diff.gap! - 0.12) < 1e-9);
+    assert.ok(diff.midpoint > diff.gap!);
+    assert.ok(Math.abs(diff.axes!) < 1e-9);
+  }
+  const apart = thresholdDifference(a, opening(moved(1.1), moved(2.4)))!;
+  assert.equal(apart.relation, "apart");
+  assert.equal(apart.gap, undefined);
+  const cross = thresholdDifference(a, opening(moved(0, -1), moved(0, 1)))!;
+  assert.equal(cross.relation, "crossing");
+  assert.equal(cross.reversed, undefined);
+  assert.equal(cross.gap, undefined);
+});
+
 test("DR2/DR3: the joint 3D scene keeps both dashed openings, with pickable walls only on the active side", () => {
   const side = doorRoom("A", 0, -2);
   const companion = doorRoom("B", 0.125, 2);
