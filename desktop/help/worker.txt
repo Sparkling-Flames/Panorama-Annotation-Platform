@@ -49,6 +49,9 @@ PanoLayout  ·  标注端  |  Windows x64
   在“门槛封口”选对应的相邻两角。看得清选“可见”。有遮挡时根据门框或墙脚
   选定最合理的位置并标“推测”。点“设为封口”。
   虚线是这个房间在门口的边界，封口两端在规整时固定。点“联看两室”核对两圈。
+  如果 B 室已定稿，A 室闭合后可选“按 B 室主轴预览”。反过来也可以。
+  在 3D 中切换“原稿”“修正后”“叠加”。只改当前房间，点“采用建议”才生效。
+  这项功能限新发的辅助双室包。方向不明确或位移超限时，可保留原稿或独立调整。
   定稿时核对封口端点和依据。每侧必须单独闭合，画不完可留草稿。不要画跨房大外圈。
 • “候选范围”允许相互重叠。需要跨越空处闭合时用“范围封口”。实际画了其他目标，
   在定稿时注明目标并解释。无需猜测看不清的结构。
@@ -83,6 +86,8 @@ bottom separately. You can refine either point. Shift-drag to pan, scroll to zoo
 Close the outline after the last pair. If enabled, preview a Manhattan fit.
 Choose a reference wall and check the angle changes. Keep short and angled walls.
 You can discard or undo. For doorways, outline and finalize each room separately.
+New assisted doorway packages can preview a fit using the opposite room's final
+wall directions. Check the 3D overlay. Both threshold endpoints stay fixed.
 Choose one threshold for each room. Use Visible when clear or Inferred for
 your best estimate. Close each doorway room before finalizing. Candidate scopes
 can overlap. Partial answers with a reason are available for ordinary rooms and

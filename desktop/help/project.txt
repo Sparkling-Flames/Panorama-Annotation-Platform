@@ -81,7 +81,9 @@ oos、unknown。旧 CSV 的 optional 对应 tools。原包的 assist 仅代表�
 从“导出数据”保存个人答卷 JSON 和进度 CSV。活动用时是操作估计，
 不应用来直接认定工时或质量。门洞答卷可在单份复核中“联看两室”，封口用虚线表示。
 每侧定稿须有完整闭环与一条可见或推测的封口。两种依据都记录，按同一规则复核。
-两侧处在同一相机坐标系，保留各自的封口。标注按相机高度归一化，不报告物理墙厚。
+按编号核对门框端点，再看封口夹角、沿门宽的错位和重叠。仅在平行且重叠时
+显示垂直间距。数值以相机高度为单位，不能据此确定物理墙厚。
+从 1.7.0 起新发的辅助双室包允许按另一室定稿的主轴预览。请同步更新两端。
 
 四、多人复核
 ------------
@@ -99,7 +101,20 @@ oos、unknown。旧 CSV 的 optional 对应 tools。原包的 assist 仅代表�
    纳入与排除、失败原因、标记墙段和专家决定。个人完整版本请另从“导出数据”取出。
    这些文件均留在研究者一侧。
 
-五、备份与兼容
+五、质量复核
+------------
+按图片查看同一任务的独立首稿。不同目标、试标与正式、不同标注方式分开计算。
+“移除后变化”表示逐人排除后，成环状态或有效角数变化的次数占比。
+可筛“移除一人有变化”，再看带 * 的记录，核实门槛、短墙或凹口。
+点一份首稿，与其余人的共识对照。再点“排除本人”切回全组。可另叠加原始 GT。
+底面 IoU 是两个轮廓在地面投影上的交并比。它衡量与同伴的重合程度，不能判定对错。
+少于 3 名同伴、同伴未成环或面积不可计算时不记分，空缺不算零。
+按人员查看可比份数和中位数。缺失、异常或中断计时不参与用时中位数。
+“采用过”包括采用后又撤销。点代号可回到相应图片查看每一次的记录。
+“导出全项目报告”保存所有任务组及人员汇总 JSON，包含代号、版本和筛选依据。
+筛选只影响当前查看范围。质量复核不会修改答卷、正式共识或专家版本。
+
+六、备份与兼容
 --------------
 用“备份项目”另存 .panoproj，并在另一位置用“打开项目”核对备份。
 也可关闭项目后完整复制 .panoproj。保留原始发放包和收到的结果文件。
@@ -119,6 +134,10 @@ Keep your project private. Import .panoresult files into the original project.
 In Response details → Coordinates, compare initial and current points. The Input
 column records a drag or two clicks, even after individual points were edited.
 For a doorway, assign one image with two targets and request a threshold in each.
+Update both apps to 1.7.0 for new assisted doorway packages. Each room keeps its
+own threshold even when using the other room's final wall directions.
+In Quality review, compare first submissions with the remaining peers. Floor IoU
+requires a valid ring from at least three peers. Export covers all task groups.
 Use candidate scopes for alternatives. In Group review, compare first submissions
 by target. Inspect corner support and direct walls separately. Mark segments and
 save an open decision or an independent reference. Export saved reviews as JSON.
