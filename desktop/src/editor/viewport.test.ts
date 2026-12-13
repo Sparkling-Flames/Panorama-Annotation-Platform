@@ -5,7 +5,8 @@ import { layout, pan, planLabels, toWorld, toScreen, zoom, unfold, FULL } from "
 const size = { width: 800, height: 500 };
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-8, a + " is not " + b);
 
-test("ED4/RV4 neighbouring plan labels stay separate on a short wall near the right side", () => {
+test("ED4/RV4/ED7 plan labels stay separate at short walls and camera-side notches", () => {
+  const camera = { x: 142, y: 214 };
   for (const points of [
     [
       { x: 222, y: 113 },
@@ -15,14 +16,21 @@ test("ED4/RV4 neighbouring plan labels stay separate on a short wall near the ri
       { x: 208, y: 104 },
       { x: 214, y: 105 },
     ],
+    [
+      { x: 169, y: 187 },
+      { x: 169, y: 194 },
+      { x: 188, y: 194 },
+    ],
   ]) {
-    const offsets = planLabels(points, 320, 225);
-    const [a, b] = offsets.map((d, i) => ({ x: points[i].x + d.x, y: points[i].y + d.y }));
-    assert.ok(Math.abs(a.x - b.x) >= 18 || Math.abs(a.y - b.y) >= 16);
-    for (const label of [a, b])
+    const offsets = planLabels(points, 320, 225, camera);
+    const labels = offsets.map((d, i) => ({ x: points[i].x + d.x, y: points[i].y + d.y - 4 }));
+    for (const label of labels) {
+      assert.ok(labels.every((p) => p === label || Math.abs(p.x - label.x) >= 18 || Math.abs(p.y - label.y) >= 16));
+      assert.ok(Math.hypot(label.x - camera.x, label.y - camera.y) >= 25);
       assert.ok(
-        points.every((p) => Math.abs(p.x - label.x) >= 13 || Math.abs(p.y - (label.y - 4)) >= 13),
+        points.every((p) => Math.abs(p.x - label.x) >= 13 || Math.abs(p.y - label.y) >= 13),
       );
+    }
   }
 });
 
