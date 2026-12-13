@@ -74,7 +74,10 @@ export function assessImage(image: Row[], reviews?: Project["reviews"]) {
         (w) => !w.virtual.length && w.people.some((p) => p.kind === "intervening"),
       ).length,
       changed: people.filter((p) => p.changed).length,
-      counts: [...new Set(people.map((p) => p.corners))].sort((a, b) => a - b),
+      counts: Array.from(
+        Map.groupBy(people, (p) => p.corners),
+        ([corners, votes]) => ({ corners, people: votes.length }),
+      ).sort((a, b) => a.corners - b.corners),
       people,
     };
   });

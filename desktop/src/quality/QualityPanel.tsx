@@ -271,7 +271,7 @@ export function QualityPanel({ project, rows, t, lang, inspect, study, download 
                 <div className="qr-task qr-label">
                   <span>{t("图片与目标", "Image and target")}</span>
                   <span>{t("独立首稿", "Eligible")}</span>
-                  <span>{t("个人角数", "Corners")}</span>
+                  <span>{t("角数 × 人数", "Corners × n")}</span>
                   <span>{t("全组共识", "Group")}</span>
                   <span>{t("移除后变化", "Changed")}</span>
                 </div>
@@ -291,7 +291,7 @@ export function QualityPanel({ project, rows, t, lang, inspect, study, download 
                       </small>
                     </span>
                     <span>{g.people.length}</span>
-                    <span>{g.counts.join(" / ") || "—"}</span>
+                    <span>{g.counts.map((c) => c.corners + "×" + c.people).join(" ") || "—"}</span>
                     <span>
                       {g.corners
                         ? g.corners + t(" 角", " corners")
