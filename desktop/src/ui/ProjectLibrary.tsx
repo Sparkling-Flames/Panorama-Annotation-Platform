@@ -22,6 +22,7 @@ import type { Row } from "../project/index.ts";
 type Props = Pick<Project, "groundTruth" | "reviews"> & {
   lang: Lang;
   study: (taskId: string) => void;
+  inspect: (row: Row, recordId: string) => void;
   addGT: () => void;
   t: Text;
   assets: Asset[];
@@ -43,6 +44,7 @@ export function ProjectLibrary({
   groundTruth,
   reviews,
   study,
+  inspect,
   addGT,
 }: Props) {
   const [index, compare] = useState<number>();
@@ -244,6 +246,7 @@ export function ProjectLibrary({
           count={visible.length}
           navigate={compare}
           study={study}
+          inspect={inspect}
         />
       )}
       {image && (

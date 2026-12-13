@@ -217,6 +217,31 @@
   background: #0c1426;
   isolation: isolate;
 }
+.photo-peek {
+  user-select: none;
+  touch-action: none;
+}
+.pe-main:has(.photo-peek[aria-pressed="true"]) .pe-panorama {
+  pointer-events: none;
+}
+.pe-main:has(.photo-peek[aria-pressed="true"])
+  .pe-panorama
+  :is(.pe-anchor, .pe-drawing, .pe-overlay, .pe-ghost, .pe-cursor) {
+  visibility: hidden;
+}
+.pe-status .photo-peek {
+  font-size: 12px;
+  margin-right: 6px;
+}
+.pe-status .photo-peek[aria-pressed="true"] {
+  color: white;
+  background: #293c61;
+}
+@container pe-main (max-width: 805px) {
+  .photo-peek span {
+    display: none;
+  }
+}
 .pe-panorama > svg,
 .pe-plan > svg,
 .pe-loupe,

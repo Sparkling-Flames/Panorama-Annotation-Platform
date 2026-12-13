@@ -162,6 +162,7 @@ function Plan({
     visible.map((p) => ({ x: x(p.x), y: y(p.z) })),
     width,
     height,
+    { x: x(0), y: y(0) },
   );
   const room = primary?.room;
   const closure = room?.closure;
@@ -204,6 +205,15 @@ function Plan({
             py = y(z);
           return (
             <MarkButton key={i} plan mark={m} select={select} t={t}>
+              {labelsAt[i].leader && (
+                <line
+                  className="em-leader"
+                  x1={px}
+                  y1={py}
+                  x2={px + labelsAt[i].x}
+                  y2={py + labelsAt[i].y - 4}
+                />
+              )}
               <circle cx={px} cy={py} r="10" fill="transparent" />
               <circle className="em-end" cx={px} cy={py} r="4" />
               <text x={px + labelsAt[i].x} y={py + labelsAt[i].y}>

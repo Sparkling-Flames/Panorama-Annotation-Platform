@@ -5,8 +5,17 @@ import { sampleWall, surfaces, thresholdDifference, type Room } from "./projecti
 import type { Ring } from "../model.ts";
 import { ENGINE_VERSION, fit, unproject } from "../geometry/index.ts";
 import { recordPreview } from "../core/history.ts";
-import { Box3, Group, Line, LineDashedMaterial, Mesh, PerspectiveCamera, Raycaster, Vector3 } from "three";
-import { buildModel, modelDistance } from "./scene.ts";
+import {
+  Box3,
+  Group,
+  Line,
+  LineDashedMaterial,
+  Mesh,
+  PerspectiveCamera,
+  Raycaster,
+  Vector3,
+} from "three";
+import { buildModel, modelDistance, pickModel } from "./scene.ts";
 
 const room = [0.125, 0.375, 0.625, 0.875].reduce<Ring>(
   (r, u) => addPair(r, { u, v: 0.25 }, { u, v: 0.75 }),
@@ -133,9 +142,15 @@ test("ED7 a visible rear corner can be picked through a wireframe, not a solid w
     const group = new Group();
     const objects = buildModel(group, { room: shape, mode, selection: null }, undefined, 3);
     group.updateMatrixWorld();
-    const hit = ray.intersectObjects(objects, false)[0].object.userData.pick;
+    const hit = pickModel(ray, objects, 0.005)!;
     if (mode === "white") assert.equal(hit.part, "wall");
-    else assert.deepEqual(hit, { id: room.pairs[0].id, part: "bottom" });
+    else {
+      assert.deepEqual(hit, { id: room.pairs[0].id, part: "bottom" });
+      const middle = new Raycaster(eye, new Vector3(-1, 0, 0));
+      assert.equal(pickModel(middle, objects, 0.005), undefined);
+      middle.ray.direction.set(-1, -1 / (4 * Math.abs(x)), 0).normalize();
+      assert.equal(pickModel(middle, objects, 0.005)?.part, "wall");
+    }
   }
 });
 

@@ -5,7 +5,7 @@ import type { Preview, Ring, UV } from "../model.ts";
 import { closureText } from "../editor/shared.tsx";
 import { degrees, edgeName } from "../editor/fitComparison.ts";
 import type { Row } from "../project/index.ts";
-import { methodOf } from "../project/method.ts";
+import { isReplay, methodOf } from "../project/method.ts";
 import { completionLabel, Modal, type Text } from "../ui/common.tsx";
 import { actionName, duration, kind, methodLabel, target } from "./labels.ts";
 
@@ -55,6 +55,7 @@ export function Details(props: Props) {
 function Summary({ t, record, row, reason, current, stageTitle }: Props) {
   const { revision: rev } = record;
   const { task, manifest } = row;
+  const replay = isReplay(manifest);
   const { sessions } = rev.effort;
   const parts = [
     duration(rev, t),
@@ -64,6 +65,14 @@ function Summary({ t, record, row, reason, current, stageTitle }: Props) {
   return (
     <div className="stack">
       {reason && <p className="tip warn">{reason}</p>}
+      {replay && (
+        <p className="tip">
+          {t(
+            "仅供本机回放。转换记录不代表原始发放或本人确认，不能重发或退回修订。",
+            "Local replay only. Conversion records do not establish original issue or consent. Resend and feedback are unavailable.",
+          )}
+        </p>
+      )}
       <dl className="rv-grid">
         <dt>{t("参与者", "Participant")}</dt>
         <dd>{manifest.participantId}</dd>
@@ -97,7 +106,7 @@ function Summary({ t, record, row, reason, current, stageTitle }: Props) {
         <dd>{rev.previews.length || t("无", "None")}</dd>
         <dt>{t("定稿时间", "Finalized")}</dt>
         <dd>{rev.createdAt}</dd>
-        <dt>{t("收到时间", "Received")}</dt>
+        <dt>{replay ? t("回放导入时间", "Replay import") : t("收到时间", "Received")}</dt>
         <dd>{record.receivedAt}</dd>
       </dl>
       {task.instruction && (

@@ -1,17 +1,18 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Users, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Users, X } from "lucide-react";
 import type { Asset, Row } from "../contracts.ts";
 import type { Lang } from "../model.ts";
-import { selectTeam } from "../consensus/selection.ts";
+import type { Comparison } from "../consensus/types.ts";
 import { referenceRing, type Project, type GroundTruth } from "../project/model.ts";
 import { FULL } from "../editor/viewport.ts";
+import { PhotoPeek } from "../editor/shared.tsx";
 import { media } from "../ui/bridge.ts";
 import { Overlay, type Text } from "../ui/common.tsx";
-import { methodOptions, receiptLabel, toolHistory } from "../review/labels.ts";
-import { methodOf, methodsByTask } from "../project/method.ts";
+import { kind, methodOptions, receiptLabel, target, toolHistory } from "../review/labels.ts";
+import { methodOf } from "../project/method.ts";
 import { targetLabel } from "../spaces.ts";
 import { outline, Panorama, ZoomControls, type Outline } from "./OverlayView.tsx";
-import { currentFilter, useComparison } from "./useComparison.ts";
+import { imageTargets, useComparison } from "./useComparison.ts";
 import "./imageCompare.css";
 
 type Props = {
@@ -25,7 +26,27 @@ type Props = {
   count: number;
   navigate: (i?: number) => void;
   study: (taskId: string) => void;
+  inspect: (row: Row, recordId: string) => void;
 };
+
+function participation(c: Comparison, row: Row, id: string, t: Text) {
+  const vote = c.inputs.find((v) => v.assignmentId === row.task.id);
+  if (vote)
+    return vote.recordId === id
+      ? t("已纳入 · 独立首稿", "Included · independent first submission")
+      : t("未纳入 · 同一分配的首稿已纳入", "Excluded · the first submission is included");
+  const item = c.excluded.find((v) => v.assignmentId === row.task.id);
+  if (!item) return t("未参与此任务", "Outside this task");
+  if (item.recordId && item.recordId !== id)
+    return t(
+      "未纳入 · 该版本并非选用分支的首稿",
+      "Excluded · not the chosen branch’s first submission",
+    );
+  const method = methodOf(row);
+  if (item.code === "condition" && (method === "unknown" || method === "oos"))
+    return t("未纳入 · 历史标注方式未明", "Excluded · unknown historical method");
+  return t("未纳入 · ", "Excluded · ") + t(...(item.reason.split(" / ") as [string, string]));
+}
 
 function Plan({ layers, t }: { layers: Outline[]; t: Text }) {
   const points = layers.flatMap((l) => l.room.points).filter((p) => p !== null);
@@ -74,24 +95,13 @@ export function ImageCompare({
   count,
   navigate,
   study,
+  inspect,
 }: Props) {
   const imageRows = useMemo(
     () => rows.filter((r) => r.task.media.id === asset.id),
     [rows, asset.id],
   );
-  const tasks = useMemo(() => {
-    const methods = methodsByTask(imageRows);
-    const jobs = new Map(
-      imageRows.filter((r) => !r.task.source).map((r) => [r.task.taskId, r.task]),
-    );
-    return [...jobs.values()]
-      .map((job) => {
-        const filter = currentFilter(reviews, job);
-        const n = jobs.size > 1 ? selectTeam(imageRows, job.taskId, filter).N : 0;
-        return { ...job, filter, n, method: methods.get(job.taskId)! };
-      })
-      .sort((a, b) => b.n - a.n);
-  }, [imageRows, reviews]);
+  const tasks = useMemo(() => imageTargets(imageRows, reviews), [imageRows, reviews]);
   const [taskId, choose] = useState(tasks[0]?.taskId ?? "");
   const job = tasks.find((j) => j.taskId === taskId);
   const { value: c, error } = useComparison(taskId, job?.filter ?? {});
@@ -106,6 +116,7 @@ export function ImageCompare({
       imageRows
         .flatMap((r) =>
           r.receipts.map((receipt) => ({
+            row: r,
             person: r.manifest.participantId,
             method: methodOf(r),
             task: r.task,
@@ -117,6 +128,8 @@ export function ImageCompare({
   );
   const visible = answers.filter((a) => !method || a.method === method);
   const current = visible.find((a) => a.receipt.recordId === record);
+  const decision = c?.filter.targets?.[record];
+  const classified = decision && tasks.find((j) => j.taskId === decision);
   const included = new Set(c?.inputs.map((i) => i.recordId));
   const layers = useMemo(() => {
     const result: Outline[] = [];
@@ -168,10 +181,7 @@ export function ImageCompare({
               className="field"
               aria-label={t("共识任务", "Consensus task")}
               value={taskId}
-              onChange={(e) => {
-                choose(e.target.value);
-                pick("");
-              }}
+              onChange={(e) => choose(e.target.value)}
             >
               {tasks.map((j) => (
                 <option key={j.taskId} value={j.taskId}>
@@ -225,22 +235,44 @@ export function ImageCompare({
               </button>
             )}
             <span className="em-spacer" />
+            <PhotoPeek t={t} />
             <ZoomControls view={view} setView={setView} t={t} />
           </div>
           <Panorama src={media(asset.id)} view={view} setView={setView} layers={layers} t={t} />
           <footer>
-            <span>
-              {current && c && !included.has(record)
-                ? t(
-                    "该份标注未参与当前共识，仅供对照",
-                    "This response is outside the current consensus.",
-                  )
-                : t(
-                    "点击图层切换，滚轮缩放，拖动平移",
-                    "Toggle layers · Scroll to zoom · Drag to pan",
+            {current ? (
+              <>
+                <span className="ic-reason">
+                  <b>{current.person}</b>
+                  {c && <span>{participation(c, current.row, record, t)}</span>}
+                  <span className="ic-target">
+                    {targetLabel(current.task)} ·{" "}
+                    {target(current.receipt.revision, t, current.row.manifest.tasks)}
+                  </span>
+                  {decision && (
+                    <span>
+                      {t("专家分类 · ", "Expert classification · ")}
+                      {classified
+                        ? targetLabel(classified)
+                        : decision === "unsuitable"
+                          ? t("不适用", "Unsuitable")
+                          : t("未分类", "Unclassified")}
+                    </span>
                   )}
-            </span>
-            {gt && (
+                </span>
+                <button className="btn small" onClick={() => inspect(current.row, record)}>
+                  {t("查看原答", "Open response")} <ArrowUpRight />
+                </button>
+              </>
+            ) : (
+              <span>
+                {t(
+                  "点击图层切换，滚轮缩放，拖动平移",
+                  "Toggle layers · Scroll to zoom · Drag to pan",
+                )}
+              </span>
+            )}
+            {!current && gt && (
               <span className="clip" title={gt.source}>
                 {t("图片级 GT", "Image GT")} · {gt.source}
               </span>
@@ -263,7 +295,7 @@ export function ImageCompare({
             value={method}
             onChange={(e) => {
               setMethod(e.target.value);
-              pick("");
+              if (e.target.value && e.target.value !== current?.method) pick("");
             }}
           >
             <option value="">
@@ -281,15 +313,16 @@ export function ImageCompare({
           </select>
           <div className="ic-list">
             {!visible.length && <p>{t("暂无回件", "No responses")}</p>}
-            {visible.map(({ receipt, person, task, method }) => {
+            {visible.map(({ row, receipt, person, task, method }) => {
               const { recordId: id, revision: rev } = receipt;
-              const name = receiptLabel(receipt, t);
+              const version = row.receipts.length > 1 ? receiptLabel(receipt, t) : kind(rev, t);
+              const name = version + " · " + targetLabel(task);
               return (
                 <button
                   aria-label={t("查看标注 ", "View response ") + person}
                   key={id}
                   aria-pressed={record === id}
-                  title={name + " · " + targetLabel(task) + " · " + id}
+                  title={name + " · " + id}
                   onClick={() => pick(id === record ? "" : id)}
                 >
                   <div className="ic-name">
@@ -303,7 +336,6 @@ export function ImageCompare({
                   <small className="clip">
                     {method === "tools" ? toolHistory(rev.previews, t) + " · " : ""}
                     {name}
-                    {task.taskId !== taskId && " · " + targetLabel(task)}
                   </small>
                   <small>
                     {rev.outcome === "unable"

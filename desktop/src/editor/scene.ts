@@ -78,7 +78,7 @@ export function buildModel(
   texture: T.Texture | undefined,
   extent: number,
 ) {
-  const picks: T.Mesh[] = [];
+  const picks: (T.Mesh | T.Line)[] = [];
   const radius = extent * 0.019;
   const sphere = new T.SphereGeometry(radius, 12, 10);
   const marker = new T.BoxGeometry(radius * 1.4, radius * 1.4, radius * 1.4);
@@ -100,16 +100,17 @@ export function buildModel(
           opacity: ceiling ? 0.17 : other ? 0.55 : 1,
           depthWrite: !ceiling && !other,
         });
-  function selectable(mesh: T.Mesh, id: string, part: Selection["part"]) {
+  function selectable(mesh: T.Mesh | T.Line, id: string, part: Selection["part"]) {
     mesh.userData.pick = { id, part };
     group.add(mesh);
     picks.push(mesh);
   }
-  function line(points: T.Vector3[], material: T.LineBasicMaterial) {
+  function line(points: T.Vector3[], material: T.LineBasicMaterial, wall?: string) {
     const l = new T.Line(new T.BufferGeometry().setFromPoints(points), material);
     if (material instanceof T.LineDashedMaterial) l.computeLineDistances();
     l.renderOrder = material.depthTest ? 1 : 4;
-    group.add(l);
+    if (wall) selectable(l, wall, "wall");
+    else group.add(l);
   }
   function face(points: T.Vector3[], material: T.Material) {
     const g = new T.BufferGeometry().setFromPoints(points);
@@ -149,11 +150,11 @@ export function buildModel(
         u = at(a, true),
         v = at(b, true);
       const picked = layer === "active" && selection?.part === "wall" && selection.id === id;
-      line([p, q], picked ? outlines : stroke);
-      line([u, v], picked ? outlines : stroke);
-      if (!ghost) {
+      const wire = layer === "active" && mode === "wire" ? id : undefined;
+      line([p, q], picked ? outlines : stroke, wire);
+      line([u, v], picked ? outlines : stroke, wire);
+      if (!ghost && mode !== "wire") {
         const wall = face([p, q, u, u, q, v], normal);
-        wall.visible = mode !== "wire";
         if (other) group.add(wall);
         else selectable(wall, id, "wall");
       }
@@ -187,6 +188,15 @@ export function buildModel(
   return picks;
 }
 
+export function pickModel(ray: T.Raycaster, picks: ReturnType<typeof buildModel>, pixel: number) {
+  ray.params.Line.threshold = pixel * 4;
+  const hits = ray.intersectObjects(picks, false);
+  // In wire mode a visible endpoint wins over an edge crossing it. Solid
+  // models have only meshes in the pick list, so the nearer wall occludes it.
+  return (hits.find((h) => h.object instanceof T.Mesh) ?? hits[0])?.object.userData.pick as
+    Selection | undefined;
+}
+
 export function createScene(
   canvas: HTMLCanvasElement,
   src: string,
@@ -214,7 +224,7 @@ export function createScene(
     requested = false;
   let current: SceneData | undefined;
   let texture: T.Texture | undefined;
-  let picks: T.Mesh[] = [];
+  let picks: ReturnType<typeof buildModel> = [];
   let down: { x: number; y: number } | undefined;
   function draw() {
     if (!active || !available) return;
@@ -303,8 +313,11 @@ export function createScene(
       ),
       camera,
     );
-    const hit = ray.intersectObjects(picks, false)[0];
-    if (hit) onSelect(hit.object.userData.pick);
+    const halfHeight =
+      camera.position.distanceTo(controls.target) *
+      Math.tan(T.MathUtils.degToRad(camera.getEffectiveFOV() / 2));
+    const hit = pickModel(ray, picks, (2 * halfHeight) / b.height);
+    if (hit) onSelect(hit);
   }
   function lost(e: Event) {
     e.preventDefault();

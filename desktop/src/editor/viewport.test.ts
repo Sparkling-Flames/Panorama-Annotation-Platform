@@ -25,7 +25,11 @@ test("ED4/RV4/ED7 plan labels stay separate at short walls and camera-side notch
     const offsets = planLabels(points, 320, 225, camera);
     const labels = offsets.map((d, i) => ({ x: points[i].x + d.x, y: points[i].y + d.y - 4 }));
     for (const label of labels) {
-      assert.ok(labels.every((p) => p === label || Math.abs(p.x - label.x) >= 18 || Math.abs(p.y - label.y) >= 16));
+      assert.ok(
+        labels.every(
+          (p) => p === label || Math.abs(p.x - label.x) >= 18 || Math.abs(p.y - label.y) >= 16,
+        ),
+      );
       assert.ok(Math.hypot(label.x - camera.x, label.y - camera.y) >= 25);
       assert.ok(
         points.every((p) => Math.abs(p.x - label.x) >= 13 || Math.abs(p.y - label.y) >= 13),

@@ -7,9 +7,8 @@ import type { Lang } from "../model.ts";
 import { atReview, type Project, type ReviewPlan } from "../project/model.ts";
 import { rows as projectRows } from "../project/rows.ts";
 import { targetLabel } from "../spaces.ts";
-import { methodsByTask } from "../project/method.ts";
 import { methodLabel } from "../review/labels.ts";
-import { currentFilter, useComparison } from "./useComparison.ts";
+import { currentFilter, imageTargets, useComparison } from "./useComparison.ts";
 import { Modal, type Text } from "../ui/common.tsx";
 import { DecisionSheet, SavedReference } from "./DecisionSheet.tsx";
 import { EvidenceMap } from "./EvidenceMap.tsx";
@@ -34,18 +33,22 @@ type Sheet = "version" | "filter" | "save" | "reference" | "leave" | null;
 type Edge = [string, string];
 
 export function Study({ initialTask, project, rows, lang, t, exit, open, save, download }: Props) {
-  const { byTask, jobs, methods } = useMemo(() => {
+  const { byTask, images } = useMemo(() => {
     const byTask = new Map(rows.map(({ task }) => [task.taskId, task]));
-    return {
-      byTask,
-      jobs: [...byTask.values()].filter((task) => !task.source),
-      methods: methodsByTask(rows),
-    };
+    const jobs = [...byTask.values()].filter((task) => !task.source);
+    return { byTask, images: [...new Set(jobs.map((j) => j.media.id))] };
   }, [rows]);
-  const [taskId, choose] = useState(initialTask || jobs[0].taskId);
-  const job = byTask.get(taskId)!;
+  const forImage = (id: string) =>
+    imageTargets(
+      rows.filter((r) => r.task.media.id === id),
+      project.reviews,
+    );
+  const [taskId, choose] = useState(() => initialTask ?? forImage(images[0])[0].taskId);
+  const image = byTask.get(taskId)!.media.id;
+  const jobs = useMemo(() => forImage(image), [rows, image, project.reviews]);
+  const job = jobs.find((j) => j.taskId === taskId)!;
   const [version, setVersion] = useState("");
-  const [filter, setFilter] = useState(() => currentFilter(project.reviews, job));
+  const [filter, setFilter] = useState(job.filter);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [edits, change] = useState<Adjustment[]>([]);
   const [marked, mark] = useState<Edge[]>([]);
@@ -69,6 +72,9 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
   const pins: Edge[] = saved ? saved.inspected.map((w) => [w.a, w.b]) : marked;
   const pending = !saved && (edits.length > 0 || pins.length > 0 || touched);
   const dirty = pending || sheet === "save" || sheet === "filter";
+  const back = initialTask
+    ? t("返回按图对照", "Back to comparison")
+    : t("返回项目", "Back to project");
   useEffect(() => {
     window.pano.dirty(dirty);
     return () => window.pano.dirty(false);
@@ -78,7 +84,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
       <div className="ev-toolbar" role="status">
         <button className="btn" onClick={exit}>
           <ArrowLeft />
-          {t("返回项目", "Back to project")}
+          {back}
         </button>
         {error || t("正在对齐首稿的上下墙角…", "Matching corners across first submissions…")}
       </div>
@@ -134,7 +140,6 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
   }
   const close = () => setSheet(null);
   const imageNames = new Map(project.assets.map((asset) => [asset.id, asset.name]));
-  const images = Array.from(new Set(jobs.map((j) => j.media.id)));
   const view = (id: string) =>
     navigate(() => {
       choose(id);
@@ -144,11 +149,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
   return (
     <section className="ev-study">
       <div className="ev-toolbar">
-        <button
-          className="icon-btn"
-          aria-label={t("返回项目", "Back to project")}
-          onClick={() => navigate(exit)}
-        >
+        <button className="icon-btn" aria-label={back} title={back} onClick={() => navigate(exit)}>
           <ArrowLeft />
         </button>
         <h3>
@@ -160,7 +161,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
           value={job.media.id}
           aria-label={t("复核全景", "Review image")}
           title={imageNames.get(job.media.id)}
-          onChange={(e) => view(jobs.find((j) => j.media.id === e.target.value)!.taskId)}
+          onChange={(e) => view(forImage(e.target.value)[0].taskId)}
         >
           {images.map((id) => (
             <option key={id} value={id}>
@@ -174,15 +175,14 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
           aria-label={t("复核目标", "Review target")}
           onChange={(e) => view(e.target.value)}
         >
-          {jobs
-            .filter((j) => j.media.id === job.media.id)
-            .map((j) => (
-              <option key={j.taskId} value={j.taskId}>
-                {targetLabel(j)} ·{" "}
-                {j.purpose === "trial" ? t("试标", "Trial") : t("正式", "Formal")} ·{" "}
-                {methodLabel(methods.get(j.taskId)!, t)} · {j.taskId.slice(0, 5)}
-              </option>
-            ))}
+          {jobs.map((j) => (
+            <option key={j.taskId} value={j.taskId}>
+              {targetLabel(j)} · {j.purpose === "trial" ? t("试标", "Trial") : t("正式", "Formal")}{" "}
+              · {methodLabel(j.method, t)} ·{" "}
+              {jobs.length > 1 && t("默认 " + j.n + " 人 · ", "Default " + j.n + " · ")}
+              {j.taskId.slice(0, 5)}
+            </option>
+          ))}
         </select>
         <select
           className="field ev-version"
@@ -192,7 +192,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
             const id = e.target.value;
             navigate(() => {
               setVersion(id);
-              if (!id) setFilter(currentFilter(project.reviews, job));
+              if (!id) setFilter(job.filter);
             });
           }}
         >
@@ -293,7 +293,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
       )}
       <div className="ev-columns">
         <TeamList
-          method={methods.get(taskId)!}
+          method={job.method}
           c={c}
           byTask={byTask}
           person={viewer}

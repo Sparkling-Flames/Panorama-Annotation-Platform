@@ -162,6 +162,7 @@ type PreviewProps = Common & {
   bearing?: number;
   adopted?: Preview;
   follow: RefObject<((point: UV) => void) | null>;
+  lockedU?: number;
   point: UV;
   fallback: UV;
   onPick: (uv: UV) => void;
@@ -177,6 +178,7 @@ export function PreviewPane({
   bearing,
   adopted,
   follow,
+  lockedU,
   point,
   fallback,
   onPick,
@@ -197,6 +199,7 @@ export function PreviewPane({
   );
   const [aligned, setAligned] = useState(true);
   const [hover, setHover] = useState<UV>();
+  const cursor = hover ?? fallback;
   const otherEvidence = common.companion?.ring.closure?.evidence;
   const difference =
     common.companion && tab !== "loupe" && thresholdDifference(common.room, common.companion);
@@ -213,7 +216,9 @@ export function PreviewPane({
       ? readOnly
         ? t("选择端点查看细节", "Select an endpoint for details")
         : add
-          ? t("移动鼠标查看局部细节", "Move over the panorama for detail")
+          ? lockedU === undefined
+            ? t("移动鼠标查看局部细节", "Move over the panorama for detail")
+            : t("已锁定 X · 点击确定墙脚高度", "X locked · click to set the floor height")
           : t("点击微调选中端点", "Click to refine the selected point")
       : t("地面水平 · 墙高由端点推算 · 相机高为 1", "Level floor · estimated heights · camera = 1");
 
@@ -261,7 +266,8 @@ export function PreviewPane({
         {tab === "loupe" && (
           <Loupe
             {...common}
-            point={add ? (hover ?? fallback) : point}
+            point={add ? { u: lockedU ?? cursor.u, v: cursor.v } : point}
+            locked={lockedU !== undefined}
             scale={Math.max(960, width * 3)}
             onPick={onPick}
           />

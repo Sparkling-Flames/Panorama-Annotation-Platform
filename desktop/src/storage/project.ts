@@ -24,6 +24,7 @@ import {
 import { exportData, feedback, issue, progressCSV, receive, resolve } from "../project/index.ts";
 import { checkDecisions, decide, exportReviews } from "../project/decisions.ts";
 import { checkGT, matchGT } from "../project/groundTruth.ts";
+import { isReplay } from "../project/method.ts";
 import type { Project, ReviewPlan } from "../project/model.ts";
 import { checkLinks } from "../project/receive.ts";
 import { checkSelectedRooms, rows } from "../project/rows.ts";
@@ -301,6 +302,9 @@ export class ProjectFile {
   }
 
   private publish(packs: Manifest[], directory: string, register: boolean): string[] {
+    // Resends and feedback packages both inherit the original notice.
+    if (packs.some(isReplay))
+      throw new Error("历史回放仅供本机复核，不能发放 / Local replay packages cannot be issued");
     const root = absolute(directory);
     const stage = mkdtempSync(join(root, ".panotask-"));
     const published: string[] = [];

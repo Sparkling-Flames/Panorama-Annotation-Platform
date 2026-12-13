@@ -61,12 +61,12 @@ export function cornerLabels(pairs: Pair[], w: number, h: number) {
 
 // Prefer the outward quadrant, moving text only when a nearby corner or label blocks it.
 type Pixel = { x: number; y: number };
-export function planLabels(points: (Pixel | null)[], width: number, height: number) {
+export function planLabels(points: (Pixel | null)[], width: number, height: number, camera: Pixel) {
   const placed: Pixel[] = [];
   return points.map((p) => {
-    if (!p) return { x: 0, y: 0 };
+    if (!p) return { x: 0, y: 0, leader: false };
     const dx = p.x < width / 2 ? -14 : 14;
-    const dy = p.y < height / 2 ? -11 : 11;
+    const dy = p.y < height / 2 ? -14 : 14;
     const candidates = [
       [dx, dy],
       [-dx, dy],
@@ -77,21 +77,24 @@ export function planLabels(points: (Pixel | null)[], width: number, height: numb
       [-21, 0],
       [21, 0],
     ];
-    const [x, y] =
-      candidates.find(([a, b]) => {
-        const cx = p.x + a,
-          cy = p.y + b;
-        return (
-          cx >= 9 &&
-          cx <= width - 9 &&
-          cy >= 8 &&
-          cy <= height - 8 &&
-          points.every((q) => !q || Math.abs(q.x - cx) >= 13 || Math.abs(q.y - cy) >= 13) &&
-          placed.every((q) => Math.abs(q.x - cx) >= 18 || Math.abs(q.y - cy) >= 16)
-        );
-      }) ?? candidates[0];
+    const fits = ([a, b]: number[]) => {
+      const cx = p.x + a,
+        cy = p.y + b;
+      return (
+        cx >= 9 &&
+        cx <= width - 9 &&
+        cy >= 8 &&
+        cy <= height - 8 &&
+        Math.hypot(cx - camera.x, cy - camera.y) >= 25 &&
+        points.every((q) => !q || Math.abs(q.x - cx) >= 13 || Math.abs(q.y - cy) >= 13) &&
+        placed.every((q) => Math.abs(q.x - cx) >= 18 || Math.abs(q.y - cy) >= 16)
+      );
+    };
+    // At a tight return, try a second ring and connect that label back to its corner.
+    const near = candidates.find(fits);
+    const [x, y] = near ?? candidates.map(([a, b]) => [2 * a, 2 * b]).find(fits) ?? candidates[0];
     placed.push({ x: p.x + x, y: p.y + y });
-    return { x, y: y + 4 }; // SVG text uses the baseline.
+    return { x, y: y + 4, leader: !near }; // SVG text uses the baseline.
   });
 }
 

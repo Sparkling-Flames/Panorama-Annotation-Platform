@@ -46,6 +46,7 @@ export function Plan({
     room.points.map((p) => p && { x: x(p), y: y(p) }),
     w,
     h,
+    { x: cx, y: cy },
   );
   function shape(r: Room, layer: "primary" | "ghost" | "companion") {
     const active = layer === "primary";
@@ -90,6 +91,9 @@ export function Plan({
                   : undefined
               }
             >
+              {active && labelsAt[i].leader && (
+                <line className="pe-leader" x2={labelsAt[i].x} y2={labelsAt[i].y - 4} />
+              )}
               {layer === "companion" ? (
                 <rect className="pe-end" x="-3.5" y="-3.5" width="7" height="7" />
               ) : (

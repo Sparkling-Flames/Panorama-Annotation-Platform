@@ -3,7 +3,7 @@ import { Eye, PackageOpen, SlidersHorizontal } from "lucide-react";
 import { targetLabel } from "../spaces.ts";
 import type { Project } from "../project/model.ts";
 import type { Row } from "../project/index.ts";
-import { methodOf } from "../project/method.ts";
+import { isReplay, methodOf } from "../project/method.ts";
 import { methodOptions } from "../review/labels.ts";
 import { completionLabel, Modal, Thumbnail, type Text } from "./common.tsx";
 
@@ -42,6 +42,7 @@ export function Assignments({
   const { person, batch, asset, method, status } = filters;
   const methods = methodOptions(t);
   const [detail, setDetail] = useState<Row>();
+  const replay = detail && isReplay(detail.manifest);
   const opts = {
     pending: t("未回传", "No return"),
     reported: t("报告未完成", "Reported unfinished"),
@@ -265,17 +266,19 @@ export function Assignments({
                   ? t("恢复分配", "Enable")
                   : t("停用此分配", "Disable assignment")}
               </button>
-              <button
-                className="btn primary"
-                disabled={detail.status === "disabled"}
-                onClick={() => {
-                  resend(detail.manifest.packageId);
-                  setDetail(undefined);
-                }}
-              >
-                <PackageOpen />
-                {t("重发原包", "Resend package")}
-              </button>
+              {!replay && (
+                <button
+                  className="btn primary"
+                  disabled={detail.status === "disabled"}
+                  onClick={() => {
+                    resend(detail.manifest.packageId);
+                    setDetail(undefined);
+                  }}
+                >
+                  <PackageOpen />
+                  {t("重发原包", "Resend package")}
+                </button>
+              )}
             </>
           }
         >
@@ -304,10 +307,15 @@ export function Assignments({
             )}
             {detail.reason && <div className="tip warn">{detail.reason}</div>}
             <p className="hint">
-              {t(
-                "重发会导出同一人整份原包。停用只影响项目端的回收状态，无法收回已发出的图片。",
-                "Resending recreates this participant’s full package. Disabling changes import status only. It cannot recall images.",
-              )}
+              {replay
+                ? t(
+                    "历史回放仅供本机复核，不能重发或退回修订。新任务请从全景素材另行分配。",
+                    "Local replay only. Resend and feedback are unavailable. Assign new tasks from Images.",
+                  )
+                : t(
+                    "重发会导出同一人整份原包。停用只影响项目端的回收状态，无法收回已发出的图片。",
+                    "Resending recreates this participant’s full package. Disabling changes import status only. It cannot recall images.",
+                  )}
             </p>
           </div>
         </Modal>

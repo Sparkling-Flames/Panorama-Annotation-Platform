@@ -47,7 +47,7 @@ import {
 import { accept, commit, discard, pending, recordPreview, redo, undo } from "../core/history.ts";
 import { surfaces } from "./projections.ts";
 import { FULL, zoom } from "./viewport.ts";
-import { labels, Tool, type Common } from "./shared.tsx";
+import { labels, PhotoPeek, Tool, type Common } from "./shared.tsx";
 import { Panorama } from "./Panorama.tsx";
 import { CornerStrip, PreviewPane } from "./Panels.tsx";
 import { Inspector } from "./Inspector.tsx";
@@ -612,6 +612,7 @@ export function Editor({
             </Tool>
           )}
           <span className="pe-grow" />
+          <PhotoPeek t={t} />
           <Tool
             label={t("缩小", "Zoom out")}
             disabled={view.zoom <= 1}
@@ -655,6 +656,7 @@ export function Editor({
           bearing={planFit?.options.method === "straighten" ? planFit.angle : undefined}
           adopted={!preview && !showBoth ? applied : undefined}
           follow={follow}
+          lockedU={sameX ? upper?.u : undefined}
           point={selectedPoint ?? upper ?? view}
           fallback={upper ?? view}
           onPick={(point) => {

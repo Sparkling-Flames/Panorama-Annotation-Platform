@@ -310,7 +310,7 @@ test("RV5 从多人复核进入原答，只读回看固定记录，避免改变�
     onBack: vi.fn(),
     onResolve: vi.fn(),
     onFeedback: vi.fn(),
-    inStudy: true,
+    openedFrom: "study" as const,
     initialRecordId: "record-first",
   };
   const ui = render(<Review {...props} row={row} />);

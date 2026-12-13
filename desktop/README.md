@@ -27,6 +27,7 @@ npm.cmd run test:portable
 | 曼哈顿辅助 | [投影](src/geometry/projection.ts) · [建议与回放](src/geometry/fit.ts) · [几何检查](src/geometry/validation.ts) | 新请求走 `suggest`，回放走记录的 `fit`。保留角的数量、顺序、身份与原始端点 |
 | 门洞、候选空间 | [空间关系](src/spaces.ts) · [空间校验](src/validation/spaces.ts) · [目标选择](src/allocation/SpacePicker.tsx) | 选定范围和封口属于对应空间。重复轮廓比较不改写作答 |
 | 制包、收件和选稿 | [发放](src/project/issue.ts) → [导入](src/project/receive.ts) → [冲突与选稿](src/project/rows.ts) → [导出](src/project/exports.ts) | [版本末端](src/revisions.ts)按父子关系判断。同号异稿需要按记录身份区分 |
+| 按图对照 | [图片视图](src/evidence/ImageCompare.tsx) · [同图任务与比较](src/evidence/useComparison.ts) · [标注方式](src/project/method.ts) | 两个入口共用 `imageTargets` 和首稿资格规则。浏览状态只留在当前项目界面，查阅原答按 `recordId` 定位 |
 | 复核与专家版本 | [回件界面](src/review/Review.tsx) · [证据界面](src/evidence/Study.tsx) · [共识](src/consensus/) · [决策](src/project/decisions.ts) | 独立稿、共识和专家副本分别保存。新增显示项不应改变选稿逻辑 |
 
 [点位和轮廓](src/model.ts)以归一化全景坐标保存。向下拖画的上下点共用经度，独立点击则按跨接缝的短弧中点推算方位。以相机高度为一个单位，先用墙脚的俯角求水平距离，再用墙顶的仰角求高度。这里没有固定 1.6 米的尺度假设。

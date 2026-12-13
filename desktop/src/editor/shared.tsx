@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, type ReactNode, type RefObject } from "react";
+import { ScanEye } from "lucide-react";
 import type { Closure, Lang, Ring } from "../model.ts";
 import type { Space } from "../contracts.ts";
 import type { Room } from "./projections.ts";
@@ -16,6 +17,53 @@ export type Common = {
 };
 
 export const labels = (lang: Lang) => (zh: string, en: string) => (lang === "zh" ? zh : en);
+
+export function PhotoPeek({ t }: { t: ReturnType<typeof labels> }) {
+  const [source, setSource] = useState<number | " " | "Enter">();
+  const held = source !== undefined;
+  const release = () => setSource(undefined);
+  const endPointer = (e: { pointerId: number }) => {
+    if (source === e.pointerId) release();
+  };
+  useLayoutEffect(() => {
+    if (!held) return;
+    window.addEventListener("blur", release);
+    return () => window.removeEventListener("blur", release);
+  }, [held]);
+  const label = t("按住看原图", "Hold for photo");
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      className="photo-peek pe-tool"
+      aria-pressed={held}
+      onPointerDown={(e) => {
+        if (held || e.button !== 0) return;
+        e.currentTarget.focus({ preventScroll: true });
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        setSource(e.pointerId);
+      }}
+      onPointerUp={endPointer}
+      onPointerCancel={endPointer}
+      onLostPointerCapture={endPointer}
+      onBlur={release}
+      onKeyDown={(e) => {
+        if (held) {
+          e.stopPropagation();
+          if (e.key === "Escape") release();
+        } else if (!e.repeat && (e.key === " " || e.key === "Enter")) {
+          setSource(e.key);
+        }
+      }}
+      onKeyUp={(e) => {
+        if (source === e.key) release();
+      }}
+    >
+      <ScanEye /> <span>{label}</span>
+    </button>
+  );
+}
 
 export function evidenceLabel(value: Closure["evidence"], t: ReturnType<typeof labels>) {
   return value === "visible" ? t("可见", "Visible") : t("推测", "Inferred");

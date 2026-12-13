@@ -12,7 +12,7 @@ import {
 import type { Lang, Ring } from "../model.ts";
 import type { Receipt, Space } from "../contracts.ts";
 import type { Row } from "../project/index.ts";
-import { methodOf } from "../project/method.ts";
+import { isReplay, methodOf } from "../project/method.ts";
 import { Editor } from "../editor/Editor.tsx";
 import { closureText, labels } from "../editor/shared.tsx";
 import { media } from "../ui/bridge.ts";
@@ -25,7 +25,7 @@ import "./review.css";
 type Props = {
   row: Row;
   initialRecordId?: string;
-  inStudy?: boolean;
+  openedFrom?: "study" | "image";
   companion?: Ring;
   companionSpace?: Space;
   assetName: string;
@@ -35,6 +35,12 @@ type Props = {
   onResolve: (recordId: string, reason: string, done: () => void) => void;
 };
 type Stage = "final" | "input" | "output";
+
+function backLabel(from: Props["openedFrom"], t: ReturnType<typeof labels>) {
+  if (from === "study") return t("返回多人复核", "Back to group review");
+  if (from === "image") return t("返回按图对照", "Back to comparison");
+  return t("返回项目", "Back to project");
+}
 
 // The first clicks are evidence for retained pairs. Their historical ordering
 // is unknown, so never infer walls or faces from the current order.
@@ -55,15 +61,20 @@ export function Review(props: Props) {
   const { row, lang, onBack } = props;
   const t = labels(lang);
   const [selected, select] = useState(props.initialRecordId ?? "");
-  const record =
-    row.receipts.find((r) => r.recordId === selected) ?? row.selected ?? row.receipts[0];
+  const record = selected
+    ? row.receipts.find((r) => r.recordId === selected)
+    : (row.selected ?? row.receipts[0]);
   if (!record)
     return (
       <div className="rv-empty">
-        <p>{t("尚未收到这项分配的答卷。", "No response has been received for this assignment.")}</p>
+        <p>
+          {selected
+            ? t("未找到所选的答卷版本。", "The selected response version was not found.")
+            : t("尚未收到这项分配的答卷。", "No response has been received for this assignment.")}
+        </p>
         <button className="btn" onClick={onBack}>
           <ArrowLeft />
-          {t("返回项目", "Back to project")}
+          {backLabel(props.openedFrom, t)}
         </button>
       </div>
     );
@@ -75,7 +86,7 @@ function Response({
   companion,
   companionSpace,
   assetName,
-  inStudy,
+  openedFrom,
   lang,
   onBack,
   onFeedback,
@@ -88,6 +99,8 @@ function Response({
 }) {
   const t = labels(lang);
   const { task, manifest, receipts } = row;
+  const replay = isReplay(manifest);
+  const back = backLabel(openedFrom, t);
   const { revision: rev, recordId } = record;
   const { previews } = rev;
   const [stage, setStage] = useState<Stage>("final");
@@ -194,16 +207,7 @@ function Response({
   return (
     <section className="rv-root" aria-label={t("个人答卷", "Individual response")}>
       <header className="rv-top">
-        <button
-          className="icon-btn"
-          aria-label={
-            inStudy ? t("返回多人复核", "Back to group review") : t("返回项目", "Back to project")
-          }
-          title={
-            inStudy ? t("返回多人复核", "Back to group review") : t("返回项目", "Back to project")
-          }
-          onClick={onBack}
-        >
+        <button className="icon-btn" aria-label={back} title={back} onClick={onBack}>
           <ArrowLeft />
         </button>
         <strong className="rv-person clip" title={manifest.participantId}>
@@ -214,6 +218,7 @@ function Response({
             {assetName}
           </h2>
           <div className="rv-context">
+            {replay && <span>{t("历史回放", "Local replay")}</span>}
             <span className={"clip" + (warning ? " rv-warning" : "")} title={title}>
               {methodLabel(methodOf(row), t)} · {title} · {completionLabel(rev.outcome, t)}
             </span>
@@ -246,7 +251,7 @@ function Response({
             className="rv-select"
             aria-label={t("答卷版本", "Response version")}
             value={recordId}
-            disabled={inStudy}
+            disabled={!!openedFrom}
             onChange={(e) => select(e.target.value)}
           >
             {receipts.map((r) => (
@@ -261,13 +266,13 @@ function Response({
           <BookOpenText />
           {t("答卷详情", "Response details")}
         </button>
-        {!inStudy && row.status === "received" && (
+        {!openedFrom && !replay && row.status === "received" && (
           <button className="btn primary" onClick={() => setDialog("feedback")}>
             <CornerUpLeft />
             {t("退回修订", "Send feedback")}
           </button>
         )}
-        {!inStudy && conflict && (
+        {!openedFrom && conflict && (
           <button className="btn primary" onClick={() => setDialog("resolve")}>
             <Check />
             {t("选用此稿", "Choose record")}

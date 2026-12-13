@@ -68,7 +68,7 @@
 .ic-bar button:enabled:hover {
   background: #273750;
 }
-.ic-bar button[aria-pressed="false"] {
+.ic-bar button[data-layer][aria-pressed="false"] {
   opacity: 0.6;
 }
 .ic-bar button[data-layer]::before {
@@ -90,12 +90,33 @@
   height: 16px;
 }
 .ic footer {
+  min-height: 50px;
   justify-content: space-between;
   white-space: nowrap;
   padding: 9px 15px;
   background: var(--navy);
 }
 .ic footer span:first-child {
+  flex: none;
+}
+.ic footer .ic-reason {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: white;
+}
+.ic-reason b {
+  color: #ff91c0;
+}
+.ic-target {
+  color: #b9c8e0;
+}
+.ic footer button {
   flex: none;
 }
 :is(.ic-bar, .em-lines, .ic-plan) [data-layer="gt"] {
@@ -117,6 +138,13 @@
 }
 .ic .em-lines {
   filter: drop-shadow(0 1px 1.5px #081225);
+}
+.ic-main:has(.photo-peek[aria-pressed="true"]) .em-pano :is(.em-lines, use) {
+  visibility: hidden;
+}
+.ic-bar .photo-peek {
+  flex: none;
+  font-size: 12px;
 }
 .ic aside {
   display: grid;
