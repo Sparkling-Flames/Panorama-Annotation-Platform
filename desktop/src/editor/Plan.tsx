@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { protectedPair, type Point3 } from "../geometry/index.ts";
-import type { Room } from "./projections.ts";
+import type { Room, Threshold } from "./projections.ts";
 import { labels, useMeasure, type Common } from "./shared.tsx";
 import { planLabels, planRange } from "./viewport.ts";
 
@@ -12,8 +12,9 @@ export function Plan({
   onSelect,
   lang,
   axis,
+  threshold,
   bearing = 0,
-}: Common & { axis?: number; bearing?: number }) {
+}: Common & { axis?: number; bearing?: number; threshold?: Threshold }) {
   const t = labels(lang);
   const ref = useRef<SVGSVGElement>(null);
   const { width: w, height: h } = useMeasure(ref);
@@ -120,6 +121,13 @@ export function Plan({
         {companion && shape(companion, "companion")}
         {shape(room, "primary")}
         {proposal && shape(proposal, "ghost")}
+        {threshold?.matches.map(({ p, q, i }) => (
+          <g key={i} className="pe-jamb-link">
+            <line x1={x(p)} y1={y(p)} x2={x(q)} y2={y(q)} />
+            <circle cx={x(p)} cy={y(p)} r="8.5" />
+            <circle cx={x(q)} cy={y(q)} r="6.5" />
+          </g>
+        ))}
         <g transform={camera} className="pe-camera">
           <path d="M0 0L-9 -15Q0 -20 9 -15Z" />
           <circle r="4" />

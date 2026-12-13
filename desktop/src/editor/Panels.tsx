@@ -14,7 +14,7 @@ import { isVirtual, protectedPair, imageShift } from "../geometry/index.ts";
 import type { Selection } from "./editing.ts";
 import { evidenceLabel, labels, Tool, type Common } from "./shared.tsx";
 import { Plan } from "./Plan.tsx";
-import { surfaces, thresholdDifference } from "./projections.ts";
+import { surfaces, thresholdDifference, type Threshold } from "./projections.ts";
 import { ModelPane } from "./ModelPane.tsx";
 
 type StripProps = {
@@ -163,6 +163,67 @@ type PreviewProps = Common & {
   locked: boolean;
 };
 
+function OpeningReadout({
+  diff,
+  lang,
+  anchors,
+}: Pick<Common, "lang" | "anchors"> & { diff: Threshold }) {
+  const t = labels(lang);
+  const { widths, matches, angle, midpoint, axes, relation, slide, gap } = diff;
+  const measure = (v: number) => (v > 1e-9 && v < 0.01 ? "<0.01" : v.toFixed(2));
+  const pair = matches
+    .map(({ i, j }) => (anchors?.[0]?.key ?? "") + i + "↔" + (anchors?.[1]?.key ?? "") + j)
+    .join("  ");
+  const note =
+    relation === "crossing"
+      ? t("封口相交", "Crossing")
+      : relation === "apart"
+        ? t("投影无重叠", "No overlap")
+        : relation === "ambiguous"
+          ? t("端点对应不明", "Ambiguous pairing")
+          : gap === undefined
+            ? t("不平行", "Not parallel")
+            : t("法向间距 ", "Normal gap ") + measure(gap);
+  return (
+    <div
+      className="pe-opening-diff"
+      title={t(
+        "按俯视距离拟配端点，仅供复核。长度单位为相机高度，法向间距不代表墙厚。",
+        "Proposed matches in plan view. Lengths use camera height. The normal gap does not measure wall thickness.",
+      )}
+    >
+      <div>
+        {pair ? t("端点拟配 ", "Pairs ") + pair : t("无法拟配端点", "No match")} ·{" "}
+        {t("宽 ", "Widths ")}
+        {widths.map(measure).join(" / ")}
+      </div>
+      <div>
+        {t("封口夹角 ", "Angle ")}
+        {angle.toFixed(1)}° · {t("中点距 ", "Midpoints ")}
+        {measure(midpoint)}
+        {axes !== undefined && (
+          <>
+            {" "}
+            · {t("主轴差 ", "Axes ")}
+            {axes.toFixed(1)}°
+          </>
+        )}
+      </div>
+      <div>
+        {note}
+        {slide !== undefined && (
+          <>
+            {" "}
+            · {t("横向错位 ", "Slide ")}
+            {measure(slide)}
+          </>
+        )}{" "}
+        · {t("单位为相机高", "Camera units")}
+      </div>
+    </div>
+  );
+}
+
 export function PreviewPane({
   add,
   readOnly,
@@ -190,8 +251,10 @@ export function PreviewPane({
   );
   const [aligned, setAligned] = useState(true);
   const otherEvidence = common.companion?.ring.closure?.evidence;
-  const difference =
-    common.companion && tab !== "loupe" && thresholdDifference(common.room, common.companion);
+  const difference = useMemo(
+    () => common.companion && thresholdDifference(common.room, common.companion),
+    [common.room, common.companion],
+  );
 
   const caption =
     tab === "loupe"
@@ -239,7 +302,14 @@ export function PreviewPane({
         </Tool>
       </div>
       <div className="pe-views" ref={tab === "loupe" ? setLoupe : null}>
-        {tab === "plan" && <Plan {...common} axis={axis} bearing={aligned ? bearing : undefined} />}
+        {tab === "plan" && (
+          <Plan
+            {...common}
+            threshold={difference}
+            axis={axis}
+            bearing={aligned ? bearing : undefined}
+          />
+        )}
         {openedModel && (
           <div className="pe-three-slot" hidden={tab !== "model"}>
             <ModelPane {...common} {...replay} readOnly={readOnly} />
@@ -266,18 +336,8 @@ export function PreviewPane({
         ) : (
           caption
         )}
-        {difference && (
-          <span
-            className="pe-opening-diff"
-            title={t(
-              "俯视图中两条封口的方向差和中点距离。此距离不能代表墙厚。",
-              "Top view of the two openings. Midpoint distance does not measure wall thickness.",
-            )}
-          >
-            {t("封口夹角 ", "Angle ")}
-            {difference.angle.toFixed(1)}° · {t("中点距 ", "Midpoints ")}
-            {difference.midpoint.toFixed(2)} {t("× 相机高", "× camera height")}
-          </span>
+        {tab !== "loupe" && difference && (
+          <OpeningReadout diff={difference} lang={common.lang} anchors={common.anchors} />
         )}
       </div>
     </div>

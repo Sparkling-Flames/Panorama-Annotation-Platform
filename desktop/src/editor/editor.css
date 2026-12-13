@@ -653,16 +653,30 @@
   text-decoration: underline;
 }
 .pe-preview:has(.pe-opening-diff) {
-  grid-template-rows: auto minmax(0, 1fr) 48px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 .pe-assumption:has(.pe-opening-diff) {
   flex-direction: column;
-  gap: 2px;
+  padding: 5px 4px;
+  line-height: 1.45;
+  text-align: center;
+  white-space: normal;
 }
 .pe-opening-diff {
   color: #203e80;
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.pe-opening-diff > :first-child {
+  font-weight: 600;
+}
+.pe-jamb-link {
+  stroke: #ffcd78;
+  stroke-width: 1.5;
+  fill: none;
+  pointer-events: none;
+}
+.pe-jamb-link line {
+  stroke-dasharray: 2 3;
 }
 .pe-plan-primary polygon {
   fill: #478dfa2e;

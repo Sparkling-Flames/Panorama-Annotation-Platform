@@ -8,7 +8,10 @@ import {
   type Point3,
 } from "../geometry/index.ts";
 import { CLOSURE_EVIDENCE, type Preview, type Ring, type UV } from "../model.ts";
-import { compareFit } from "./fitComparison.ts";
+import { normalize, wallAxis } from "../geometry/axes.ts";
+import { distance, EPS } from "../geometry/projection.ts";
+import { turn } from "../geometry/validation.ts";
+import { compareFit, degrees } from "./fitComparison.ts";
 import { unfold } from "./viewport.ts";
 
 type Wall = { id: string; a: Point3; b: Point3 };
@@ -69,11 +72,66 @@ export function thresholdDifference(left: Room, right: Room) {
     dz = b.z - a.z,
     ex = d.x - c.x,
     ez = d.z - c.z;
+  const widths = [distance(a, b), distance(c, d)];
+  const [w, v] = widths;
+  const dot = (dx * ex + dz * ez) / (w * v);
+  const cross = Math.abs(dx * ez - dz * ex) / (w * v);
+  // The two costs (sum of squared endpoint distances) differ by twice the dot product.
+  const reversed = Math.abs(dot) <= EPS ? undefined : dot < 0;
+  const sign = reversed ? -1 : 1;
+  const mx = (a.x + b.x - c.x - d.x) / 2,
+    mz = (a.z + b.z - c.z - d.z) / 2;
+  const tx = dx / w + (sign * ex) / v,
+    tz = dz / w + (sign * ez) / v;
+  const length = Math.hypot(tx, tz);
+  const slide = Math.abs(mx * tx + mz * tz) / length;
+  const gap = Math.abs(mx * tz - mz * tx) / length;
+  const crossing = turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0;
+  // Each half-width projects by cos(angle / 2) = length / 2 on the bisector.
+  const apart = slide >= ((w + v) * length) / 4 - EPS;
+  const relation = crossing
+    ? "crossing"
+    : reversed === undefined
+      ? "ambiguous"
+      : apart
+        ? "apart"
+        : cross <= EPS
+          ? "parallel"
+          : "skew";
+  const axisA = left.issues.length ? null : wallAxis(left.ring);
+  const axisB = right.issues.length ? null : wallAxis(right.ring);
+  const index = (room: Room, id: string) => room.ring.pairs.findIndex((p) => p.id === id) + 1;
+  const matches =
+    reversed === undefined || apart
+      ? []
+      : [
+          {
+            p: a,
+            q: reversed ? d : c,
+            i: index(left, one.from),
+            j: index(right, reversed ? two.to : two.from),
+          },
+          {
+            p: b,
+            q: reversed ? c : d,
+            i: index(left, one.to),
+            j: index(right, reversed ? two.from : two.to),
+          },
+        ];
   return {
-    angle: (Math.atan2(Math.abs(dx * ez - dz * ex), Math.abs(dx * ex + dz * ez)) * 180) / Math.PI,
-    midpoint: Math.hypot(a.x + b.x - (c.x + d.x), a.z + b.z - (c.z + d.z)) / 2,
+    widths,
+    matches,
+    reversed,
+    relation,
+    angle: degrees(Math.atan2(cross, Math.abs(dot))),
+    midpoint: Math.hypot(mx, mz),
+    slide: reversed === undefined ? undefined : slide,
+    gap: relation === "parallel" ? gap : undefined,
+    axes:
+      axisA === null || axisB === null ? undefined : degrees(Math.abs(normalize(axisA - axisB))),
   };
 }
+export type Threshold = NonNullable<ReturnType<typeof thresholdDifference>>;
 
 export function sampleWall({ a, b }: Wall) {
   const top: UV[] = [],

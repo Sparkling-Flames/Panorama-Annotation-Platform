@@ -105,12 +105,13 @@ test("DR5: opposite point order and a sideways offset do not inflate the normal 
   const b = doorRoom("B", 0.12, 2);
   const moved = (x: number, z = 0.12) => ({ x, z, h: 2 });
   const opening = (p: ReturnType<typeof moved>, q: typeof p) => ({
-    ...b, closure: { ...b.closure!, a: p, b: q },
+    ...b,
+    closure: { ...b.closure!, a: p, b: q },
   });
   const shifted = opening(moved(1.3), moved(-0.7));
   for (const diff of [thresholdDifference(a, shifted)!, thresholdDifference(shifted, a)!]) {
     assert.equal(diff.reversed, true);
-    assert.ok(Math.abs(diff.slide - 0.3) < 1e-9 && Math.abs(diff.gap! - 0.12) < 1e-9);
+    assert.ok(Math.abs(diff.slide! - 0.3) < 1e-9 && Math.abs(diff.gap! - 0.12) < 1e-9);
     assert.ok(diff.midpoint > diff.gap!);
     assert.ok(Math.abs(diff.axes!) < 1e-9);
   }

@@ -7,59 +7,17 @@ import {
   protectedPair,
   unproject,
   updateBaselines,
-  wrap,
   type Plan,
 } from "./projection.ts";
 import { issue, checkStructure, validateRing, type Issue } from "./validation.ts";
 
 import { measure, checkMotion, type Score } from "./displacement.ts";
 import { rightAngles } from "./rightAngle.ts";
+import { estimateAxis, normalize } from "./axes.ts";
 
 type FitResult =
   | { ok: true; ring: Ring; angle: number; score: Score; moves: { id: string; distance: number }[] }
   | { ok: false; issues: Issue[] };
-
-const quarter = Math.PI / 2;
-const normalize = (angle: number) => (wrap(angle / quarter + 0.5) - 0.5) * quarter;
-
-// All axes differing by 90° are equivalent. Every candidate minimum is the
-// weighted mean for one cut through the sorted circular directions. Sweep the
-// cuts by adding a quarter-turn to each observation in turn.
-function estimateAxis(points: Plan[], eligible: boolean[]) {
-  const observations = points
-    .flatMap((p, i) => {
-      if (!eligible[i]) return [];
-      const q = points[(i + 1) % points.length];
-      return [{ a: wrap(Math.atan2(q.z - p.z, q.x - p.x) / quarter) * quarter, w: distance(p, q) }];
-    })
-    .sort((a, b) => a.a - b.a);
-  let weight = 0,
-    sum = 0,
-    squares = 0;
-  for (const { a, w } of observations) {
-    weight += w;
-    sum += a * w;
-    squares += a * a * w;
-  }
-
-  let best = Infinity,
-    angle = 0,
-    tie = false;
-  for (const { a, w } of observations) {
-    const mean = sum / weight;
-    const error = squares / weight - mean * mean;
-    if (error < best - 1e-12) {
-      best = error;
-      angle = normalize(mean);
-      tie = false;
-    } else if (Math.abs(error - best) <= 1e-12 && Math.abs(normalize(angle - mean)) > EPS) {
-      tie = true;
-    }
-    sum += quarter * w;
-    squares += quarter * (2 * a + quarter) * w;
-  }
-  return tie || !observations.length ? null : angle;
-}
 
 type Constraint = "x" | "z" | null;
 
