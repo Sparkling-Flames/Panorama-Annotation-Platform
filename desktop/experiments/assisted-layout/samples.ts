@@ -8,7 +8,9 @@ import type { Project } from "../../src/project/model.ts";
 import { FORMAT, RELEASE } from "../../src/contracts.ts";
 import { runTeam } from "./experiment.ts";
 import { runVotes } from "./votes.ts";
-import { arcTeam, buildingSplit, cohortsFor, DEVELOPMENT } from "./arc_inputs.ts";
+import { arcTeam, buildingSplit, cohortsFor, DEVELOPMENT, sourceReview } from "./arc_inputs.ts";
+import { selectTeam } from "../../src/consensus/selection.ts";
+import { toolActivity } from "./evidence.ts";
 import { withheld } from "./withheld.ts";
 import { algorithm } from "../../src/consensus/matching.ts";
 import { assess, type XY } from "./geometry.ts";
@@ -85,6 +87,10 @@ function checkReproduction(r: Replay, sample: ReturnType<typeof runTeam>) {
   return max;
 }
 
+function toolTasks(list: ReturnType<typeof rows>) {
+  return new Set(list.filter((r) => r.task.assist && !r.task.source).map((r) => r.task.taskId));
+}
+
 function collect(path: string, replayPath?: string, extraBuildings: string[] = [], study = false) {
   const observe = study ? runVotes : runTeam;
   const project = readProject(path);
@@ -98,10 +104,7 @@ function collect(path: string, replayPath?: string, extraBuildings: string[] = [
     const image = parse(asset.name).name;
     const list = byAsset.get(asset.id) ?? [];
     if (!replayPath) {
-      const tasks = new Set(
-        list.filter((r) => r.task.assist && !r.task.source).map((r) => r.task.taskId),
-      );
-      for (const task of tasks) {
+      for (const task of toolTasks(list)) {
         const sample = observe(list, task, "actual");
         samples.push({ image, cohort: "actual", task, ...sample });
       }
@@ -148,10 +151,7 @@ function collectArc(path: string, subset: string, condition: string, traceAll = 
   });
   if (subset === "actual" && condition === "actual") {
     const samples = cases.flatMap(({ image, list }) => {
-      const tasks = new Set(
-        list.filter((r) => r.task.assist && !r.task.source).map((r) => r.task.taskId),
-      );
-      return [...tasks].map((task) => ({
+      return [...toolTasks(list)].map((task) => ({
         image,
         task,
         cohort: "actual",
@@ -228,7 +228,24 @@ function collectedFolds(path: string, subset: string, building: string, traceAll
     );
 }
 
-if (["withheld", "withheld-ballots"].includes(process.argv[2])) {
+if (process.argv[2] === "sources") {
+  const project = readProject(process.argv[3]);
+  const byAsset = Map.groupBy(rows(project), (r) => r.task.media.id);
+  const tasks = project.assets.flatMap(({ id, name }) => {
+    const list = byAsset.get(id) ?? [];
+    return [...toolTasks(list)].map((task) => {
+      const team = selectTeam(list, task, {});
+      return {
+        image: name,
+        task,
+        n: team.N,
+        sources: sourceReview(team.inputs, list),
+        activity: toolActivity(team, list),
+      };
+    });
+  });
+  process.stdout.write(JSON.stringify({ version: RELEASE, tasks }, null, 2));
+} else if (["withheld", "withheld-ballots"].includes(process.argv[2])) {
   const [path, subset, building] = process.argv.slice(3);
   process.stdout.write(
     JSON.stringify(collectedFolds(path, subset, building, process.argv[2] === "withheld-ballots")),

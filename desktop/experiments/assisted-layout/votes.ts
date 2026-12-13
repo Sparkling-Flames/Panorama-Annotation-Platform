@@ -27,13 +27,13 @@ export function matchingInputs(c: Comparison, rows: Row[], hand?: ReadonlyMap<st
     if (input.ring.pairs.some(assisted)) trace.activePeople++;
     input.ring.pairs = input.ring.pairs.map((p) => {
       trace.total++;
-      if (!assisted(p)) {
-        trace.current++;
-        return p;
-      }
       const q = resolve(input.recordId, p);
       if (!q) {
         trace.mixed++;
+        return p;
+      }
+      if (q === p) {
+        trace.current++;
         return p;
       }
       trace.recovered++;

@@ -1,9 +1,17 @@
 /** Evidence for the lab's spherical wall study. No writes, scores or references. */
 import type { Row } from "../../src/contracts.ts";
-import type { Pair, Ring, Endpoint } from "../../src/model.ts";
+import type { Pair, Ring, Endpoint, Preview } from "../../src/model.ts";
+import type { Input } from "../../src/consensus/index.ts";
 import { hasEdge, isVirtual, project, delta } from "../../src/geometry/projection.ts";
 import { methodsByTask } from "../../src/project/method.ts";
-import { evidence, toolActivity } from "./evidence.ts";
+import {
+  active,
+  assisted,
+  evidence,
+  historiesByRecord,
+  manualPair,
+  toolActivity,
+} from "./evidence.ts";
 import { prepareTeam, snapshotFor, type Mode } from "./experiment.ts";
 import { correspondence, matchingInputs, reassign } from "./votes.ts";
 import { ballotTrace } from "./ballot_trace.ts";
@@ -62,6 +70,39 @@ export function realWall(r: Ring, a: Pair, b: Pair) {
   return k >= 0 && hasEdge(r, k) && !isVirtual(r, k);
 }
 
+function snapshots(ring: Ring, previews: Preview[]) {
+  return [ring, ...previews.filter((p) => active(p) && p.input.id === ring.id).map((p) => p.input)];
+}
+
+export function sourceReview(inputs: Input[], rows: Row[]) {
+  const history = historiesByRecord(rows);
+  return inputs.map(({ recordId, ring, shown, accepted }, i) => {
+    const previews = history.get(recordId) ?? [];
+    const pairs = ring.pairs.map((p) => manualPair(p, previews));
+    const snapshot = snapshots(ring, previews).find(
+      (r) =>
+        r.closed &&
+        !r.closure &&
+        r.pairs.length === pairs.length &&
+        r.pairs.every((p, j) => {
+          const q = pairs[j];
+          return (
+            q && !p.gapAfter && p.id === q.id && same(p.top, q.top) && same(p.bottom, q.bottom)
+          );
+        }),
+    );
+    return {
+      seat: i + 1,
+      shown,
+      accepted,
+      undone: previews.some((p) => p.actions.includes("undone")),
+      retained: ring.pairs.filter(assisted).length,
+      unresolved: pairs.flatMap((p, j) => (p ? [] : [j + 1])),
+      snapshot: !snapshot ? null : snapshot === ring ? "final" : "input",
+    };
+  });
+}
+
 export function arcTeam(
   rows: Row[],
   task: string,
@@ -75,23 +116,11 @@ export function arcTeam(
   const { c, hand, original } = state;
   const snap = snapshotFor(state);
   const { corners } = evidence(c, rows, hand);
-  const history = new Map(
-    rows.flatMap((r) => r.receipts.map((a) => [a.recordId, a.revision.previews] as const)),
-  );
+  const history = historiesByRecord(rows);
   const versions = new Map(
     c.inputs.map((x) => {
       const raw = hand?.get(x.recordId);
-      const v = raw
-        ? [raw]
-        : [
-            x.ring,
-            ...(history.get(x.recordId) ?? [])
-              .filter(
-                (p) =>
-                  ["accepted", "redone"].includes(p.actions.at(-1)!) && p.input.id === x.ring.id,
-              )
-              .map((p) => p.input),
-          ];
+      const v = raw ? [raw] : snapshots(x.ring, history.get(x.recordId) ?? []);
       return [x.participantId, v] as const;
     }),
   );
@@ -147,6 +176,7 @@ export function arcTeam(
     hf,
     ballot: traceAll ? ballotTrace(state) : undefined,
     activity: mode === "actual" ? toolActivity(c, rows) : undefined,
+    sources: mode === "actual" ? sourceReview(c.inputs, rows) : [],
     handClosed: !!alt.ring,
     handSelected: alt.groups.filter((g) => g.selected).length,
     handStatus: alt.ring ? "ok" : alt.issues[0]?.code,

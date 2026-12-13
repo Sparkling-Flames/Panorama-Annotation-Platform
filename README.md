@@ -44,6 +44,7 @@ Windows x64 离线程序。负责人分发个人任务包，标注者在本机�
 | 一张图片怎样分发、恢复和交回 | [个人任务包](openspec/changes/rebuild-offline-panorama-platform/specs/offline-task-exchange/spec.md) · [本机记录与回收](openspec/changes/rebuild-offline-panorama-platform/specs/local-work-records/spec.md) |
 | 怎样画墙角并预览规整 | [标注工作区](openspec/changes/rebuild-offline-panorama-platform/specs/panorama-layout-editing/spec.md) · [曼哈顿辅助](openspec/changes/rebuild-offline-panorama-platform/specs/manhattan-assistance/spec.md) |
 | 专家怎样核实短墙和门洞目标 | [逐角复核](openspec/changes/rebuild-offline-panorama-platform/specs/structural-review/spec.md) · [门洞分房](openspec/changes/rebuild-offline-panorama-platform/specs/doorway-targets/spec.md) |
+| Stage 7 手工＋工具的联合求解 | [独立研究原型与复算入口](desktop/experiments/assisted-layout/README.md) · [初验规范](openspec/changes/assisted-layout-consensus/specs/assisted-layout-evaluation/spec.md) |
 | 旧实现取舍、文件格式、几何与共识算法 | [设计与迁移](openspec/changes/rebuild-offline-panorama-platform/design.md) |
 | 分阶段实施范围和验收证据 | [任务清单](openspec/changes/rebuild-offline-panorama-platform/tasks.md) |
 

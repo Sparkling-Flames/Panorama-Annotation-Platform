@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 import csv
 import numpy as np
 from ballots import NUM, TIE
+from solver import angles, wrap
 
 LIMIT = 1.0 + NUM
 
@@ -120,6 +121,21 @@ def compact(t):
     )
 
 
+def local_review(origin, xy, people):
+    """Compare ERP movement to the small budget, separately from spherical loss."""
+    h = np.asarray(origin["heights"])
+    heights = np.column_stack((h - 1, -np.ones_like(h)))
+    a, b = angles(np.asarray(origin["xy"]), heights)
+    u, v = angles(np.asarray(xy), heights)
+    shift = np.hypot(wrap(u - a), np.abs(v - b).max(axis=1)) * (1024 / np.pi)
+    over = np.flatnonzero(shift > np.asarray(origin["limits"]) + NUM) + 1
+    loss, seat, corner = max(
+        (max(0.0, m["change"]), p["seat"], m["corner"])
+        for p in people for m in p["marks"] if m["corner"]
+    )
+    return dict(over=over.tolist(), worst=dict(seat=seat, corner=corner, loss=loss))
+
+
 def merge(t, v):
     verify(t, v)
     item = compact(t)
@@ -214,6 +230,8 @@ def merge(t, v):
             ):
                 raise ValueError("Misattributed cost")
         item["people"].append(q)
+    if item["stage"] == "whole":
+        item["localReview"] = local_review(t["original"], item["plan"]["xy"], item["people"])
     return item
 
 

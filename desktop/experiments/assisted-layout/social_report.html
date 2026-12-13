@@ -1542,6 +1542,15 @@
             if (a.status === "unresolved") x += " 目前无法排除仍有可行解。";
           }
         }
+        if (t.localReview) {
+          const { worst, over } = t.localReview;
+          x += worst.loss > 1e-6
+            ? ` 相比普通共识，所有匹配角中第 ${worst.seat} 人在角 ${worst.corner} 变远最多，增加 ${fmt(worst.loss, 3)} 个球面等效像素（取手稿和提交稿中较大增量）。`
+            : " 相比普通共识，匹配角均未变远。";
+          x += over.length
+            ? ` 角 ${over.join("、")} 的回投位移超过原小幅预算，请对照原图。`
+            : " 回投位移均在原小幅预算内。";
+        }
         if (t.flags.includes("turn"))
           x += ` 角 ${t.turn.corners
             .map((s, i) => (s.flag ? i + 1 : null))
@@ -1552,7 +1561,7 @@
         if (t.flags.includes("contour")) x += " 至少一人的完整下边界变差超过一单位，请查长墙。";
         return note(
           esc(x || t.reason || "保留来源记录。"),
-          t.stage !== "whole" || !!t.flags.length,
+          t.stage !== "whole" || !!t.flags.length || t.localReview?.worst.loss > 1.000001 || !!t.localReview?.over.length,
         );
       }
       function room(t, p) {

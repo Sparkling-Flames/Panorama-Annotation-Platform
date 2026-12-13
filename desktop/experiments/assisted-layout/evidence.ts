@@ -5,9 +5,9 @@ import type { Endpoint, Pair, Preview, Ring } from "../../src/model.ts";
 export const assisted = (p: Pair) => p.top.source === "assist" || p.bottom.source === "assist";
 const identical = (a: Endpoint, b: Endpoint) =>
   a.id === b.id && a.u === b.u && a.v === b.v && a.source === b.source;
-const active = (p: Preview) => ["accepted", "redone"].includes(p.actions.at(-1)!);
+export const active = (p: Preview) => ["accepted", "redone"].includes(p.actions.at(-1)!);
 
-function historiesByRecord(rows: Row[]) {
+export function historiesByRecord(rows: Row[]) {
   return new Map(
     rows.flatMap((row) => row.receipts.map((r) => [r.recordId, r.revision.previews] as const)),
   );
@@ -15,7 +15,7 @@ function historiesByRecord(rows: Row[]) {
 
 // Counts refer to the final submission compared to the last still-active
 // preview. They are never used to award, remove or down-weight a vote.
-export function toolActivity(c: Comparison, rows: Row[]) {
+export function toolActivity(c: Pick<Comparison, "inputs">, rows: Row[]) {
   const histories = historiesByRecord(rows);
   const x = {
     unseen: 0,
@@ -71,12 +71,29 @@ export function toolActivity(c: Comparison, rows: Row[]) {
 // manual ?? original can describe a pair the person never actually drew.
 export function manualPair(final: Pair, previews: Preview[]): Pair | null {
   let pair = final;
-  for (let i = previews.length - 1; i >= 0 && assisted(pair); i--) {
+  for (let i = previews.length - 1; i >= 0; i--) {
     const p = previews[i];
     if (!active(p)) continue;
     const out = p.output.pairs.find((q) => q.id === pair.id);
-    if (!out || !identical(out.top, pair.top) || !identical(out.bottom, pair.bottom)) return null;
     const prior = p.input.pairs.find((q) => q.id === pair.id);
+    if (!assisted(pair)) {
+      // X linking can mark both endpoints manual while leaving a fitted Y intact.
+      if (!out || !prior) continue;
+      for (const end of ["top", "bottom"] as const) {
+        const q = pair[end],
+          fitted = out[end];
+        if (
+          q.source === "manual" &&
+          q.id === fitted.id &&
+          fitted.source === "assist" &&
+          fitted.v !== prior[end].v &&
+          q.v === fitted.v
+        )
+          return null;
+      }
+      continue;
+    }
+    if (!out || !identical(out.top, pair.top) || !identical(out.bottom, pair.bottom)) return null;
     if (!prior || prior.top.id !== pair.top.id || prior.bottom.id !== pair.bottom.id) return null;
     pair = prior;
   }
@@ -92,8 +109,8 @@ export type Observation = {
 export function locateManual(rows: Row[], simulatedFrom?: ReadonlyMap<string, Ring>) {
   const histories = historiesByRecord(rows);
   return (recordId: string, final: Pair) => {
-    if (!assisted(final)) return final;
     if (!simulatedFrom) return manualPair(final, histories.get(recordId) ?? []);
+    if (!assisted(final)) return final;
     return (
       simulatedFrom
         .get(recordId)

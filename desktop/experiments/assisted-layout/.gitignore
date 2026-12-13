@@ -1,0 +1,8 @@
+# Local experiment notes and outputs, including custom output directories.
+*.local.md
+*.csv
+*.json
+!tsconfig.json
+*.json.gz
+index.html
+local/
