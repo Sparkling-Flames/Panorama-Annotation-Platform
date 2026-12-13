@@ -75,6 +75,16 @@ test(
     await owner.pick(results[1], results[0]);
     await b(page, "导入结果").click();
     await clean(page);
+    await page.getByRole("button", { name: /^全景素材/ }).click();
+    await page.getByRole("button", { name: /^按图对照 / }).click();
+    await b(page, "查看标注 TEST-01").click();
+    await b(page, "放大全景").click();
+    await b(page.getByRole("dialog"), "多人复核").click();
+    await page.getByText("仅对照个人答卷", { exact: true }).waitFor();
+    await b(page, "返回按图对照").click({ timeout: 4000 });
+    await page.getByText("125%", { exact: true }).waitFor();
+    assert.equal(await b(page, "查看标注 TEST-01").getAttribute("aria-pressed"), "true");
+    await b(page.getByRole("dialog"), "关闭").click();
     await b(page, "多人复核").click();
     await page.getByText("仅对照个人答卷", { exact: true }).waitFor();
     await b(page, "记录裁决").click();

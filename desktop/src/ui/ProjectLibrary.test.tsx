@@ -14,6 +14,14 @@ test("RV6 personal and GT overlays stay separate from votes and clear on the nex
   rows.unshift(row("E", undefined, "trial"));
   rows[0].manifest.notice.version = "LOCAL-REPLAY-NO-HUMAN-CONSENT-IMPORT-TIME-ONLY";
   rows[0].receipts[0].revision.program = "历史转换-v2.1-semi";
+  const a = rows[1];
+  const revision = structuredClone(a.receipts[0]);
+  revision.recordId = "later";
+  revision.revision.parentId = a.receipts[0].revision.id;
+  revision.revision.id = "revision";
+  a.receipts.push(revision);
+  a.selected = revision;
+  const inspect = vi.fn();
   const { media } = rows[0].task;
   const request = vi.fn(async (_: string, { taskId }: { taskId: string }) => ({
     ok: true,
@@ -46,6 +54,7 @@ test("RV6 personal and GT overlays stay separate from votes and clear on the nex
         issue={vi.fn()}
         addGT={vi.fn()}
         study={vi.fn()}
+        inspect={inspect}
       />,
     );
     const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
@@ -54,7 +63,7 @@ test("RV6 personal and GT overlays stay separate from votes and clear on the nex
     await screen.findByText("3 人纳入");
     const method = screen.getByLabelText("筛选个人标注方式");
     fireEvent.change(method, { target: { value: "model" } });
-    expect(screen.queryByText("A")).toBeNull();
+    expect(screen.queryAllByText("A")).toHaveLength(0);
     expect(screen.getByText("E")).toBeTruthy();
     expect(screen.getByText("3 人纳入")).toBeTruthy();
     fireEvent.change(method, { target: { value: "" } });
@@ -66,6 +75,13 @@ test("RV6 personal and GT overlays stay separate from votes and clear on the nex
     expect(layers()).toEqual(["consensus", "gt", "person"]);
     // SVG use instances at the seam only inherit classes inside the referenced subtree.
     expect(container.querySelector(".em-lines[id] path[data-layer]")).toBeTruthy();
+    expect(screen.getByText(/分配已停用/)).toBeTruthy();
+    const versions = screen.getAllByRole("button", { name: "查看标注 A" });
+    fireEvent.click(versions[1]);
+    expect(screen.getByText(/同一分配的首稿已纳入/)).toBeTruthy();
+    fireEvent.click(versions[0]);
+    click("查看原答");
+    expect(inspect).toHaveBeenCalledWith(a, a.receipts[0].recordId);
     click("原始 GT");
     expect(layers()).toEqual(["consensus", "person"]);
     click("下一张");

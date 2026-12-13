@@ -344,6 +344,25 @@ test("DR2/WR4 启用、改选和恢复项目都不能把同一轮廓算作两室
   assert.throws(() => ProjectFile.open(project).close(), duplicate);
 });
 
+test("EX7 local replays cannot be republished or used as feedback sources", (t) => {
+  const { dir, project, a, outgoing } = fixture(t);
+  const db = ProjectFile.create(project, "回放与试画");
+  t.after(() => db.close());
+  const [asset] = db.addImages([a]).added;
+  const [first] = db.issue({ ...plan(asset.id), assist: false }, outgoing);
+  db.receive([submit(dir, first, "历史", true)]);
+  const [replay, live] = db.state.packages;
+  const { recordId, consent, revision } = db.state.received[0];
+  replay.notice.version = consent.version = "LOCAL-REPLAY-NO-HUMAN-CONSENT-IMPORT-TIME-ONLY";
+  revision.program = "历史转换-v2.1-manual";
+  const files = readdirSync(outgoing);
+  assert.throws(() => db.resend(replay.packageId, outgoing), /回放/);
+  assert.throws(() => db.feedback({ recordId, feedback: "核对" }, outgoing), /回放/);
+  assert.deepEqual(readdirSync(outgoing), files);
+  assert.equal(db.state.packages.length, 2);
+  assert.deepEqual(readPackage(db.resend(live.packageId, outgoing)).manifest, live);
+});
+
 test("EX3 failed registration rolls back the entire batch, leaves no stray files and preserves prior output", (t) => {
   const { project, a, outgoing } = fixture(t);
   const db = ProjectFile.create(project, "写入失败");

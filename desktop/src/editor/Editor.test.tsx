@@ -131,7 +131,12 @@ test("ED1 consecutive points commit once per pair; cancelling a half pair, dragg
 test("ED2 locking X keeps the raw second click and moves both columns as one edit", () => {
   const { canvas, last } = harness();
   click("锁定 X");
+  click("局部放大");
   pointer(canvas, 792, 100);
+  fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 8, clientY: 300 });
+  const photo = document.querySelector(".pe-loupe image")!;
+  const x = Number(photo.getAttribute("width")) * 0.99;
+  expect(photo.parentElement?.getAttribute("transform")).toContain("translate(" + (400 - x) + " ");
   pointer(canvas, 8, 300);
   const pair = last().ring.pairs[0];
   expect(pair.bottom.u).toBe(pair.top.u);
@@ -237,6 +242,31 @@ test("ED1/ED3 control the gap before the next pair, then explicitly fill and clo
   expect(last().ring.closed).toBe(true);
   click("撤销");
   expect(last().ring.closed).toBe(false);
+});
+test("ED7 holding the photo button and losing focus preserves a pending fit", () => {
+  const { save, last } = harness(measuredRoom, true);
+  click("整圈拉直预览");
+  const pending = last();
+  const peek = button("按住看原图");
+  fireEvent.pointerDown(peek, { pointerId: 1, button: 0 });
+  expect(peek.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.blur(window);
+  expect(peek.getAttribute("aria-pressed")).toBe("false");
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(last()).toBe(pending);
+  expect(button("采用建议")).toBeTruthy();
+});
+test("ED7 dragging a label across the seam moves its endpoint by the drag distance", () => {
+  const { canvas, last, save } = harness(room);
+  const tag = canvas.querySelector(".pe-index rect")!;
+  fireEvent.pointerDown(tag, { pointerId: 1, button: 0, clientX: 98, clientY: 83 });
+  fireEvent.pointerMove(canvas, { pointerId: 1, clientX: -6, clientY: 89 });
+  const live = () => canvas.querySelector('[data-part="top"]')!.getAttribute("transform");
+  expect(live()).toBe("translate(794.4 110)");
+  fireEvent.pointerUp(canvas, { pointerId: 1, clientX: -6, clientY: 89 });
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(live()).toBe("translate(794.4 110)");
+  expect(last().ring.pairs[0].top.original).toEqual(room.pairs[0].top.original);
 });
 test("ED4 dragging is one edit; Escape and typing in a text field cannot edit coordinates", () => {
   const { canvas, last, save } = harness(room);

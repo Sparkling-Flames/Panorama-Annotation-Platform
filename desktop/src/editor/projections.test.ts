@@ -5,7 +5,7 @@ import { sampleWall, surfaces, thresholdDifference, type Room } from "./projecti
 import type { Ring } from "../model.ts";
 import { ENGINE_VERSION, fit, unproject } from "../geometry/index.ts";
 import { recordPreview } from "../core/history.ts";
-import { Box3, Group, Line, LineDashedMaterial, Mesh, PerspectiveCamera, Vector3 } from "three";
+import { Box3, Group, Line, LineDashedMaterial, Mesh, PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { buildModel, modelDistance } from "./scene.ts";
 
 const room = [0.125, 0.375, 0.625, 0.875].reduce<Ring>(
@@ -124,6 +124,21 @@ test("DR2/DR3: the joint 3D scene keeps both dashed openings, with pickable wall
     side.walls.map((w) => w.id),
   );
 });
+test("ED7 a visible rear corner can be picked through a wireframe, not a solid wall", () => {
+  const shape = surfaces(closeRing(room));
+  const { x, z } = shape.points[0]!;
+  const eye = new Vector3(-3 * x, 1, 0);
+  const ray = new Raycaster(eye, new Vector3(x, 0, z).sub(eye).normalize());
+  for (const mode of ["white", "wire"] as const) {
+    const group = new Group();
+    const objects = buildModel(group, { room: shape, mode, selection: null }, undefined, 3);
+    group.updateMatrixWorld();
+    const hit = ray.intersectObjects(objects, false)[0].object.userData.pick;
+    if (mode === "white") assert.equal(hit.part, "wall");
+    else assert.deepEqual(hit, { id: room.pairs[0].id, part: "bottom" });
+  }
+});
+
 test("ED3/ED5 an open room has no lid or floor; a gap removes only its own wall", () => {
   const open = surfaces(room);
   assert.equal(open.walls.length, 3);
