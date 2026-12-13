@@ -1,7 +1,7 @@
 PanoLayout  ·  多空间练习  |  Local practice
 ================================================
 
-分别解压两个程序 ZIP 和这份练习 ZIP。将 Spaces 文件夹放在可写位置。
+如果拿到的是 ZIP，请全部解压。将 Spaces 文件夹放在可写位置。
 这两份任务都从空白开始，每份只用一张全景。先用 PanoLabel.exe 打开任务包。
 
 DEMO-D-….panotask　门洞两侧的房间
@@ -12,9 +12,10 @@ DEMO-D-….panotask　门洞两侧的房间
 2. 在“门槛封口”选 1–2。看得清选“可见”，有遮挡就沿门框或墙脚选定最合理的位置，
    标为“推测”。点“设为封口”，虚线处没有实体墙。每侧须单独闭合，未完成可留草稿。
 3. 沿这个房间继续画角，闭合、检查并定稿。切到另一侧，单独画第二圈和封口。
-   两边各自定稿。点“联看两室”可在俯视图或三维里核对两圈与相机的位置。
-   两个房间始终分开。封口夹角和中点距便于核对点位，中点距以相机高度为单位，
-   不能据此认定墙厚。使用曼哈顿规整时，封口两端保持固定。
+4. 例如先定稿 B 再画 A。A 闭合后点“按 B 室主轴预览”，在 3D 比较“原稿”和
+   “修正后”。点“采用建议”才改 A。门槛两端和 B 室保持原位。若提示短墙或转向
+   冲突，检查提示的墙段，可以保留原稿。确认后单独定稿 A。
+5. 点“联看两室”核对门框配对和封口位置。距离以相机高度为单位，不能据此认定墙厚。
 
 DEMO-C-….panotask　同一张图的三个候选范围
 
@@ -32,7 +33,9 @@ Open DEMO-D in PanoLabel. Trace both rooms separately, marking a threshold in
 each room. Confirm one visible or inferred opening before finalizing each side.
 Drag each corner from the room ceiling above the lintel to the floor, or click
 the top then the bottom. Shift-drag to pan and scroll to zoom. Choose
-“Both rooms” to inspect the two outlines together. Open DEMO-C to trace three
+“Both rooms” to inspect both thresholds. After finalizing B and closing A,
+choose “Fit to B axes” for a preview. Compare Original and After fit in 3D.
+You can keep your drawing if the directions conflict. Open DEMO-C to trace three
 alternative scopes. Overlap is allowed. Finalize each outline and export one
 .panoresult per package. Open Spaces.panoproj in PanoProject to import both.
 This archive contains local panoramas. Keep all files on this computer.
