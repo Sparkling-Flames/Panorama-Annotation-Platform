@@ -49,10 +49,15 @@ test("RV9–10 从按人复核追到本份首稿，与排除自己的三人环�
     await click("查看 A 的任务");
     await click("对照 A 的首稿");
     await screen.findByText("3 人纳入");
+    const status = () => screen.getByRole("button", { name: "查看标注 A" }).textContent;
+    expect(status()).toContain("已排除本人");
     expect(request).toHaveBeenCalledWith("compare", {
       taskId: "room",
       filter: { assignmentIds: ["B-room", "C-room", "D-room"] },
     });
+    await click("排除本人");
+    await screen.findByText("4 人纳入");
+    expect(status()).toContain("纳入");
     await click("查看原答");
     expect(inspect).toHaveBeenCalledWith(list[0], "r-A-room");
     await click("关闭");
