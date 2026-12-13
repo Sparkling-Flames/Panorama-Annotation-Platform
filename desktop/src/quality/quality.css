@@ -24,7 +24,7 @@
 }
 .qr-heading span,
 .qr-meta,
-.qr small,
+.qr-grid small,
 .qr-details p,
 .qr-label {
   color: var(--muted);

@@ -89,7 +89,14 @@ export function Plan({
                 <line className="pe-leader" x2={labelsAt[i].x} y2={labelsAt[i].y - 4} />
               )}
               {layer === "companion" ? (
-                <rect className="pe-end" x="-3.5" y="-3.5" width="7" height="7" />
+                <rect
+                  className="pe-end"
+                  data-jamb={threshold?.matches.some(({ j }) => j === i + 1)}
+                  x="-3.5"
+                  y="-3.5"
+                  width="7"
+                  height="7"
+                />
               ) : (
                 <circle className="pe-end" r={active || picked ? 5 : 3} />
               )}
@@ -118,16 +125,12 @@ export function Plan({
             <path d="M-2000 0h4000M0 -2000v4000" className="pe-axes" />
           </g>
         )}
+        {threshold?.matches.map(({ p, q, i }) => (
+          <line key={i} className="pe-jamb-link" x1={x(p)} y1={y(p)} x2={x(q)} y2={y(q)} />
+        ))}
         {companion && shape(companion, "companion")}
         {shape(room, "primary")}
         {proposal && shape(proposal, "ghost")}
-        {threshold?.matches.map(({ p, q, i }) => (
-          <g key={i} className="pe-jamb-link">
-            <line x1={x(p)} y1={y(p)} x2={x(q)} y2={y(q)} />
-            <circle cx={x(p)} cy={y(p)} r="8.5" />
-            <circle cx={x(q)} cy={y(q)} r="6.5" />
-          </g>
-        ))}
         <g transform={camera} className="pe-camera">
           <path d="M0 0L-9 -15Q0 -20 9 -15Z" />
           <circle r="4" />

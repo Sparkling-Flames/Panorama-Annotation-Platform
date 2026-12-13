@@ -669,13 +669,13 @@
 .pe-opening-diff > :first-child {
   font-weight: 600;
 }
-.pe-jamb-link {
+.pe-jamb-link,
+.pe-plan-companion [data-jamb="true"] {
   stroke: #ffcd78;
   stroke-width: 1.5;
-  fill: none;
   pointer-events: none;
 }
-.pe-jamb-link line {
+.pe-jamb-link {
   stroke-dasharray: 2 3;
 }
 .pe-plan-primary polygon {
