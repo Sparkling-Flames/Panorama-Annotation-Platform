@@ -252,6 +252,13 @@ test("ED7 holding the photo button and losing focus preserves a pending fit", ()
   expect(peek.getAttribute("aria-pressed")).toBe("true");
   fireEvent.blur(window);
   expect(peek.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.keyDown(peek, { key: " " });
+  fireEvent.keyDown(peek, { key: "Delete" });
+  expect(save).toHaveBeenCalledTimes(1);
+  fireEvent.keyUp(peek, { key: "Delete" });
+  expect(peek.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.keyUp(peek, { key: " " });
+  expect(peek.getAttribute("aria-pressed")).toBe("false");
   expect(save).toHaveBeenCalledTimes(1);
   expect(last()).toBe(pending);
   expect(button("采用建议")).toBeTruthy();
