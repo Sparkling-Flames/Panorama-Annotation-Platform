@@ -36,7 +36,7 @@ test("AE1 X-linked edits cannot certify inherited heights or combine snapshots",
   rev.ring = d.ring;
   const audit = () => arcTeam(rows, "room", "actual");
   const p = d.ring.pairs.find((q, i) => q.bottom.v !== d.previews[0].input.pairs[i].bottom.v)!;
-  const x = p.top.u + 1 / 1024;
+  const x = (p.top.u + 1 / 1024) % 1;
   rev.ring = reposition(d.ring, p.id, "top", { u: x, v: p.top.v }, true);
   const mixed = audit();
   assert.equal(mixed.trace.mixed, 1);
