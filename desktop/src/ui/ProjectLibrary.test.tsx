@@ -66,7 +66,21 @@ test("RV6 personal and GT overlays stay separate from votes and clear on the nex
     expect(screen.queryAllByText("A")).toHaveLength(0);
     expect(screen.getByText("E")).toBeTruthy();
     expect(screen.getByText("3 人纳入")).toBeTruthy();
+    click("查看标注 E");
+    const active = () =>
+      screen.getByRole("button", { name: "查看标注 E" }).getAttribute("aria-pressed");
     fireEvent.change(method, { target: { value: "" } });
+    expect(active()).toBe("true");
+    expect(request).toHaveBeenCalledTimes(1);
+    const group = screen.getByLabelText("共识任务");
+    fireEvent.change(group, { target: { value: "trial" } });
+    await screen.findByText("已纳入 · 独立首稿");
+    expect(active()).toBe("true");
+    fireEvent.change(group, { target: { value: "room" } });
+    await screen.findByText("未纳入 · 任务定义或空间不同");
+    fireEvent.change(method, { target: { value: "manual" } });
+    fireEvent.change(method, { target: { value: "" } });
+    expect(active()).toBe("false");
     click("查看标注 D");
     const layers = () =>
       Array.from(container.querySelectorAll(".em-lines path[data-layer]"), (el) =>
@@ -87,7 +101,7 @@ test("RV6 personal and GT overlays stay separate from votes and clear on the nex
     click("下一张");
     expect(layers()).toEqual([]);
     expect(screen.getByText("暂无回件")).toBeTruthy();
-    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledTimes(3);
   } finally {
     vi.unstubAllGlobals();
   }
