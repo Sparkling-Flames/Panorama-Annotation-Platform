@@ -577,8 +577,21 @@ test("RV1 read-only toolbar, invalid geometry and loupe still expose original co
   expect(screen.getByText("选择端点查看细节")).toBeTruthy();
   expect(save).not.toHaveBeenCalled();
 });
+test("ED7 overlapping hit areas select the closest endpoint, including across the seam", () => {
+  const tight = structuredClone(room);
+  tight.pairs[0].bottom.u = 0.995;
+  tight.pairs[1].bottom.u = 0.005;
+  const { canvas } = harness(tight);
+  // The later transparent circle covers the first point, eight screen pixels away.
+  const overlap = canvas.querySelectorAll('[data-copy="0"] [data-part="bottom"]')[1];
+  pointer(overlap, 796, 304);
+  expect(button("选择第 1 个角").getAttribute("aria-pressed")).toBe("true");
+});
 test("ED4 losing focus while dragging cancels the manipulation and clears the unsaved interaction", () => {
   const { canvas, save, busy } = harness(room);
+  click("局部放大");
+  const lens = () =>
+    document.querySelector(".pe-loupe image")!.parentElement!.getAttribute("transform");
   const top = canvas.querySelector('[data-part="top"]')!;
   fireEvent.pointerDown(top, { pointerId: 1, button: 0, clientX: 100, clientY: 104 });
   fireEvent.pointerMove(canvas, { pointerId: 1, buttons: 1, clientX: 126, clientY: 114 });
@@ -586,8 +599,11 @@ test("ED4 losing focus while dragging cancels the manipulation and clears the un
   expect(canvas.querySelector('[data-part="top"]')?.getAttribute("transform")).toBe(
     "translate(126 114)",
   );
+  const moving = lens();
+  expect(moving).toContain("translate(-356 ");
   expect(save).not.toHaveBeenCalled();
   fireEvent.blur(window);
+  expect(lens()).not.toBe(moving);
   expect(busy).toHaveBeenLastCalledWith(false);
   expect(canvas.querySelector('[data-part="top"]')?.getAttribute("transform")).toBe(
     "translate(98.4 104)",
