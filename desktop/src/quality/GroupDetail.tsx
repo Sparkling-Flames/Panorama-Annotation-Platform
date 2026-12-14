@@ -2,7 +2,7 @@ import { ArrowUpRight, Layers } from "lucide-react";
 import type { Lang } from "../model.ts";
 import type { Text } from "../ui/common.tsx";
 import { thumbnail } from "../ui/bridge.ts";
-import { elapsed } from "../review/labels.ts";
+import { elapsed, toolHistory } from "../review/labels.ts";
 import type { QualityGroup } from "./report.ts";
 
 export const percent = (n?: number) => (n === undefined ? "—" : (100 * n).toFixed(1) + "%");
@@ -83,11 +83,7 @@ export function GroupDetail({ group: g, name, highlight, open, t, lang }: Props)
                     : p.unavailable
                       ? t("未算出", "No area")
                       : percent(p.iou);
-              const tool = p.accepted
-                ? t("采用过", "Accepted")
-                : p.shown
-                  ? t("仅预览", "Previewed")
-                  : t("未预览", "Unseen");
+              const tool = g.method === "tools" ? toolHistory(p, t) : "";
               return (
                 <button
                   key={p.recordId}
@@ -104,7 +100,11 @@ export function GroupDetail({ group: g, name, highlight, open, t, lang }: Props)
                 >
                   <span className="clip">
                     {id}
-                    {g.method === "tools" && <small>{tool}</small>}
+                    {tool && (
+                      <small className="clip" title={tool}>
+                        {tool}
+                      </small>
+                    )}
                   </span>
                   <span className={p.changed ? "qr-change" : ""}>
                     {p.corners} / {p.peerCorners ?? "—"}

@@ -1,6 +1,7 @@
 import { FORMAT, INTERACTION, type Job, type Receipt, type Row } from "../contracts.ts";
 import { validateRing } from "../geometry/index.ts";
 import { methodsByTask, methodOf, previewUsage, type Method } from "../project/method.ts";
+import { hasExposure } from "../project/rows.ts";
 import { missingClosure, sameSpace, sameFloor } from "../spaces.ts";
 import { check, text } from "../validation/fields.ts";
 import type { Comparison, Exclusion, Exposure, Filter, Input } from "./types.ts";
@@ -94,7 +95,7 @@ function candidate(
   const { participantId, batchId, packageId } = manifest;
   const exposure: Exposure = !prior.length
     ? "independent"
-    : prior.some((r) => r.receipts.length || r.feedbackOpenedAt || r.reported === "draft")
+    : prior.some(hasExposure)
       ? "repeat"
       : "unknown";
   const record = firstRecord(row);

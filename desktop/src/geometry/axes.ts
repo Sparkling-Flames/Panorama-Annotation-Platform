@@ -4,6 +4,11 @@ import { EPS, distance, isVirtual, project, wrap, type Plan } from "./projection
 const quarter = Math.PI / 2;
 export const normalize = (angle: number) => (wrap(angle / quarter + 0.5) - 0.5) * quarter;
 
+// Unsigned distance in radians to the nearer of the two perpendicular axes.
+export function wallDeviation(a: Plan, b: Plan, axis: number) {
+  return Math.abs(normalize(Math.atan2(b.z - a.z, b.x - a.x) - axis));
+}
+
 // All axes differing by 90° are equivalent. Every candidate minimum is the
 // weighted mean for one cut through the sorted circular directions. Sweep the
 // cuts by adding a quarter-turn to each observation in turn.

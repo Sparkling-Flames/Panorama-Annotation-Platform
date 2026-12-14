@@ -62,6 +62,7 @@ test("RV9 同一人跨方式和用途分列，计时异常与无记录不作零�
   });
   const two = row("A", undefined, "tools");
   two.task.assist = true;
+  two.selected!.revision.blockedFits = 2;
   two.selected!.revision.effort.sessions.push({
     activeMs: 12000,
     interrupted: false,
@@ -69,7 +70,9 @@ test("RV9 同一人跨方式和用途分列，计时异常与无记录不作零�
   });
   const three = row("A", undefined, "trial");
   three.task.purpose = "trial";
-  const people = summarizePeople([one, two, three].flatMap((r) => assessImage([r])));
+  const groups = [one, two, three].flatMap((r) => assessImage([r]));
+  assert.equal(groups[1].people[0].blockedFits, 2);
+  const people = summarizePeople(groups);
   assert.deepEqual(
     people.map((p) => [p.method, p.purpose, p.timed, p.medianMs, p.shown, p.accepted]),
     [

@@ -20,7 +20,8 @@ export function ModelPane({
   companion,
   selection,
   readOnly,
-}: Common & { readOnly: boolean }) {
+  previewId,
+}: Common & { readOnly: boolean; previewId?: string }) {
   const t = labels(lang);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<ReturnType<typeof createScene> | null>(null);
@@ -33,9 +34,11 @@ export function ModelPane({
   const [problem, setProblem] = useState<Failure | null>(null);
   const [retry, setRetry] = useState(0);
   const retryScene = () => setRetry((id) => id + 1);
+  // Sliding the ceiling replaces the geometry, not the comparison session.
+  const session = previewId ?? proposal;
   useLayoutEffect(() => {
     setView("after");
-  }, [proposal]);
+  }, [session]);
   useLayoutEffect(() => {
     setProblem(null);
     try {

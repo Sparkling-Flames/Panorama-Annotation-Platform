@@ -1,6 +1,8 @@
 import {
   FORMAT,
   type Job,
+  type Depth,
+  limits,
   type Manifest,
   type Media,
   type Policy,
@@ -26,6 +28,23 @@ export function checkMediaFields(m: Media, path: string) {
   check(counter(m.bytes) && m.bytes > 0, path + ".bytes");
 }
 
+export function checkDepth(d: Depth, m: Media, path: string) {
+  shape(d, "id file mime width height bytes photo encoding", path);
+  checkMediaFields(d, path);
+  check(
+    d.encoding === "s2d3d-ray512" &&
+      d.photo === m.id &&
+      d.id !== m.id &&
+      d.bytes <= limits.imageBytes &&
+      d.mime === "image/png" &&
+      m.mime === "image/png" &&
+      d.width === 4096 &&
+      d.height === 2048 &&
+      d.width === m.width &&
+      d.height === m.height,
+    path,
+  );
+}
 export function validPolicy({ purpose, assist, target, instruction }: Policy) {
   return (
     (purpose === "trial" || purpose === "formal") &&
@@ -38,6 +57,8 @@ export function validPolicy({ purpose, assist, target, instruction }: Policy) {
 export function requirements(tasks: Job[], shareAxis = true) {
   const required = ["single-room"];
   if (tasks.some((t) => t.assist)) required.push("manhattan");
+  if (tasks.some((t) => t.level)) required.push("level-1");
+  if (tasks.some((t) => t.depth)) required.push("depth-1");
   if (tasks.some((t) => t.source)) required.push("feedback");
   if (tasks.some((t) => t.space)) required.push("spaces-1");
   if (shareAxis && tasks.length === 2 && tasks[0].assist && tasks[0].space?.kind === "doorway")
@@ -66,7 +87,15 @@ export function spaceContext(job: Job): Pick<ResponseItem, "space" | "policy" | 
 }
 
 function task(job: Job, path: string) {
-  shape(job, "id taskId purpose target instruction assist media source space", path);
+  shape(job, "id taskId purpose target instruction assist media source space level depth", path);
+  if (job.depth !== undefined) {
+    check(job.assist && !job.space, path + ".depth");
+    checkDepth(job.depth, job.media, path + ".depth");
+  }
+  check(
+    job.level === undefined || (job.level === true && job.assist && !job.space),
+    path + ".level",
+  );
   if (job.space !== undefined) checkSpace(job.space, path + ".space");
   check(id(job.id) && id(job.taskId), path + ".id");
   check(validPolicy(job), path + ".policy");
@@ -129,6 +158,10 @@ export function validateManifest(value: unknown): Manifest {
     assets.set(image.id, image);
   }
   for (const job of m.tasks) {
+    if (job.depth) {
+      check(!assets.has(job.depth.id), "depth.id");
+      assets.set(job.depth.id, job.depth);
+    }
     if (job.source) check(!assigned.has(job.source.assignmentId), "source.assignmentId");
   }
   checkGroup(m.tasks);

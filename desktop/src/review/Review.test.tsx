@@ -165,6 +165,18 @@ test("RV1/MA4: current answer, clicks and actual shown suggestions are distinct 
   expect(row).toEqual(original);
 });
 
+test("MA4 blocked requests are visible without a fabricated preview", () => {
+  const row = rowForReview();
+  row.receipts[1].revision.blockedFits = 2;
+  open(row);
+  choose("答卷版本", "record-first");
+  expect(screen.getByText(/未生成建议 2 次/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "规整建议" })).toBeNull();
+  click("答卷详情");
+  click("规整过程");
+  expect(screen.getByRole("dialog").textContent).toContain("未生成建议 2 次");
+});
+
 test("RV1/WR6: audit details retain raw and final coordinates, timing anomalies and version identity", () => {
   open(rowForReview());
   click("答卷详情");

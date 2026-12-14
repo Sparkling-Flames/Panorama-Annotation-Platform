@@ -5,6 +5,7 @@ import type { FitOptions, Preview } from "../model.ts";
 import { compareFit, degrees } from "./fitComparison.ts";
 import { labels, Tool, type Common } from "./shared.tsx";
 import "./fit.css";
+import { medianHeight } from "../geometry/level.ts";
 
 type Props = Pick<Common, "lang" | "selection" | "onSelect"> & {
   width: number;
@@ -53,11 +54,18 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
     selection?.part !== "wall" &&
     moves.find((m) => m.id === selection?.id);
   const held = preview.input.pairs.findIndex((p) => p.id === keep);
-  const [positions, setPositions] = useState(method === "straighten");
+  const level = preview.options.level;
+  const [positions, setPositions] = useState(method === "straighten" || !!level);
   const list = useRef<HTMLDivElement>(null);
   const axis = walls.find((w) => w.id === preview.options.axis);
   const angle = degrees(preview.angle);
   const count = walls.filter((w) => w.fitted).length;
+  const remaining = right
+    ? []
+    : walls
+        .filter((w) => !w.fixed && !w.fitted && (w.after ?? 0) > 1e-7)
+        .sort((a, b) => b.after! - a.after!);
+  const worst = remaining[0];
   const scope = right
     ? t("单角直角", "One corner")
     : preview.options.edges
@@ -70,6 +78,60 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
   useEffect(() => {
     list.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ block: "nearest" });
   }, [selection, positions]);
+  if (level) {
+    const h = medianHeight(preview.input);
+    return (
+      <div className="pe-level">
+        <div className="pe-heading">
+          <strong>
+            {t("统一层高", "Level ceiling")} · {level.height.toFixed(3)}
+          </strong>
+          <span className="pe-grow" />
+          {t("相机高度 = 1", "Camera = 1")}
+        </div>
+        {actions && (
+          <input
+            type="range"
+            aria-label={t("目标层高", "Target height")}
+            min={Math.max(1.001, Math.floor(h * 650) / 1000)}
+            max={Math.max(1.2, h * 1.35)}
+            step="0.001"
+            value={level.height}
+            onChange={(e) =>
+              actions.request({ level: { ...level, height: e.target.valueAsNumber } })
+            }
+          />
+        )}
+        <span>{t("墙顶位移 · 从大到小", "Ceiling shifts · largest first")}</span>
+        <div className="pe-level-moves">
+          {moves.map((m) => (
+            <Tool
+              key={m.id}
+              label={t("定位墙顶 ", "Locate top ") + m.number}
+              active={selection?.id === m.id}
+              onClick={() => onSelect({ id: m.id, part: "top" })}
+            >
+              {m.number} · {m.px.toFixed(2)} px
+            </Tool>
+          ))}
+        </div>
+        {actions && (
+          <div className="pe-actions">
+            <Tool label={t("显示建议", "Show fit")} active={actions.show} onClick={actions.toggle}>
+              {actions.show ? t("只看原稿", "Original") : t("叠加建议", "Overlay")}
+            </Tool>
+            <span className="pe-grow" />
+            <Tool label={t("放弃建议", "Discard")} onClick={actions.close}>
+              {t("取消", "Cancel")}
+            </Tool>
+            <Tool label={t("采用层高", "Apply height")} kind="pe-primary" onClick={actions.adopt}>
+              {t("采用层高", "Apply height")}
+            </Tool>
+          </div>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="pe-fit-review">
       <div className="pe-heading">
@@ -126,6 +188,30 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
           method === "gentle" && <span>{t("小幅优先", "Small shifts")}</span>
         )}
       </div>
+      {worst && (
+        <button
+          type="button"
+          className="pe-fit-residual"
+          aria-label={
+            t("未锁定墙最大偏差 ", "Largest unlocked deviation ") +
+            worst.name +
+            " · " +
+            deviationText(worst.after)
+          }
+          onClick={() => {
+            setPositions(false);
+            onSelect({ id: worst.id, part: "wall" });
+          }}
+        >
+          <span>
+            {t(`${remaining.length} 段未锁定墙仍有偏差`, `${remaining.length} unlocked off axis`)}
+          </span>
+          <b>
+            {worst.name} · {deviationText(worst.after)}
+          </b>
+          <LocateFixed size={14} />
+        </button>
+      )}
       {positions ? (
         <p className="pe-fit-columns">
           {t(

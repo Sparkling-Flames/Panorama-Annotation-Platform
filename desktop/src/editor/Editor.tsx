@@ -45,7 +45,7 @@ import {
   type Selection,
 } from "./editing.ts";
 import { accept, commit, discard, pending, recordPreview, redo, undo } from "../core/history.ts";
-import { surfaces } from "./projections.ts";
+import { drawingSurfaces, surfaces } from "./projections.ts";
 import { FULL, zoom } from "./viewport.ts";
 import { labels, PhotoPeek, Tool, type Common } from "./shared.tsx";
 import { Panorama } from "./Panorama.tsx";
@@ -59,6 +59,7 @@ import {
   type FitProblems,
 } from "./Assistance.tsx";
 import { Boundary } from "./Boundary.tsx";
+import { ceiling, medianHeight, whole } from "../geometry/level.ts";
 import "./editor.css";
 
 type EditorProps = {
@@ -67,6 +68,8 @@ type EditorProps = {
   height: number;
   lang: Lang;
   assist: boolean;
+  level?: boolean;
+  depth?: string;
   value: Drawing;
   onChange: (value: Drawing) => void;
   readOnly?: boolean;
@@ -90,6 +93,8 @@ export function Editor({
   height,
   lang,
   assist,
+  level,
+  depth,
   value,
   onChange,
   readOnly = false,
@@ -107,7 +112,7 @@ export function Editor({
   const host = useRef<HTMLDivElement>(null);
   const { pairs } = ring;
   const n = pairs.length;
-  const room = useMemo(() => surfaces(ring), [ring]);
+  const room = useMemo(() => drawingSurfaces(ring, space), [ring, space]);
   const [adding, setAdding] = useState(canAppend(ring));
   const [sameX, setSameX] = useState(() => localStorage.getItem("sameX") === "true");
   const [insertion, setInsertion] = useState<Edge>();
@@ -116,6 +121,7 @@ export function Editor({
   const [dragging, setDragging] = useState(false);
   const [picked, setPicked] = useState<(Selection & { edge?: Edge }) | null>(null);
   const [view, setView] = useState(FULL);
+  const [field, setField] = useState<UV[]>();
   const [panel, setPanel] = useState(false);
   const [scope, setScope] = useState<Constraints>({});
   const [problems, setProblems] = useState<FitProblems>();
@@ -132,6 +138,10 @@ export function Editor({
   const preview = supportsFit ? pending(value) : undefined;
   const appliedId = supportsFit && value.past.at(-1)?.assistId;
   const applied = appliedId ? value.previews.find((p) => p.id === appliedId) : undefined;
+  const levelBase = useMemo(
+    () => (level && !space && applied && whole(applied) ? applied : undefined),
+    [level, space, applied],
+  );
   const planFit = readOnly ? readOnlyFit : (preview ?? applied);
   const comparison = readOnly ? overlay : preview?.output;
   // Review can overlay first clicks, a final version or another response as well.
@@ -163,8 +173,8 @@ export function Editor({
   const comparing = (!!comparison && !sharing) || !!readOnlyFit;
   const showBoth = canJoin && joint && !comparing;
   const otherRoom = useMemo(
-    () => (showBoth ? surfaces(otherRing) : undefined),
-    [showBoth, otherRing],
+    () => (showBoth ? drawingSurfaces(otherRing, otherSide ?? space) : undefined),
+    [showBoth, otherRing, otherSide, space],
   );
   const active = pairs.find((p) => p.id === picked?.id);
   const selection = active && (!picked?.edge || isCurrent(ring, picked.edge)) ? picked : null;
@@ -281,6 +291,16 @@ export function Editor({
     setShow(true);
   }
   function request(requested: FitOptions) {
+    if (requested.level) {
+      if (!canFit || !levelBase || levelBase.id !== requested.level.from) return;
+      const result = { ring: ceiling(ring, requested.level.height), angle: levelBase.angle };
+      setShow(true);
+      if (preview?.options.level) {
+        const updated = { ...preview, options: requested, output: result.ring };
+        onChange({ ...value, previews: [...value.previews.slice(0, -1), updated] });
+      } else if (!preview) onChange(recordPreview(value, requested, result, ENGINE_VERSION, true));
+      return;
+    }
     const whole = requested.method === "straighten";
     if (!canFit || (!whole && staleSelection(ring, scope))) return;
     let base = value;
@@ -295,7 +315,7 @@ export function Editor({
     }
     const { result, options, singles } = suggest(base.ring, requested);
     if (!result.ok) {
-      if (base !== value || preview) onChange(discard(base, "invalidated"));
+      onChange({ ...discard(base, "invalidated"), blockedFits: (base.blockedFits ?? 0) + 1 });
       setPanel(true);
       setProblems({ issues: result.issues, singles, whole });
       const ids = result.issues[0]?.ids;
@@ -392,14 +412,16 @@ export function Editor({
         : t("选中端点后拖动或用方向键微调", "Drag a point or nudge with arrow keys");
   const source = visible && comparison;
   const fitHint =
-    canFit && !panelVisible
-      ? ring.closed
-        ? t(
-            "整圈拉直预览 · 只调一角请用曼哈顿规整",
-            "Preview the whole room, or open Manhattan fit for one corner.",
-          )
-        : t("Shift 拖动平移 · 闭合后可预览曼哈顿规整", "Shift + drag to pan · Fit after closing.")
-      : "";
+    levelBase && !panelVisible
+      ? t("可单独预览统一层高，墙脚不动", "Optional ceiling preview · floor fixed")
+      : canFit && !panelVisible
+        ? ring.closed
+          ? t(
+              "整圈拉直预览 · 只调一角请用曼哈顿规整",
+              "Preview the whole room, or open Manhattan fit for one corner.",
+            )
+          : t("Shift 拖动平移 · 闭合后可预览曼哈顿规整", "Shift + drag to pan · Fit after closing.")
+        : "";
   return (
     <div
       ref={host}
@@ -481,6 +503,20 @@ export function Editor({
                 <span>{closeLabel}</span>
               </Tool>
               <span className="pe-grow" />
+              {levelBase && !preview && (
+                <Tool
+                  label={t("统一层高", "Level ceiling")}
+                  kind="pe-primary"
+                  disabled={!canFit}
+                  onClick={() =>
+                    request({
+                      level: { from: levelBase.id, height: Math.max(1.001, medianHeight(ring)) },
+                    })
+                  }
+                >
+                  {t("统一层高", "Ceiling")}
+                </Tool>
+              )}
               {supportsFit && (
                 <Tool
                   label={fitLabel}
@@ -493,7 +529,7 @@ export function Editor({
                   <span>{fitLabel}</span>
                 </Tool>
               )}
-              {supportsFit && !preview && (
+              {supportsFit && !preview && !levelBase && (
                 <Tool
                   kind="pe-primary"
                   label={straightenLabel}
@@ -557,6 +593,7 @@ export function Editor({
         )}
         <Panorama
           {...common}
+          field={field}
           view={view}
           setView={setView}
           add={add}
@@ -584,25 +621,27 @@ export function Editor({
               </div>
               {(preview || readOnlyFit) && (
                 <span className="pe-fit-hint">
-                  {preview?.options.method === "right"
-                    ? t(
-                        "拖近橙色刻度，松手对齐 · Alt 自由 · Esc 取消",
-                        "Release near the orange mark to snap · Alt free · Esc cancel",
-                      )
-                    : preview?.options.method === "straighten"
+                  {(preview ?? readOnlyFit)?.options.level
+                    ? t("仅调整墙顶 · 墙脚不变", "Ceiling only · floor fixed")
+                    : preview?.options.method === "right"
                       ? t(
-                          "橙色虚线为整圈预览，点「采用建议」生效",
-                          "Orange is the preview. Apply fit to save it.",
+                          "拖近橙色刻度，松手对齐 · Alt 自由 · Esc 取消",
+                          "Release near the orange mark to snap · Alt free · Esc cancel",
                         )
-                      : preview?.options.method && !preview.options.keep
+                      : preview?.options.method === "straighten"
                         ? t(
-                            "在「角点位移」中选角，可保留原位重算",
-                            "Select a shifted corner to keep it in place.",
+                            "橙色虚线为整圈预览，点「采用建议」生效",
+                            "Orange is the preview. Apply fit to save it.",
                           )
-                        : t(
-                            "点墙号看偏差，0° 表示平行或垂直",
-                            "Select a wall to locate it. 0° means parallel or perpendicular.",
-                          )}
+                        : preview?.options.method && !preview.options.keep
+                          ? t(
+                              "在「角点位移」中选角，可保留原位重算",
+                              "Select a shifted corner to keep it in place.",
+                            )
+                          : t(
+                              "点墙号看偏差，0° 表示平行或垂直",
+                              "Select a wall to locate it. 0° means parallel or perpendicular.",
+                            )}
                 </span>
               )}
             </>
@@ -662,6 +701,17 @@ export function Editor({
       <div className="pe-aside">
         <PreviewPane
           {...common}
+          lens={{
+            field: setField,
+            sameX,
+            move: readOnly || add || upper || preview ? undefined : move,
+            onDragging: setDragging,
+            depth,
+            viewed:
+              readOnly || value.depthViewed
+                ? undefined
+                : () => onChange({ ...value, depthViewed: true }),
+          }}
           setLoupe={setLoupe}
           add={add}
           readOnly={readOnly}
@@ -669,6 +719,7 @@ export function Editor({
           setExpanded={setExpanded}
           axis={readOnly ? readOnlyFit?.angle : showFit ? preview?.angle : undefined}
           bearing={planFit?.options.method === "straighten" ? planFit.angle : undefined}
+          previewId={preview?.id}
           adopted={!preview && !showBoth ? applied : undefined}
           locked={sameX && !!upper}
         />

@@ -30,6 +30,7 @@ type Props = Pick<Project, "groundTruth" | "reviews"> & {
   selected: string[];
   change: (ids: string[]) => void;
   add: () => void;
+  addRGBD?: () => void;
   issue: () => void;
 };
 export function ProjectLibrary({
@@ -38,6 +39,7 @@ export function ProjectLibrary({
   selected,
   change,
   add,
+  addRGBD,
   issue,
   rows,
   lang,
@@ -91,6 +93,11 @@ export function ProjectLibrary({
             "Choose one or more level 2:1 equirectangular JPEG or PNG images.",
           )}
         </p>
+        {addRGBD && (
+          <button className="btn" onClick={addRGBD}>
+            {t("导入 Stanford RGB-D", "Import Stanford RGB-D")}
+          </button>
+        )}
         <button className="btn primary large" onClick={add}>
           <Plus />
           {t("导入全景", "Import panoramas")}
@@ -156,6 +163,18 @@ export function ProjectLibrary({
             <FileInput />
             {t("导入原始 GT", "Import GT")}
           </button>
+          {addRGBD && (
+            <button
+              className="btn"
+              onClick={addRGBD}
+              title={t(
+                "选择 Stanford 2D-3D-S 的全景 RGB 和同级 depth 目录",
+                "Select Stanford panorama RGB with sibling depth folder",
+              )}
+            >
+              + RGB-D
+            </button>
+          )}
           <button className="btn" onClick={add}>
             <ImagePlus />
             {t("导入全景", "Import panoramas")}
@@ -205,6 +224,7 @@ export function ProjectLibrary({
                 <b className="clip">{a.name}</b>
                 <span className="asset-meta">
                   <span>
+                    {a.depth && "RGB-D · "}
                     {a.width} × {a.height}
                   </span>
                   <span>{(a.bytes / MiB).toFixed(1)} MiB</span>

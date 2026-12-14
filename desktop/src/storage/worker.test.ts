@@ -1,10 +1,20 @@
 import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { copyFileSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { PNG } from "pngjs";
 import type { Manifest } from "../contracts.ts";
+import { recordPreview } from "../core/history.ts";
 import { saveDraft, consent, finish, current, revise } from "../core/work.ts";
+import { addPair, closeRing } from "../editor/editing.ts";
+import { ENGINE_VERSION, fit, updateBaselines } from "../geometry/index.ts";
 import { inspectImage, readJson, writePackage } from "../media/index.ts";
 import { validateResult } from "../validation/index.ts";
 import { WorkFile } from "./worker.ts";
@@ -108,6 +118,59 @@ test("EX4 WR1 改名恢复，点对与撤销状态落盘，拒绝同号异人、
   assert.deepEqual(original.state, edited);
   original.close();
   assert.equal(readdirSync(home).filter((f) => f.endsWith(".panowork")).length, 1);
+});
+
+test("EX4 WR1 MA4 同号冲突与恢复副本不应中断原稿预览，重开原包才中断", (t) => {
+  const { home, file, dir, manifest, pack, png } = fixture(t);
+  manifest.requires.push("manhattan");
+  manifest.tasks[0].assist = true;
+  pack(manifest);
+  const db = WorkFile.import(home, file);
+  const backup = join(dir, "copy.panobackup");
+  try {
+    const work = consent(db.state);
+    const draft = current(work).draft!;
+    const empty = draft.drawing.ring;
+    const ring = closeRing(
+      [0.123, 0.381, 0.623, 0.87].reduce(
+        (r, u) => addPair(r, { u, v: 0.26 }, { u: u + 0.002, v: 0.76 }),
+        empty,
+      ),
+    );
+    const drawn = { ...draft.drawing, ring: updateBaselines(empty, ring), sequence: 5 };
+    const result = fit(drawn.ring, {});
+    assert.ok(result.ok);
+    const drawing = recordPreview(drawn, {}, result, ENGINE_VERSION, true);
+    db.commit(saveDraft(work, work.selected, { ...draft, drawing }));
+    db.backup(backup);
+  } finally {
+    db.close();
+  }
+  const before = readFileSync(db.path);
+  pack({ ...manifest, participantId: "other" });
+  assert.throws(() => WorkFile.import(home, file).close(), /conflict/i);
+  assert.ok(before.equals(readFileSync(db.path)));
+  png.data.fill(199);
+  pack(manifest, inspectImage(PNG.sync.write(png)).bytes);
+  assert.throws(() => WorkFile.import(home, file).close(), /image conflict/i);
+  assert.ok(before.equals(readFileSync(db.path)));
+  pack(manifest);
+  const broken = join(dir, "broken.panobackup");
+  writeFileSync(broken, "{}");
+  assert.throws(() => WorkFile.import(home, file, broken).close(), /backup/i);
+  assert.ok(before.equals(readFileSync(db.path)));
+  WorkFile.import(home, file, backup).close();
+  assert.ok(before.equals(readFileSync(db.path)));
+  const reopened = WorkFile.import(home, file);
+  try {
+    assert.deepEqual(current(reopened.state).draft!.drawing.previews[0].actions, [
+      "shown",
+      "interrupted",
+    ]);
+    assert.throws(() => WorkFile.open(db.path).close(), /in use/i);
+  } finally {
+    reopened.close();
+  }
 });
 
 test("EX4 WR1 新电脑首份恢复副本可从改名的原包继续作答", (t) => {

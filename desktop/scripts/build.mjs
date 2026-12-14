@@ -7,8 +7,9 @@ import { RELEASE as version } from "../src/contracts.ts";
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
 export const apps = { project: "PanoProject", worker: "PanoLabel" };
 export { version };
+export const windows = path.resolve(process.env.PANO_APP_DIR || "dist/windows");
 for (const [role, name] of Object.entries(apps)) {
-  const outdir = path.resolve("dist", "windows", name, "resources/app");
+  const outdir = path.join(windows, name, "resources/app");
   mkdirSync(outdir, { recursive: true });
   const options = {
     bundle: true,

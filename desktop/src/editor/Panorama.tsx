@@ -13,7 +13,7 @@ import { createPortal } from "react-dom";
 import type { UV } from "../model.ts";
 import { delta } from "../geometry/index.ts";
 import { reposition, type End, type Selection } from "./editing.ts";
-import { sampleWall, surfaces, type Room } from "./projections.ts";
+import { drawingSurfaces, sampleWall, type Room } from "./projections.ts";
 import { labels, useMeasure, type Common } from "./shared.tsx";
 import {
   cornerLabels,
@@ -278,6 +278,7 @@ type Drag = {
   panOnly: boolean;
 };
 type CanvasProps = Common & {
+  field?: UV[];
   view: View;
   setView: (v: View) => void;
   half?: UV;
@@ -349,8 +350,9 @@ export function Panorama(props: CanvasProps) {
   // A drag is transient. Only pointer release sends an edit to history and storage.
   const display = useMemo(() => {
     if (snapped || !cursor || !handle) return props.room;
-    return surfaces(reposition(props.room.ring, handle.id, handle.part, cursor, props.sameX));
-  }, [handle, cursor, props.room, props.sameX, snapped]);
+    const ring = reposition(props.room.ring, handle.id, handle.part, cursor, props.sameX);
+    return drawingSurfaces(ring, props.anchors?.[0]);
+  }, [handle, cursor, props.room, props.sameX, props.anchors, snapped]);
   const pointer = cursor && half && props.sameX ? { u: half.u, v: cursor.v } : cursor;
   const tip = pointer && toScreen(frame, pointer);
   const start = half ? toScreen(frame, half) : moving === "stroke" ? drag.current : null;
@@ -490,6 +492,19 @@ export function Panorama(props: CanvasProps) {
           onLoad={photo.onLoad}
           onError={photo.onError}
         />
+        {props.field &&
+          [-1, 0, 1].map((i) => (
+            <polyline
+              key={i}
+              pointerEvents="none"
+              stroke="white"
+              fill="none"
+              strokeDasharray="4 4"
+              points={props
+                .field!.map((p) => frame.x + (p.u + i) * frame.w + "," + (frame.y + p.v * frame.h))
+                .join(" ")}
+            />
+          ))}
         {start && (
           <g className="pe-ghost">
             <line x1={start.x} x2={start.x} y1={frame.y} y2={frame.y + frame.h} />

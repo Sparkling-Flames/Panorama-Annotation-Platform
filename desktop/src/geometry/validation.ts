@@ -236,8 +236,8 @@ export function checkStructure(
         issue(
           "turn",
           [pairs[i].id],
-          "规整会改变该角的转向或凹凸，请锁定此角或调整范围。",
-          "The corner would turn differently. Lock it or adjust the selection.",
+          "规整会改变转向或凹凸，请缩小调整范围或保留原稿。",
+          "The corner would turn differently. Narrow the range or keep the original.",
         ),
       );
     }

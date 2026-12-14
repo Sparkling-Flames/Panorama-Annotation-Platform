@@ -230,6 +230,7 @@ test("EX2–5 WR3–5 MA4 RV1 real project → worker → project roundtrip and 
     const [err, ok, repeat] = db.receive([wrong, first, first]);
     assert.equal(err.file, basename(wrong));
     assert.ok(err.error);
+    assert.deepEqual(err.conflictIds, []);
     assert.equal(ok.added, 1);
     assert.equal(repeat.duplicates, 1);
     const unchanged = db.state;
@@ -242,6 +243,7 @@ test("EX2–5 WR3–5 MA4 RV1 real project → worker → project roundtrip and 
     const clash = db.receive([submit(dir, sentAgain, "并行", true)]);
     assert.equal(clash[0].conflicts, 1);
     const task = db.state.packages[0].tasks[0];
+    assert.deepEqual(clash[0].conflictIds, [task.id]);
     db.resolve(task.id, prior.recordId, "首版保留短墙");
     assert.equal(rows(db.state)[0].selected?.recordId, prior.recordId);
     const other = db.state.packages[1].tasks[0];

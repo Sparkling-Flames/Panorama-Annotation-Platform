@@ -1,6 +1,6 @@
 # 离线版开发指南
 
-[使用与分发](../README.md) · [产品设计](../openspec/changes/rebuild-offline-panorama-platform/design.md) · [实施与验收](../openspec/changes/rebuild-offline-panorama-platform/tasks.md) · [素材与练习](samples/README.md)
+[使用与分发](../README.md) · [深度参考与数据兼容性](DEPTH.md) · [产品设计](../openspec/changes/rebuild-offline-panorama-platform/design.md) · [实施与验收](../openspec/changes/rebuild-offline-panorama-platform/tasks.md) · [素材与练习](samples/README.md)
 
 ## 本机启动
 
@@ -19,7 +19,11 @@ npm.cmd run test:portable
 
 首次安装需要获取 Electron 运行时。以上步骤不读研究数据。`package` 生成两份 ZIP 和解压目录。手工调试时可在首次打包后用 `npm.cmd run build` 更新解压目录中的代码，再打开 `dist/windows/PanoLabel/PanoLabel.exe` 或 `dist/windows/PanoProject/PanoProject.exe`。分发前重新打包。
 
+若常用解压目录正被占用，可在同一 PowerShell 会话中执行 `$env:PANO_APP_DIR = "dist/windows-1.8.0"` 再构建、打包和运行使用该目录的桌面演练。ZIP 仍写入 `dist/release/`。本机 1.8.0 使用该独立目录。
+
 ## 修改功能从哪里开始
+
+透视用 [lens.ts](src/editor/lens.ts) 做双向投影和采样，[Perspective.tsx](src/editor/Perspective.tsx) 只处理视角、图层和拖动。层高由 [level.ts](src/geometry/level.ts) 从整圈结果重算，沿用现有建议历史。配对深度由 [depth.ts](src/media/depth.ts) 处理，只随明确授权的任务包发送。回件保存查看状态，不重复带回图片。
 
 | 需求 | 主要入口 | 需要一起核对的边界 |
 | --- | --- | --- |
@@ -60,6 +64,22 @@ openspec.cmd status --change rebuild-offline-panorama-platform
 openspec.cmd validate --all --strict --json
 git diff --check
 ```
+
+<a id="view-lab"></a>
+
+## 本机透视与层高试用
+
+在 `desktop/` 中用已安装依赖的开发环境运行。第一项参数为包含 W002 三份指定手工稿的历史回放项目，第二项可省略。若提供 Stanford 2D-3D-S 全景 RGB，需有同一视点的相邻 `depth/` 文件。样本清单见[生成脚本](experiments/view-lab/build.mjs)。
+
+```powershell
+node --test experiments/view-lab/view.test.mjs
+node experiments/view-lab/build.mjs "路径\历史复核与原始GT.panoproj" "路径\pano\rgb\同一视点_frame_equirectangular_domain_rgb.png"
+Invoke-Item -LiteralPath .\dist\preview\view-lab\index.html
+```
+
+点击全景或选角转向，滚轮缩放，点击透视图读原图坐标。前两张依次点“预览规整”“采用到试画”，勾选“预览水平顶面”后拖动滑块。取消勾选恢复逐角高度，撤销规整后重新锁定。第三张用于观察受阻。可选第四张单独查看距离与着色。
+
+生成时以只读方式打开项目。输出 HTML 内嵌照片和匿名代号对应的点位，仅供本机使用，勿提交或随程序分发。刷新或切图清除试画，删除生成的 HTML 即可清理副本。
 
 ## 文件保管
 

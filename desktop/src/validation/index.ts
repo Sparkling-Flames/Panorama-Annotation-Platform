@@ -64,7 +64,11 @@ export function validateDraft(value: unknown, job: Job, group: Job[] = []): Draf
     "draft",
   );
   submission(d, job, group);
-  checkDrawing(d.drawing, job.assist, job.space);
+  checkDrawing(d.drawing, job.assist, job.space, job.level);
+  check(
+    d.drawing.depthViewed === undefined || (d.drawing.depthViewed === true && job.depth),
+    "draft.depthViewed",
+  );
   if (!job.source && !d.parentId) checkOrigins(d.drawing.ring, d.drawing.previews);
   return d;
 }
@@ -72,7 +76,7 @@ export function validateDraft(value: unknown, job: Job, group: Job[] = []): Draf
 export function validateRevision(value: unknown, job: Job, group: Job[] = []): Revision {
   const rev = shape<Revision>(
     value,
-    "id assignmentId parentId sourceRevisionId createdAt program interaction ring previews effort actual actualSpaceKey outcome note",
+    "id assignmentId parentId sourceRevisionId createdAt program interaction ring previews blockedFits depthViewed effort actual actualSpaceKey outcome note",
     "revision",
   );
   submission(rev, job, group);
@@ -86,7 +90,11 @@ export function validateRevision(value: unknown, job: Job, group: Job[] = []): R
   if (rev.outcome !== "complete" || rev.actual !== "specified")
     check(text(rev.note), "note", "请填写原因 / A reason is required");
   checkRing(rev.ring, job.assist, rev.outcome === "complete", "revision.ring", job.space);
-  checkPreviews(rev.previews, rev.ring, job.assist, "revision.previews", undefined, job.space);
+  checkPreviews(rev, job.assist, "revision", undefined, job.space, job.level);
+  check(
+    rev.depthViewed === undefined || (rev.depthViewed === true && job.depth),
+    "revision.depthViewed",
+  );
   if (!job.source && !rev.parentId) checkOrigins(rev.ring, rev.previews);
   return rev;
 }

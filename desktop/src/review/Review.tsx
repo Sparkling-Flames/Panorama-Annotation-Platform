@@ -18,7 +18,15 @@ import { closureText, labels } from "../editor/shared.tsx";
 import { media } from "../ui/bridge.ts";
 import { completionLabel } from "../ui/common.tsx";
 import { RecordAction } from "./RecordAction.tsx";
-import { decision, duration, methodLabel, reasonLabel, receiptLabel, target } from "./labels.ts";
+import {
+  decision,
+  duration,
+  methodLabel,
+  reasonLabel,
+  receiptLabel,
+  target,
+  toolHistory,
+} from "./labels.ts";
 import { Details, spaceName } from "./Details.tsx";
 import "./review.css";
 
@@ -169,7 +177,7 @@ function Response({
         </select>
       ) : (
         <span className="rv-no-fit clip">
-          {task.assist ? t("本版未展示建议", "No proposal shown") : t("规整关闭", "Fitting off")}
+          {task.assist ? toolHistory(rev, t) : t("规整关闭", "Fitting off")}
         </span>
       )}
       <label className="rv-overlay" data-active={!!overlay}>
@@ -285,6 +293,7 @@ function Response({
         assist={false}
         lang={lang}
         src={media(task.media.id)}
+        depth={task.depth && media(task.depth.id)}
         width={task.media.width}
         height={task.media.height}
         value={{ ring: primary, past: [], future: [], previews: [], sequence: 0 }}

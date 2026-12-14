@@ -1,7 +1,16 @@
 import { missingClosure } from "../spaces.ts";
 import type { Space } from "../contracts.ts";
 import { CLOSURE_EVIDENCE } from "../model.ts";
-import type { Drawing, Endpoint, FitOptions, Preview, Ring, Snapshot, UV } from "../model.ts";
+import type {
+  Drawing,
+  Endpoint,
+  FitHistory,
+  FitOptions,
+  Preview,
+  Ring,
+  Snapshot,
+  UV,
+} from "../model.ts";
 import {
   ENGINE_VERSION,
   fit,
@@ -11,6 +20,7 @@ import {
   validateRing,
 } from "../geometry/index.ts";
 import { check, counter, id, incompatible, shape } from "./fields.ts";
+import { ceiling, whole } from "../geometry/level.ts";
 
 function uv(value: UV, path: string) {
   check(Number.isFinite(value.u) && value.u >= 0 && value.u < 1, path + ".u");
@@ -202,13 +212,15 @@ function compareRings(input: Ring, output: Ring, path: string, exact = false, mo
 }
 
 export function checkPreviews(
-  previews: Preview[],
-  ring: Ring,
+  { previews, blockedFits, ring }: FitHistory & { ring: Ring },
   assist: boolean,
-  path: string,
+  parent: string,
   sequence?: number,
   space?: Space,
+  levelEnabled = false,
 ) {
+  check(blockedFits === undefined || (assist && counter(blockedFits)), parent + ".blockedFits");
+  const path = parent + ".previews";
   check(Array.isArray(previews) && (assist || !previews.length), path);
   const seen = new Map<string, Preview>();
   const origins = new Map(ring.pairs.map((p) => [p.id, p]));
@@ -244,10 +256,33 @@ export function checkPreviews(
         );
       else origins.set(q.id, q);
     }
-    const movable = checkSelection(p.options, p.input, at + ".options", space);
+    const level = p.options?.level;
+    let expected, movable;
+    if (level !== undefined) {
+      shape(p.options, "level", at + ".options");
+      shape(level, "height from", at + ".level");
+      const base = seen.get(level.from);
+      check(
+        !legacy &&
+          levelEnabled &&
+          !space &&
+          base &&
+          base !== p &&
+          whole(base) &&
+          base.actions[1] === "accepted" &&
+          p.sequence > base.sequence &&
+          Number.isFinite(level.height) &&
+          level.height > 1,
+        at + ".level",
+      );
+      compareRings(base.output, p.input, at + ".level.input", true);
+      expected = { ok: true, angle: base.angle, ring: ceiling(base.output, level.height) };
+    } else {
+      movable = checkSelection(p.options, p.input, at + ".options", space);
+      expected = fit(p.input, p.options);
+    }
     compareRings(p.input, p.output, at + ".output", false, movable);
     // Verify the recorded proposal against its own input, never against the edited final.
-    const expected = fit(p.input, p.options);
     check(
       expected.ok && Math.abs(expected.angle - p.angle) < 1e-9,
       at + ".angle",
@@ -291,6 +326,13 @@ export function checkPreviews(
       );
     }
   }
+  let lastAccepted: string | undefined;
+  for (const p of previews) {
+    const action = p.actions.at(-1);
+    const live = action === "shown" || action === "accepted" || action === "redone";
+    if (live && p.options.level) check(lastAccepted === p.options.level.from, path + ".level.from");
+    if (live && action !== "shown") lastAccepted = p.id;
+  }
   return seen;
 }
 
@@ -323,11 +365,14 @@ export function checkOrigins(ring: Ring, previews: Preview[]) {
   }
 }
 
-export function checkDrawing(d: Drawing, assist: boolean, space?: Space) {
-  shape(d, "ring sequence past future previews", "drawing");
+export function checkDrawing(d: Drawing, assist: boolean, space?: Space, levelEnabled = false) {
+  shape(d, "ring sequence past future previews blockedFits depthViewed", "drawing");
   check(counter(d.sequence), "drawing.sequence");
   checkRing(d.ring, assist, false, "drawing.ring", space);
-  const seen = checkPreviews(d.previews, d.ring, assist, "drawing.previews", d.sequence, space);
+  const seen = checkPreviews(d, assist, "drawing", d.sequence, space, levelEnabled);
+  const shown = d.previews.at(-1);
+  if (shown?.actions.at(-1) === "shown" && shown.options.level)
+    check(d.past.at(-1)?.assistId === shown.options.level.from, "drawing.level");
   for (const key of ["past", "future"] as const) {
     const list: Snapshot[] = d[key];
     check(Array.isArray(list), "drawing." + key);
@@ -346,6 +391,8 @@ export function checkDrawing(d: Drawing, assist: boolean, space?: Space) {
           path + ".assistId",
         );
         seen.delete(s.assistId);
+        if (preview.options.level && past)
+          check(list[i - 1]?.assistId === preview.options.level.from, path + ".level");
         // Manual edits have their own steps. Only compare the two rings of this assist.
         const adjacent = list[i + 1]?.ring ?? d.ring;
         compareRings(preview.input, past ? s.ring : adjacent, path, true);

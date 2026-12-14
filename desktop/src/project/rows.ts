@@ -6,6 +6,10 @@ import type { Project } from "./model.ts";
 export type { Row };
 type Choice = Project["choices"][number];
 
+export function hasExposure(row: Row) {
+  return row.receipts.length > 0 || !!row.feedbackOpenedAt || row.reported === "draft";
+}
+
 const missing = "缺少父版本 / Missing parent";
 const ambiguous = "同号异稿的后继无法确定父版 / Ambiguous parent";
 const collision = "同一版本标识对应不同内容 / Revision ID collision";

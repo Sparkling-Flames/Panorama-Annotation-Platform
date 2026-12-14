@@ -253,6 +253,18 @@ test("MA2/DR3 only the moved corner and both incident walls get 3D fit dashes", 
   );
   // One original opening, four horizontal edges and one moved vertical.
   assert.equal(dashed.length, 6);
+  // Mark both proposed endpoints without adding draggable targets to the overlay.
+  const markers = model.children.filter((o) => o instanceof Mesh && !o.userData.pick);
+  assert.equal(markers.length, 2);
+  assert.ok(markers.every((m) => m.position.x === proposal.points[0]!.x));
+  const comparison = new Group();
+  buildModel(
+    comparison,
+    { room: surfaces(input), proposal: surfaces(result.ring), mode: "wire", selection: null },
+    undefined,
+    3,
+  );
+  assert.ok(!comparison.children.some((o) => o instanceof Mesh && !o.userData.pick));
   assert.equal(proposal.closure, undefined);
   assert.equal(proposal.ring.pairs.length, 4);
 

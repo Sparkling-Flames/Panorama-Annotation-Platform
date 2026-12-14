@@ -1,5 +1,5 @@
 import pkg from "../package.json" with { type: "json" };
-import type { Drawing, Preview, Ring, UV } from "./model.ts";
+import type { Drawing, FitHistory, Ring, UV } from "./model.ts";
 
 // The bundler inlines only the version. Node tools read it from the same manifest.
 declare const __APP_VERSION__: string;
@@ -25,6 +25,7 @@ export type Media = {
   height: number;
   bytes: number;
 };
+export type Depth = Media & { photo: string; encoding: "s2d3d-ray512" };
 export type Policy = {
   purpose: "trial" | "formal";
   assist: boolean;
@@ -50,6 +51,8 @@ export type SpacePlan = {
   targets: Pick<Space, "label" | "anchor">[];
 };
 export type Job = Policy & {
+  depth?: Depth;
+  level?: true;
   space?: Space;
   id: string;
   taskId: string;
@@ -80,18 +83,18 @@ export type Submission = {
   outcome: "complete" | "partial" | "unable";
   note: string;
 };
-export type Revision = Submission & {
-  id: string;
-  assignmentId: string;
-  parentId: string | null;
-  sourceRevisionId?: string;
-  createdAt: string;
-  program: string;
-  interaction: string;
-  ring: Ring;
-  previews: Preview[];
-  effort: Effort;
-};
+export type Revision = Submission &
+  FitHistory & {
+    id: string;
+    assignmentId: string;
+    parentId: string | null;
+    sourceRevisionId?: string;
+    createdAt: string;
+    program: string;
+    interaction: string;
+    ring: Ring;
+    effort: Effort;
+  };
 export type Draft = Submission & {
   id: string;
   parentId: string | null;
@@ -138,8 +141,13 @@ export type Work = {
   selected: string;
   items: Record<string, WorkItem>;
 };
-export type Asset = Media & { name: string };
+export type Asset = Media & { name: string; depth?: Depth };
+export function taskMedia(manifest: Manifest): Media[] {
+  return manifest.tasks.flatMap((t) => (t.depth ? [t.media, t.depth] : [t.media]));
+}
 export type IssuePlan = Policy & {
+  withDepth?: true;
+  level?: true;
   spaces?: SpacePlan;
   allocations: { participantId: string; assetIds: string[] }[];
   notice: string;
@@ -149,6 +157,7 @@ export type ImportReport = {
   added: number;
   duplicates: number;
   conflicts: number;
+  conflictIds: string[];
   error?: string;
 };
 

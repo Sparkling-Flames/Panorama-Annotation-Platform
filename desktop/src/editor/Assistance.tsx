@@ -147,7 +147,7 @@ export function Assistance(props: AssistanceProps) {
               <p>
                 {t(
                   gentle
-                    ? "尽量少动接近直角的点。整圈偏移过大时，只试两墙平行或垂直。选角可单独调。"
+                    ? "保护接近直角的点。整圈不合适时，选两面相邻墙，兼顾平行或垂直的改善程度和移动量。"
                     : "只调指定范围，同样限制位移。超限时可缩小范围，或保留原稿。",
                   gentle
                     ? "Small shifts first. Try two walls if a full fit moves too far. Select a corner to refine it alone."

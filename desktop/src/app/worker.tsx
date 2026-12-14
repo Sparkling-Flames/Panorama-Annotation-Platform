@@ -53,7 +53,7 @@ function WorkerApp() {
 
 type Sheet = "finish" | "export" | "tasks" | "notice" | "options" | "cancel" | "saved" | null;
 function Session({
-  work,
+  work: initial,
   shell,
   setWork,
 }: {
@@ -62,6 +62,7 @@ function Session({
   setWork: (work: Work | null) => void;
 }) {
   const { lang, t, run, busy, info, dismiss } = shell;
+  const [work, setProgress] = useState(initial);
   const m = work.manifest,
     tasks = m.tasks;
   const pos = tasks.findIndex((task) => task.id === work.selected);
@@ -77,6 +78,15 @@ function Session({
     item.draft,
     (!sheet || sheet === "finish") && !busy,
     paired,
+    (saved) => {
+      // saveDraft clears the skip flag. Reflect that commit without restarting the editor.
+      setProgress((prev) => {
+        const entry = current(prev);
+        if (!entry.skipped) return prev;
+        const updated = { ...entry, draft: saved, skipped: false };
+        return { ...prev, items: { ...prev.items, [prev.selected]: updated } };
+      });
+    },
   );
   const version = item.revisions.at(-1);
   const drawing: Drawing = draft?.drawing ?? {
@@ -341,6 +351,8 @@ function Session({
           height={job.media.height}
           lang={lang}
           assist={job.assist}
+          level={job.level}
+          depth={job.depth && media(job.depth.id)}
           value={drawing}
           onChange={(next) => update({ drawing: next })}
           readOnly={!draft}

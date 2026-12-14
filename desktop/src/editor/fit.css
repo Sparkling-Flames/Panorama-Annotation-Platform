@@ -9,14 +9,15 @@
 }
 .pe-fit-setup .pe-fit-options {
   display: grid;
+  grid-auto-rows: max-content;
   gap: 6px;
   align-content: start;
   overflow-y: auto;
   font-size: 12px;
 }
 .pe-fit-setup .pe-issues {
-  max-height: none;
-  overflow: visible;
+  max-height: 112px;
+  overscroll-behavior: contain;
 }
 .pe-fit-options .pe-scope,
 .pe-fit-options .pe-axis {
@@ -58,6 +59,24 @@
   border-color: #efcd97;
   color: var(--warn);
 }
+.pe-level {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 6px;
+}
+.pe-level-moves {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  align-content: flex-start;
+}
+.pe-level input {
+  width: 100%;
+  accent-color: var(--accent);
+}
 .pe-fit-review {
   display: flex;
   flex-direction: column;
@@ -75,6 +94,22 @@
 }
 .pe-fit-reference b {
   color: var(--ink);
+}
+.pe-fit-residual {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 5px;
+  background: #fff5e4;
+  color: var(--warn);
+}
+.pe-fit-residual b {
+  margin-left: auto;
+}
+.pe-fit-residual:hover {
+  background: #ffedcc;
 }
 .pe-fit-review .pe-fit-columns {
   padding: 3px 6px;

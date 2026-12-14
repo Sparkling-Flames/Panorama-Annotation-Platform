@@ -1,4 +1,4 @@
-import { apps, version } from "./build.mjs";
+import { apps, version, windows } from "./build.mjs";
 import { existsSync, mkdirSync, writeFileSync, copyFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -12,7 +12,6 @@ if (process.platform !== "win32" || process.arch !== "x64") {
   throw new Error("Build these portable Windows packages on Windows x64.");
 }
 const licenses = thirdPartyNotices("node_modules");
-const windows = path.resolve("dist/windows");
 const zipRequested = !process.argv.includes("--no-zip");
 const applicationFiles = [
   "app.css",
@@ -55,6 +54,7 @@ for (const [role, name] of Object.entries(apps)) {
     copyFileSync(path.join(runtime, file), path.join(out, file));
   }
   writeFileSync(path.join(out, "THIRD-PARTY.txt"), licenses);
+  copyFileSync("../LICENSE", path.join(out, "PanoLayout-LICENSE.txt"));
   const help = path.join("help", role + ".txt");
   if (zipRequested || existsSync(help)) copyFileSync(help, path.join(out, "README.txt"));
   if (zipRequested) {
@@ -63,7 +63,7 @@ for (const [role, name] of Object.entries(apps)) {
     archivePortable(
       windows,
       name,
-      [name + ".exe", "README.txt", "THIRD-PARTY.txt", ...runtimeFiles, ...applicationFiles],
+      [name + ".exe", "README.txt", "PanoLayout-LICENSE.txt", "THIRD-PARTY.txt", ...runtimeFiles, ...applicationFiles],
       zip,
     );
     console.log("Packed", zip);

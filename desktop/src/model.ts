@@ -25,6 +25,7 @@ export type Closure = {
 };
 export type Ring = { id: string; closed: boolean; pairs: Pair[]; closure?: Closure };
 export type FitOptions = {
+  level?: {from:string;height:number};
   edges?: string[];
   axis?: string;
   peer?: { revisionId: string; angle: number };
@@ -45,10 +46,14 @@ export type Preview = {
   engine: string;
   actions: PreviewAction[];
 };
-export type Drawing = {
+export type FitHistory = {
+  depthViewed?: true;
+  previews: Preview[];
+  blockedFits?: number; // Missing in legacy records and when assistance is disabled.
+};
+export type Drawing = FitHistory & {
   ring: Ring;
   past: Snapshot[];
   future: Snapshot[];
   sequence: number;
-  previews: Preview[];
 };

@@ -8,13 +8,15 @@ import { limits, readPackage, readJson, matchesMedia, atomicWrite } from "../med
 import { validateManifest, validateWork } from "../validation/index.ts";
 import { DatabaseSync } from "node:sqlite";
 import { Store } from "./store.ts";
+import { taskMedia } from "../contracts.ts";
+import { displayImage } from "../media/depth.ts";
 
 function workKey(projectId: string, packageId: string) {
   return "work-" + projectId + "-" + packageId;
 }
 
 function checkMedia(manifest: Manifest, images: Map<string, Buffer>) {
-  const files = new Map(manifest.tasks.map((job) => [job.media.file, job.media]));
+  const files = new Map(taskMedia(manifest).map((m) => [m.file, m]));
   const blobs = new Map<string, Buffer>();
   if (files.size !== images.size) throw Error("素材数量与清单不符 / Image count mismatch");
   for (const [name, m] of files) {
@@ -58,10 +60,10 @@ export class WorkFile {
     const main = join(home, key + ".panowork");
     const hasPrimary = existsSync(main);
     if (hasPrimary) {
-      const old = this.open(main);
+      const old = this.load(main);
       try {
         sameSource(manifest, old.state.manifest);
-        const unique = new Map(manifest.tasks.map((j) => [j.media.id, j.media.file]));
+        const unique = new Map(taskMedia(manifest).map((m) => [m.id, m.file]));
         if (
           images.size !== unique.size ||
           [...unique].some(([id, file]) => {
@@ -70,11 +72,11 @@ export class WorkFile {
           })
         )
           throw Error("同号任务包的图片冲突 / Package image conflict");
-        if (!recoveryPath) return old;
       } catch (err) {
         old.close();
         throw err;
       }
+      if (!recoveryPath) return old.resume();
       old.close();
     }
     let work = createWork(manifest);
@@ -102,17 +104,29 @@ export class WorkFile {
     return this.open(out);
   }
   static open(path: string) {
+    return this.load(path).resume();
+  }
+  // Checking a package or restoring a separate copy must not retire the primary preview.
+  private static load(path: string) {
     const store = Store.open<Work>(path, "work");
     try {
       const work = validateWork(store.state);
       const sizes = store.sizes();
-      if (work.manifest.tasks.some((j) => sizes.get(j.media.id) !== j.media.bytes))
+      if (taskMedia(work.manifest).some((m) => sizes.get(m.id) !== m.bytes))
         throw Error("本机素材缺失 / Missing local media");
-      const clean = reopen(work);
-      if (clean !== work) store.commit(clean);
       return new WorkFile(store);
     } catch (err) {
       store.close();
+      throw err;
+    }
+  }
+  private resume() {
+    try {
+      const clean = reopen(this.state);
+      if (clean !== this.state) this.commit(clean);
+      return this;
+    } catch (err) {
+      this.close();
       throw err;
     }
   }
@@ -140,8 +154,8 @@ export class WorkFile {
   }
   image(id: string) {
     if (!this.state.consent) return;
-    const job = this.state.manifest.tasks.find((j) => j.media.id === id);
-    if (job) return { bytes: this.store.image(id), mime: job.media.mime };
+    const m = taskMedia(this.state.manifest).find((m) => m.id === id);
+    if (m) return displayImage(m, this.store.image(id));
   }
   commit(work: Work) {
     this.store.commit(work);

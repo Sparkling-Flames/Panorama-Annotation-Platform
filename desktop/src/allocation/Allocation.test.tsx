@@ -139,6 +139,52 @@ test("EX2 已回传包里的待办项不能算作已查看，已选人员未分�
   expect(onSubmit.mock.calls[0][0].allocations[1].assetIds).toEqual(["one", "two"]);
 });
 
+test("EX2/RV2 已有草稿是接触证据，暂跳仍是未知", () => {
+  const packages = issue(project, {
+    target: "厨房",
+    purpose: "trial",
+    instruction: "",
+    assist: false,
+    notice: "说明",
+    allocations: [{ participantId: "甲", assetIds: [a.id, b.id] }],
+  });
+  const [draft, skipped] = packages[0].tasks;
+  const { switchLang } = start({
+    ...project,
+    packages,
+    reported: { [draft.id]: "draft", [skipped.id]: "skipped" },
+  });
+  fill("参与者代号", "甲");
+  expect(screen.getByText(/已报告草稿/)).toBeTruthy();
+  expect(screen.getAllByText(/接触未知/)).toHaveLength(1);
+  switchLang();
+  expect(screen.getByText(/Draft reported/)).toBeTruthy();
+  expect(screen.getAllByText(/exposure unknown/)).toHaveLength(1);
+});
+
+test("EX2/RV2 同次发放的另一侧已有草稿，不能说这张图的接触情况未知", () => {
+  const packages = issue(project, {
+    target: "分别闭合",
+    purpose: "trial",
+    instruction: "",
+    assist: false,
+    notice: "说明",
+    allocations: [{ participantId: "甲", assetIds: [a.id] }],
+    spaces: {
+      kind: "doorway",
+      targets: [
+        { label: "甲侧", anchor: { u: 0.2, v: 0.5 } },
+        { label: "乙侧", anchor: { u: 0.7, v: 0.5 } },
+      ],
+    },
+  });
+  const [first, second] = packages[0].tasks;
+  start({ ...project, packages, reported: { [first.id]: "draft", [second.id]: "pending" } });
+  fill("参与者代号", "甲");
+  expect(screen.queryByText(/接触未知/)).toBeNull();
+  expect(screen.getByText(/同组其他空间已有接触记录/)).toBeTruthy();
+});
+
 test("EX1–2 跨批次列出已回传和实际查看反馈，切换语言保留选中的题目和告知", () => {
   const packages = issue(project, {
     target: "厨房",

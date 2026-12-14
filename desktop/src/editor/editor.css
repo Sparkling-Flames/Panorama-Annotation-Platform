@@ -613,8 +613,55 @@
   overflow: hidden;
 }
 .pe-tabs .pe-tool {
-  padding: 0 8px;
+  padding: 0 5px;
   gap: 5px;
+}
+.pe-lens canvas,
+.pe-lens svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.pe-lens svg:active {
+  cursor: grabbing;
+}
+.pe-depth {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: white;
+  background: #101e36df;
+  padding: 4px 7px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.pe-depth input[type="range"] {
+  width: 64px;
+}
+.pe-depth label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+.pe-lens output {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  color: white;
+  background: #101e36df;
+  border-radius: 5px;
+  pointer-events: none;
+}
+.pe-main:has(.photo-peek[aria-pressed="true"]) + .pe-aside .pe-lens svg {
+  visibility: hidden;
 }
 .pe-tabs .pe-tool[aria-pressed="true"] {
   color: var(--accent);

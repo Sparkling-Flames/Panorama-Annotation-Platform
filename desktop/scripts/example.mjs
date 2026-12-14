@@ -56,6 +56,7 @@ function generate(dir) {
       for (const assist of [true, false]) {
         issue(assist ? "DEMO-A" : "DEMO-M", ids, {
           assist,
+          ...(assist ? {level:true} : {}),
           target: "相机所在的房间 / Main room",
           instruction:
             "从墙顶拖到墙脚画一角，也可先点上端再点下端。留意斜墙和短墙，遮挡处可在定稿时备注。 / Drag each corner from ceiling to floor, or click the top then the bottom. Keep angled walls and short returns. Note any inferred corners.",

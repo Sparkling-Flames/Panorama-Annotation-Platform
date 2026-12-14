@@ -16,6 +16,25 @@ function plan(...points: [number, number][]) {
   );
 }
 
+test("MA5 prefer a useful two-wall correction over barely moving the best-aligned walls", () => {
+  const r = plan(
+    [0.86, 0.002],
+    [-0.852, 0.002],
+    [-1.43, -0.016],
+    [-1.142, -2.515],
+    [1.286, -2.832],
+    [1.444, -0.016],
+  );
+  const [a, b, , d, e, f] = r.pairs;
+  r.closure = { groupId: "door", from: a.id, to: b.id, evidence: "inferred" };
+  const prior = fit(r, { method: "gentle", edges: [e.id, f.id] });
+  const { result, options } = suggest(r, { method: "gentle" });
+  assert.ok(prior.ok && result.ok);
+  assert.deepEqual(options.edges, [d.id, e.id]);
+  assert.deepEqual(result.ring.pairs.slice(0, 2), [a, b]);
+  assert.deepEqual(fit(r, options), result);
+});
+
 test("MA7 two exact right angles fix the axis even when the estimated direction differs", () => {
   const r = plan([-1, -1], [1, -1], [1, 1], [-1, 1.1]);
   const fitRoom = fit(r, { method: "straighten" });

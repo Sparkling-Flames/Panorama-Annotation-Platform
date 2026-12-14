@@ -53,6 +53,24 @@ const m: Manifest = {
 };
 const start = () => consent(createWork(m));
 
+test("MA4 受阻次数随草稿恢复和回件保留，修订重新计数，旧版不补零", () => {
+  const w = start();
+  const draft = current(w).draft!;
+  draft.drawing.blockedFits = 2;
+  draft.outcome = "partial";
+  draft.note = "遮挡";
+  const done = finish(reopen(validateWork(structuredClone(w))));
+  const result = resultFor(done);
+  const rev = result.items[0].revisions[0];
+  assert.equal(rev.blockedFits, 2);
+  assert.deepEqual(rev.previews, []);
+  assert.equal(current(revise(done)).draft!.drawing.blockedFits, 0);
+  rev.blockedFits = -1;
+  assert.throws(() => validateResult(result, m), /blockedFits/);
+  delete rev.blockedFits;
+  assert.equal(validateResult(result, m).items[0].revisions[0].blockedFits, undefined);
+});
+
 test("MA8 共用本人对侧定稿方向，保护封口，撤销与回件可追溯，旧包不混组", () => {
   const project: Project = {
     id: m.projectId,

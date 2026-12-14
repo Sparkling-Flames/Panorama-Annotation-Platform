@@ -1,10 +1,16 @@
 # PanoLayout · 全景房间布局标注与复核
 
+PanoLayout 源于一项关于多人如何共同确定房间布局的 CSCW 研究。标注者先在全景照片上独立画出墙角，再按需使用几何辅助。复核者可以从共识布局中的一段短墙，追溯到每个人画下的墙顶和墙脚。
+
+[下载 Windows 版 v1.0.0](https://github.com/jw-Zhang04/Panorama-Annotation-Platform/releases/tag/v1.0.0) · [首次使用](#第一次使用) · [第三方声明](THIRD_PARTY_NOTICES.md)
+
 Windows x64 离线程序。负责人分发个人任务包，标注者在本机作答，完成后交回结果文件。无需账户、云服务或本地 HTTP 服务。
+
+**许可**　PanoLayout 自有代码及配套软件文档采用 [MIT](LICENSE)，版权归 Jiawei Zhang。研究数据、全景照片、标注结果及论文素材不在授权范围内。第三方组件沿用各自许可。
 
 ## 第一次使用
 
-当前程序为 **1.7.0**。在本机 `desktop/dist/release/` 找到相应的 ZIP，选择“全部解压”，保留整个目录。源码仓库不含发行包，开发者请看[构建、代码入口与验证](desktop/README.md)。
+首次公开发行 **v1.0.0** 对应应用内版本 **1.8.0**。从发布页按角色下载带有 `1.8.0-win-x64` 的 ZIP，选择“全部解压”，保留整个目录。开发者请看[构建、代码入口与验证](desktop/README.md)。
 
 | 角色 | 打开程序 | 操作顺序 |
 | --- | --- | --- |
@@ -13,7 +19,7 @@ Windows x64 离线程序。负责人分发个人任务包，标注者在本机�
 
 只需给每位标注者发标注端 ZIP 和本人的任务包。`.panowork` 是本机进度，`.panobackup` 是恢复副本，恢复时还需要原任务包。程序未签名，请核实来源。升级前备份项目和进度，发放与回收使用同版程序。正式分发前请用两台目标电脑试收发。
 
-**版本兼容**　1.7.0 新发的辅助门洞双室包需要同步更新两端。原任务包保留原有能力。整圈拉直记录从 1.3.0 起支持，放弃建议也保留展示记录。
+**版本兼容**　使用统一层高或配对深度，请同步更新两端到 1.8.0。已发包保留原条件，不自动解锁新辅助。旧件仍能回看，缺失的规整记录不推断为零。
 
 ## 常用操作
 
@@ -50,6 +56,14 @@ Windows x64 离线程序。负责人分发个人任务包，标注者在本机�
 | 分阶段实施范围和验收证据 | [任务清单](openspec/changes/rebuild-offline-panorama-platform/tasks.md) |
 
 离线版变更已确认。可查阅[首版记录](openspec/changes/rebuild-offline-panorama-platform/evidence/windows-v1.md)和[多空间、规整与回放记录](openspec/changes/rebuild-offline-panorama-platform/evidence/windows-spaces.md)。两台独立断网设备试标、真实多人复核和整体验收仍待完成，之后再同步规范并归档。协作规则见 [AGENTS.md](AGENTS.md)。
+
+## 透视、层高与深度
+
+- **透视精修**　选角转向，拖背景转头，滚轮缩放。切换到“选择”后可在透视图拖动端点，Esc 取消。锁 X 按原图方位联动。全景、局部和透视复用相同点位。
+- **统一层高**　新建单室辅助任务时默认允许。采用合格的整圈曼哈顿结果后，点“统一层高”，检查位移最大的墙顶。可切换到三维看修正后效果。层高以相机高为 1，采用和撤销均与平面规整分开。门洞、局部规整或锁定墙角时不开放。
+- **深度参考**　项目端用 RGB-D 入口导入原始 Stanford 2D-3D-S 配对全景。分配单室辅助任务时主动勾选随包提供深度。标注端和项目端的个人稿均可在透视页开关着色、点击读数。距离可能量到家具，不自动改点。无配对的照片仍用“导入全景”。
+
+[独立试用页](desktop/README.md#view-lab) · [阶段 10–12 设计](openspec/changes/rebuild-offline-panorama-platform/design.md#stage10) · [验证与后续工作](openspec/changes/rebuild-offline-panorama-platform/tasks.md#stage10)
 
 ## 暂停的 Web 平台
 

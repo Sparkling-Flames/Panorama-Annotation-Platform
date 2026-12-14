@@ -24,7 +24,7 @@ function policyOf(input: Policy): Policy {
 
 export function matchesInitialPolicy(
   task: Job,
-  policy: Policy & Pick<IssuePlan, "spaces">,
+  policy: Policy & Pick<IssuePlan, "spaces" | "level" | "withDepth">,
   manifest: Manifest,
 ) {
   const { spaces } = policy;
@@ -49,6 +49,8 @@ export function matchesInitialPolicy(
     !task.source &&
     task.purpose === policy.purpose &&
     task.assist === policy.assist &&
+    task.level === policy.level &&
+    !!task.depth === !!policy.withDepth &&
     task.target === policy.target &&
     task.instruction === policy.instruction
   );
@@ -93,7 +95,14 @@ export function issue(project: Project, plan: IssuePlan): Manifest[] {
     const people = assigned.get(manifest.participantId) ?? new Set<string>();
     const group = manifest.tasks;
     for (const task of spaces ? group.slice(0, 1) : group) {
-      if (!matchesInitialPolicy(task, { ...policy, spaces }, manifest)) continue;
+      if (
+        !matchesInitialPolicy(
+          task,
+          { ...policy, spaces, level: plan.level, withDepth: plan.withDepth },
+          manifest,
+        )
+      )
+        continue;
       priorTasks.set(
         task.media.id,
         (spaces ? group : [task]).map(({ taskId, space }) =>
@@ -123,6 +132,10 @@ export function issue(project: Project, plan: IssuePlan): Manifest[] {
       if (tasks.has(id)) continue;
       const asset = assets.get(id);
       if (!asset) throw new Error("图片不在当前项目中 / Unknown project image");
+      if (plan.withDepth && (!asset.depth || !policy.assist || spaces))
+        throw Error(
+          "深度参考仅限有配对深度的单室辅助任务 / Depth requires paired single-room assisted tasks",
+        );
       if (assigned.get(participantId)?.has(id)) {
         throw new Error(
           `${participantId} 已获分配同一任务，请重发原包 / Already assigned. Resend the original package`,
@@ -148,8 +161,10 @@ export function issue(project: Project, plan: IssuePlan): Manifest[] {
         id,
         targets.map((t) => ({
           ...policy,
+          ...(plan.level && !spaces && policy.assist ? { level: true as const } : {}),
           ...t,
           media: publicMedia(asset),
+          ...(plan.withDepth ? { depth: asset.depth } : {}),
           id: crypto.randomUUID(),
         })),
       );
@@ -174,8 +189,10 @@ export function feedback(project: Project, plan: FeedbackPlan): Manifest {
     id: crypto.randomUUID(),
     taskId: crypto.randomUUID(),
     ...policyOf(row.task),
+    ...(row.task.level ? { level: true as const } : {}),
     ...(row.task.space ? { space: row.task.space } : {}),
     media: publicMedia(row.task.media),
+    ...(row.task.depth ? { depth: row.task.depth } : {}),
     source: {
       assignmentId: row.task.id,
       revisionId: receipt.revision.id,

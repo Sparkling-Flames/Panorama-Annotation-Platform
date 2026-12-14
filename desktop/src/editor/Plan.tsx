@@ -41,6 +41,7 @@ export function Plan({
     w,
     h,
     { x: cx, y: cy },
+    companion?.points.flatMap((p) => (p ? [{ x: x(p), y: y(p) }] : [])),
   );
   function shape(r: Room, layer: "primary" | "ghost" | "companion") {
     const active = layer === "primary";

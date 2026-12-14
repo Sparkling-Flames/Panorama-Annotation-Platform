@@ -70,7 +70,9 @@ async function projectFor(root) {
 
 async function outline(page, points, opening = false) {
   if (opening) {
+    const top = (await (await visiblePhoto(page)).boundingBox()).y;
     await drawPairs(page, points.slice(0, 2));
+    assert.equal((await page.getByTestId("panorama").boundingBox()).y, top, "画完门槛后画布跳动");
     await page.getByLabel("封口依据").selectOption("inferred");
     await b(page, "设为封口").click();
   }
@@ -98,14 +100,31 @@ test("DR2–4 实景门槛先 B 后 A，两室联看、独立回件及项目复�
   owner = await projectFor(root);
   const scene = scenes.doorway;
   const [path] = await assign(owner, root, scene, "门洞分房", "DR-1");
-  worker = await startApp("PanoLabel", root, 1440, 900);
+  worker = await startApp("PanoLabel", root, 1366, 768);
   await beginTask(worker, path);
   const w = worker.page;
   await b(w, "B · " + scene.targets[1].label).click();
   await clean(w);
   await outline(w, scene.b, true);
+  await b(w, "整圈拉直预览").click();
+  const alerts = w.locator(".pe-fit-setup .pe-issues");
+  await alerts.waitFor();
+  assert.ok(
+    await alerts.evaluate((list) => {
+      const scope = list.parentElement.querySelector(".pe-scope");
+      const bottom = list.lastElementChild.getBoundingClientRect().bottom;
+      return (
+        Math.min(bottom, list.getBoundingClientRect().bottom) <=
+          scope.getBoundingClientRect().top &&
+        (bottom <= scope.getBoundingClientRect().top || getComputedStyle(list).overflowY === "auto")
+      );
+    }),
+    "结构保护提示遮住了调整范围",
+  );
+  await b(w, "关闭规整面板").click();
   await finalize(worker);
   const first = await exportResult(worker, join(root, "first.panoresult"));
+  assert.equal(first.items[1].revisions[0].blockedFits, 1);
   assert.deepEqual(
     first.items.map((item) => item.revisions.length),
     [0, 1],

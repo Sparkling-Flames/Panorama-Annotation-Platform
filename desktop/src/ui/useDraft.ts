@@ -5,13 +5,22 @@ import { Timer } from "../core/time.ts";
 import { request } from "./bridge.ts";
 
 // Mounted per assignment + draft ID. Only one revision and one write queue can be live.
-export function useDraft(initial: Draft | null, editing: boolean, halfPair: boolean) {
+export function useDraft(
+  initial: Draft | null,
+  editing: boolean,
+  halfPair: boolean,
+  onSaved: (draft: Draft) => void,
+) {
   const [draft, setDraft] = useState(initial);
   const latest = useRef(initial);
   const [state, setState] = useState<SaveStatus>({ kind: "saved" });
   const clock = useMemo(() => (initial ? new Timer(initial.effort) : null), []);
   const queue = useMemo(
-    () => new SaveQueue<Draft>((value) => request("save", value), setState),
+    () =>
+      new SaveQueue<Draft>(async (value) => {
+        await request("save", value);
+        onSaved(value);
+      }, setState),
     [],
   );
   const active = useRef(editing);

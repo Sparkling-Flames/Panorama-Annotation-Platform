@@ -164,18 +164,24 @@ export function buildModel(
       const id = r.ring.pairs[i].id;
       if (r.moved && !r.moved.has(id)) return;
       line([at(p, false), at(p, true)], stroke);
-      if (ghost) return;
+      if (ghost && !r.moved) return; // Ordinary comparison layers are line-only.
       for (const part of ["top", "bottom"] as const) {
-        const picked = !other && selection?.id === id && selection.part === part;
+        const picked = !other && !ghost && selection?.id === id && selection.part === part;
         const point = new T.Mesh(
           other ? marker : sphere,
           new T.MeshBasicMaterial({
-            color: other ? companionColor : picked ? pickedColor : accent,
+            color: ghost ? highlight : other ? companionColor : picked ? pickedColor : accent,
+            depthTest: !ghost,
+            depthWrite: !ghost,
           }),
         );
         point.position.copy(at(p, part === "top"));
         if (picked) point.scale.setScalar(1.45);
-        if (other) group.add(point);
+        if (ghost) {
+          point.scale.setScalar(0.72);
+          point.renderOrder = 5;
+        }
+        if (other || ghost) group.add(point);
         else selectable(point, id, part);
       }
     });

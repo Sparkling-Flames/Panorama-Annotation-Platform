@@ -18,6 +18,7 @@ import {
 import type { Asset, ImportReport, IssuePlan, Row } from "../contracts.ts";
 import type { Project } from "../project/model.ts";
 import { rows } from "../project/rows.ts";
+import { summarizeImports } from "../project/receive.ts";
 import { Allocation } from "../allocation/Allocation.tsx";
 import { companionOf } from "../spaces.ts";
 import { Study } from "../evidence/Study.tsx";
@@ -67,7 +68,7 @@ function ProjectApp() {
     label: string,
     action: string,
     data?: unknown,
-    completed?: (report: T) => void,
+    completed?: (report: T, project: Project) => void,
   ) {
     void run(label, async () => {
       const value = await request<(Session & { report: T; warning?: string }) | undefined>(
@@ -78,7 +79,7 @@ function ProjectApp() {
       setSession({ path: value.path, project: value.project });
       close();
       setIssues([]);
-      completed?.(value.report);
+      completed?.(value.report, value.project);
       if (value.warning) shell.report(value.warning);
     });
   }
@@ -106,10 +107,10 @@ function ProjectApp() {
       </Frame>
     );
   }
-  function add() {
+  function add(paired = false) {
     exec<{ added: Asset[]; errors: string[] }>(
       t("正在读取并检查全景图", "Importing and checking panoramas"),
-      "addImages",
+      paired ? "addRGBD" : "addImages",
       undefined,
       (report) => {
         setIssues(report.errors);
@@ -130,16 +131,13 @@ function ProjectApp() {
       t("正在按清单核对回件", "Checking returns against issued tasks"),
       "receive",
       undefined,
-      (list) => {
+      (list, updated) => {
         setPanel("assignments");
-        const totals = list.reduce(
-          (a, r) => ({ n: a.n + r.added, d: a.d + r.duplicates, c: a.c + r.conflicts }),
-          { n: 0, d: 0, c: 0 },
-        );
+        const { added, duplicates, conflicts } = summarizeImports(updated, list);
         info(
           t(
-            "新增记录 " + totals.n + " · 重复版本 " + totals.d + " · 待查分配 " + totals.c,
-            totals.n + " new records · " + totals.d + " duplicates · " + totals.c + " unresolved",
+            "新增记录 " + added + " · 重复版本 " + duplicates + " · 待查分配 " + conflicts,
+            added + " new records · " + duplicates + " duplicates · " + conflicts + " unresolved",
           ),
         );
         setIssues(
@@ -385,7 +383,8 @@ function ProjectApp() {
                 assets={project.assets}
                 selected={chosen}
                 change={setChosen}
-                add={add}
+                add={() => add()}
+                addRGBD={() => add(true)}
                 issue={() => setSheet("allocate")}
               />
             ) : panel === "quality" ? (

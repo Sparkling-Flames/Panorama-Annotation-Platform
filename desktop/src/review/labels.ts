@@ -1,5 +1,5 @@
 import type { Job, Receipt, Revision } from "../contracts.ts";
-import type { Preview, PreviewAction } from "../model.ts";
+import type { FitHistory, Preview, PreviewAction } from "../model.ts";
 import type { Text } from "../ui/common.tsx";
 import { previewUsage, type Method } from "../project/method.ts";
 
@@ -22,10 +22,20 @@ export function methodLabel(method: Method, t: Text) {
   return methodOptions(t)[method];
 }
 
-export function toolHistory(previews: Preview[], t: Text) {
-  const { shown, accepted } = previewUsage(previews);
-  if (accepted) return t("采用过", "Accepted before");
-  return shown ? t("仅预览", "Preview only") : t("未看建议", "No preview");
+type Usage = ReturnType<typeof previewUsage> & { blockedFits?: number };
+
+export function toolHistory(history: FitHistory | Usage, t: Text) {
+  const { blockedFits } = history;
+  const { shown, accepted } = "previews" in history ? previewUsage(history.previews) : history;
+  const status = accepted ? t("采用过", "Accepted before") : t("仅预览", "Preview only");
+  if (blockedFits) {
+    const blocked = t(`未生成建议 ${blockedFits} 次`, `No proposal · ${blockedFits}`);
+    return shown ? status + " · " + blocked : blocked;
+  }
+  if (shown) return status;
+  return blockedFits === 0
+    ? t("未尝试规整", "No fit requested")
+    : t("未展示建议", "No proposal shown");
 }
 
 export function actionName(action: PreviewAction, t: Text) {

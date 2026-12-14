@@ -369,7 +369,7 @@ export function ImageCompare({
                     {t(" 角", " corners")}
                   </span>
                   <small className="clip">
-                    {method === "tools" ? review.toolHistory(rev.previews, t) + " · " : ""}
+                    {method === "tools" ? review.toolHistory(rev, t) + " · " : ""}
                     {name}
                   </small>
                   <small>{membership(id, rev.outcome)}</small>

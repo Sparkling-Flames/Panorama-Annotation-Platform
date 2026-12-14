@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Perspective, type PerspectiveControls } from "./Perspective.tsx";
 import {
   Box,
   Check,
@@ -158,8 +159,10 @@ type PreviewProps = Common & {
   setExpanded: (e: boolean) => void;
   axis?: number;
   bearing?: number;
+  previewId?: string;
   adopted?: Preview;
   setLoupe: (node: HTMLDivElement | null) => void;
+  lens: PerspectiveControls;
   locked: boolean;
 };
 
@@ -170,6 +173,7 @@ function OpeningReadout({
 }: Pick<Common, "lang" | "anchors"> & { diff: Threshold }) {
   const t = labels(lang);
   const { widths, matches, angle, midpoint, axes, relation, slide, gap } = diff;
+  const smallAngle = relation !== "parallel" && angle > 0 && angle < 0.1;
   const measure = (v: number) => (v > 1e-9 && v < 0.01 ? "<0.01" : v.toFixed(2));
   const pair = matches
     .map(({ i, j }) => (anchors?.[0]?.key ?? "") + i + "↔" + (anchors?.[1]?.key ?? "") + j)
@@ -181,9 +185,11 @@ function OpeningReadout({
         ? t("投影无重叠", "No overlap")
         : relation === "ambiguous"
           ? t("端点对应不明", "Ambiguous pairing")
-          : gap === undefined
-            ? t("不平行", "Not parallel")
-            : t("法向间距 ", "Normal gap ") + measure(gap);
+          : gap !== undefined
+            ? t("法向间距 ", "Normal gap ") + measure(gap)
+            : smallAngle
+              ? t("近似平行", "Nearly parallel")
+              : t("不平行", "Not parallel");
   return (
     <div
       className="pe-opening-diff"
@@ -199,7 +205,7 @@ function OpeningReadout({
       </div>
       <div>
         {t("封口夹角 ", "Angle ")}
-        {angle.toFixed(1)}° · {t("中点距 ", "Midpoints ")}
+        {smallAngle ? "<0.1" : angle.toFixed(1)}° · {t("中点距 ", "Midpoints ")}
         {measure(midpoint)}
         {axes !== undefined && (
           <>
@@ -231,13 +237,15 @@ export function PreviewPane({
   setExpanded,
   axis,
   bearing,
+  previewId,
   adopted,
   setLoupe,
+  lens,
   locked,
   ...common
 }: PreviewProps) {
   const t = labels(common.lang);
-  const [tab, setTab] = useState<"plan" | "model" | "loupe">("plan");
+  const [tab, setTab] = useState<"plan" | "model" | "loupe" | "lens">("plan");
   const [openedModel, setOpenedModel] = useState(false);
   const replay = useMemo(
     () =>
@@ -294,6 +302,13 @@ export function PreviewPane({
           <ZoomIn />
           {t("局部", "Detail")}
         </Tool>
+        <Tool
+          label={t("透视图", "Perspective")}
+          active={tab === "lens"}
+          onClick={() => setTab("lens")}
+        >
+          {t("透视", "Lens")}
+        </Tool>
         <span className="pe-grow" />
         <Tool
           label={expanded ? t("恢复布局", "Restore layout") : t("扩大预览", "Expand view")}
@@ -303,6 +318,7 @@ export function PreviewPane({
         </Tool>
       </div>
       <div className="pe-views" ref={tab === "loupe" ? setLoupe : null}>
+        {tab === "lens" && <Perspective key={common.src} {...common} {...lens} />}
         {tab === "plan" && (
           <Plan
             {...common}
@@ -313,12 +329,18 @@ export function PreviewPane({
         )}
         {openedModel && (
           <div className="pe-three-slot" hidden={tab !== "model"}>
-            <ModelPane {...common} {...replay} readOnly={readOnly} />
+            <ModelPane {...common} {...replay} readOnly={readOnly} previewId={previewId} />
           </div>
         )}
       </div>
       <div className="pe-assumption">
-        {common.companion && tab !== "loupe" ? (
+        {tab === "lens" ? (
+          lens.move ? (
+            t("拖点精修 · 拖背景转向 · 滚轮缩放", "Drag points to edit · pan · scroll to zoom")
+          ) : (
+            t("拖动转向 · 滚轮缩放 · 点击读点", "Pan · scroll to zoom · click to inspect")
+          )
+        ) : common.companion && tab !== "loupe" ? (
           <span className="pe-room-key">
             <b>● {common.anchors?.[0]?.key ?? t("本侧", "Current")}</b>
             <b>

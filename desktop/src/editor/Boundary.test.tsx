@@ -55,11 +55,11 @@ test("DR1/ED1: the same anchor crosses the seam and joint preview does not cance
   expect(save).not.toHaveBeenCalled();
 });
 
-function setup(space?: Space, readOnly = false) {
+function setup(space?: Space, readOnly = false, ring = first, peer = companion) {
   const save = vi.fn<(d: Drawing) => void>();
   function Wrapper() {
     const [value, set] = useState<Drawing>({
-      ring: first,
+      ring,
       sequence: 0,
       past: [],
       future: [],
@@ -76,7 +76,7 @@ function setup(space?: Space, readOnly = false) {
         space={space}
         readOnly={readOnly}
         companionSpace={b}
-        companion={companion}
+        companion={peer}
         onChange={(d) => {
           set(d);
           save(d);
@@ -87,6 +87,42 @@ function setup(space?: Space, readOnly = false) {
   render(<Wrapper />);
   return save;
 }
+
+test("DR3 门槛工具常驻，前两角确认前不连实体墙，确认后只画虚拟封口", () => {
+  const save = setup(a, false, { id: "start", closed: false, pairs: [] });
+  const canvas = screen.getByTestId("panorama");
+  const plan = screen.getByTestId("plan");
+  fireEvent.load(canvas.querySelector("image")!);
+  const evidence = screen.getByLabelText("封口依据") as HTMLSelectElement;
+  expect(evidence.disabled).toBe(true);
+  for (const clientX of [180, 620]) {
+    const p = { pointerId: 1, button: 0, clientX };
+    fireEvent.pointerDown(canvas, { ...p, clientY: 100 });
+    fireEvent.pointerMove(canvas, { ...p, buttons: 1, clientY: 300 });
+    fireEvent.pointerUp(canvas, { ...p, clientY: 300 });
+  }
+  expect(save.mock.lastCall![0].ring.closure).toBeUndefined();
+  expect(canvas.querySelector('[data-part="wall"]')).toBeNull();
+  expect(plan.querySelector(".pe-stroke")).toBeNull();
+  expect(screen.getByLabelText("封口依据")).toBe(evidence);
+  expect(evidence.disabled).toBe(false);
+  fireEvent.change(evidence, { target: { value: "inferred" } });
+  fireEvent.click(button("设为封口"));
+  expect(plan.querySelectorAll(".pe-virtual")).toHaveLength(1);
+});
+
+test("DR5 极小夹角应显示近似平行，不能按严格平行报告间距", () => {
+  const base = setClosure(first, edgeRef(first, first.pairs[0].id)!, "g", "visible");
+  const rotated = [0.1201, 0.3801].reduce<Ring>(
+    (r, u) => addPair(r, { u, v: 0.25 }, 0.77),
+    { id: "near", closed: false, pairs: [] },
+  );
+  setup(a, true, base, setClosure(rotated, edgeRef(rotated, rotated.pairs[0].id)!, "g", "visible"));
+  fireEvent.click(button("联看两室"));
+  expect(screen.getByText(/封口夹角/).textContent).toContain("<0.1°");
+  expect(screen.getByText(/近似平行/)).toBeTruthy();
+  expect(screen.queryByText(/法向间距/)).toBeNull();
+});
 
 test("ED3: intersection messages locate both crossing edges, including the last-to-first edge", () => {
   setup();

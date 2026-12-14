@@ -5,10 +5,12 @@ import type { Asset, IssuePlan, Job, Manifest, Result, Revision } from "../contr
 import type { Project } from "./model.ts";
 import type { Endpoint, Ring } from "../model.ts";
 import { ENGINE_VERSION, fit } from "../geometry/index.ts";
+import { ceiling } from "../geometry/level.ts";
 import { validateManifest, validateResult } from "../validation/index.ts";
 import { requirements, spaceContext } from "../validation/manifest.ts";
 import { consent, createWork, current, finish, resultFor, saveDraft } from "../core/work.ts";
 import { exportData, feedback, issue, progressCSV, receive, resolve, rows } from "./index.ts";
+import { summarizeImports } from "./receive.ts";
 
 const assetA = "39eeee1c-6d9b-4a19-a348-7e3c15602e20";
 const assetB = "b725618c-b1a1-4bb2-86bf-e89794e61b97";
@@ -106,6 +108,74 @@ function result(m: Manifest, ...groups: Revision[][]): Result {
   );
 }
 
+test("ED9 paired depth stays out of manual packages and cannot be swapped across images", () => {
+  const p = blank(),
+    a = p.assets[0];
+  a.width = 4096;
+  a.height = 2048;
+  a.mime = "image/png";
+  a.file = "media/" + a.id + ".png";
+  const depthId = crypto.randomUUID();
+  a.depth = {
+    id: depthId,
+    file: "media/" + depthId + ".png",
+    bytes: 120,
+    width: 4096,
+    height: 2048,
+    mime: "image/png",
+    photo: a.id,
+    encoding: "s2d3d-ray512",
+  };
+  const [manual] = issue(p, { ...plan, assist: false });
+  assert.equal(manual.tasks[0].depth, undefined);
+  assert.throws(() => issue(p, { ...plan, withDepth: true }));
+  const [m] = issue(p, { ...plan, allocations: [plan.allocations[0]], withDepth: true });
+  assert.deepEqual(validateManifest(m).tasks[0].depth, a.depth);
+  assert.ok(m.requires.includes("depth-1"));
+  m.tasks[0].depth!.photo = assetB;
+  assert.throws(() => validateManifest(m));
+});
+test("MA9 revisions require the matching accepted fit and an enabled task", () => {
+  const [m] = issue(blank(), { ...plan, level: true });
+  const r = revision(m.tasks[0], "high");
+  const input = r.ring;
+  input.pairs[0].bottom.source = "manual";
+  input.pairs[0].bottom.v = 0.746;
+  const options = { method: "straighten" as const };
+  const base = fit(input, options);
+  assert.ok(base.ok);
+  r.ring = ceiling(base.ring, 1.9);
+  r.previews = [
+    {
+      id: "fit",
+      input,
+      options,
+      angle: base.angle,
+      output: base.ring,
+      actions: ["shown", "accepted"],
+      engine: ENGINE_VERSION,
+      sequence: 5,
+    },
+    {
+      id: "level",
+      input: base.ring,
+      options: { level: { from: "fit", height: 1.9 } },
+      angle: base.angle,
+      output: r.ring,
+      actions: ["shown", "accepted"],
+      engine: ENGINE_VERSION,
+      sequence: 6,
+    },
+  ];
+  assert.ok(result(m, [r]));
+  assert.throws(() => validateManifest({ ...m, requires: ["single-room", "manhattan"] }));
+  r.previews[0].actions.push("undone");
+  assert.throws(() => result(m, [r]));
+  r.previews[0].actions.pop();
+  delete m.tasks[0].level;
+  m.requires = requirements(m.tasks);
+  assert.throws(() => result(m, [r]));
+});
 test("EX2–3 per-person packages share tasks, preserve order, omit internal details and do not change the project", () => {
   const p = blank();
   const packs = issue(p, {
@@ -267,6 +337,34 @@ test("WR4 a delayed to-do summary cannot mark an already returned, disputed task
   assert.equal(rows(delayed)[1].status, "conflict");
   assert.equal(delayed.reported[a.id], undefined);
   assert.equal(delayed.reported[b.id], "final");
+});
+
+test("WR4 批次待查按最终分配去重，补齐父版后保留逐文件记录", () => {
+  const p = issued();
+  const m = p.packages[0];
+  const task = m.tasks[0];
+  const batch = (start: Project, ...revisions: Revision[]) => {
+    let project = start;
+    const list = revisions.map((r) => {
+      const { project: next, ...report } = receive(project, result(m, [r]));
+      project = next;
+      return { file: r.id, ...report };
+    });
+    return { details: list.map((r) => r.conflicts), totals: summarizeImports(project, list) };
+  };
+  const forks = batch(p, ...["a", "b", "c"].map((id) => revision(task, id)));
+  const other = p.packages[1];
+  const old = receive(p, result(other, [revision(other.tasks[0], "old", "missing")])).project;
+  const late = batch(old, revision(task, "child", "parent"), revision(task, "parent"));
+  assert.deepEqual(forks.details, [0, 1, 1]);
+  assert.deepEqual(late.details, [1, 0]);
+  assert.deepEqual(
+    [forks.totals, late.totals],
+    [
+      { added: 3, duplicates: 0, conflicts: 1 },
+      { added: 2, duplicates: 0, conflicts: 0 },
+    ],
+  );
 });
 
 test("WR4 missing parents remain unresolved until supplied, disabled assignments remain separate", () => {

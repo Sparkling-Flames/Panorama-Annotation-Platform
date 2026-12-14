@@ -8,6 +8,11 @@ const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-8, a + " i
 test("ED4/RV4/ED7 plan labels stay separate at short walls and camera-side notches", () => {
   const camera = { x: 142, y: 214 };
   for (const points of [
+    // A short return whose preferred label sits on the other room's jamb.
+    [
+      { x: 110, y: 94 },
+      { x: 113, y: 97 },
+    ],
     [
       { x: 222, y: 113 },
       { x: 229, y: 115 },
@@ -22,7 +27,8 @@ test("ED4/RV4/ED7 plan labels stay separate at short walls and camera-side notch
       { x: 188, y: 194 },
     ],
   ]) {
-    const offsets = planLabels(points, 320, 225, camera);
+    const jamb = { x: 96, y: 80 };
+    const offsets = planLabels(points, 320, 225, camera, [jamb]);
     const labels = offsets.map((d, i) => ({ x: points[i].x + d.x, y: points[i].y + d.y - 4 }));
     for (const label of labels) {
       assert.ok(
@@ -32,7 +38,9 @@ test("ED4/RV4/ED7 plan labels stay separate at short walls and camera-side notch
       );
       assert.ok(Math.hypot(label.x - camera.x, label.y - camera.y) >= 25);
       assert.ok(
-        points.every((p) => Math.abs(p.x - label.x) >= 13 || Math.abs(p.y - label.y) >= 13),
+        [...points, jamb].every(
+          (p) => Math.abs(p.x - label.x) >= 13 || Math.abs(p.y - label.y) >= 13,
+        ),
       );
     }
   }

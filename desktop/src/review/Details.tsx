@@ -7,7 +7,7 @@ import { degrees, edgeName } from "../editor/fitComparison.ts";
 import type { Row } from "../project/index.ts";
 import { isReplay, methodOf } from "../project/method.ts";
 import { completionLabel, Modal, type Text } from "../ui/common.tsx";
-import { actionName, duration, kind, methodLabel, target } from "./labels.ts";
+import { actionName, duration, kind, methodLabel, target, toolHistory } from "./labels.ts";
 
 type Props = {
   record: Receipt;
@@ -46,7 +46,19 @@ export function Details(props: Props) {
         </nav>
         {tab === "response" && <Summary {...props} />}
         {tab === "points" && <Coordinates t={t} current={current} title={stageTitle} />}
-        {tab === "fits" && <Timeline t={t} previews={record.revision.previews} inspect={inspect} />}
+        {tab === "fits" && (
+          <>
+            {record.revision.blockedFits !== undefined && <p>{toolHistory(record.revision, t)}</p>}
+            {props.row.task.depth && (
+              <p>
+                {record.revision.depthViewed
+                  ? t("已查看 Stanford 深度", "Viewed Stanford depth")
+                  : t("未查看深度", "Depth not viewed")}
+              </p>
+            )}
+            <Timeline t={t} previews={record.revision.previews} inspect={inspect} />
+          </>
+        )}
       </div>
     </Modal>
   );
@@ -275,6 +287,7 @@ function Timeline({
                   method === "gentle" && t("小幅优先", "Small shifts"),
                   method === "range" && t("手选限幅", "Bounded range"),
                   method === "straighten" && t("整圈拉直", "Straighten room"),
+                  p.options.level && t("统一层高 ", "Ceiling ") + p.options.level.height.toFixed(3),
                   held >= 0 && t("保留角 ", "Keep #") + (held + 1),
                   range,
                   axis,

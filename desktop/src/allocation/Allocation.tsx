@@ -4,6 +4,7 @@ import { limits, MiB, type Asset, type IssuePlan, type Row } from "../contracts.
 import type { Lang } from "../model.ts";
 import { matchesInitialPolicy } from "../project/issue.ts";
 import { isReplay, methodOf } from "../project/method.ts";
+import { hasExposure } from "../project/rows.ts";
 import { methodLabel } from "../review/labels.ts";
 import type { Project } from "../project/model.ts";
 import { participantCode } from "../validation/fields.ts";
@@ -32,7 +33,23 @@ function inspectHistory(history: Row[], plan: IssuePlan) {
   const repeat = matches.some(
     ({ task, manifest }) => !isReplay(manifest) && matchesInitialPolicy(task, plan, manifest),
   );
-  return { matches, repeat };
+  // Multi-space packages cover one image; an ordinary package can cover many.
+  const exposed = new Set(matches.filter(hasExposure).map((r) => r.manifest.packageId));
+  return { matches, repeat, exposed };
+}
+
+function historyLabel(row: Row, exposed: Set<string>, t: Text) {
+  const n = row.receipts.length;
+  if (n) return t("已回传 " + n + " 版", n + " version(s) returned");
+  if (hasExposure(row))
+    return row.reported === "draft"
+      ? t("已报告草稿，已有接触记录", "Draft reported, prior exposure")
+      : t("已有接触记录", "Prior exposure");
+  if (row.task.space && exposed.has(row.manifest.packageId))
+    return t("同组其他空间已有接触记录", "Prior exposure in another space of this group");
+  return row.status === "reported"
+    ? t("报告未完成，接触未知", "Reported unfinished, exposure unknown")
+    : t("已发放，接触未知", "Issued, exposure unknown");
 }
 
 export function Allocation({ project, history, initialIds, lang, onClose, onSubmit }: Props) {
@@ -43,6 +60,8 @@ export function Allocation({ project, history, initialIds, lang, onClose, onSubm
   const [active, setActive] = useState("");
   const [purpose, setPurpose] = useState<IssuePlan["purpose"]>("trial");
   const [assist, setAssist] = useState(true);
+  const [level, setLevel] = useState(true);
+  const [depth, setDepth] = useState(false);
   const [target, setTarget] = useState(() => t("相机所在的房间", "The room containing the camera"));
   const [instruction, setInstruction] = useState("");
   const [notice, setNotice] = useState(() =>
@@ -78,6 +97,8 @@ export function Allocation({ project, history, initialIds, lang, onClose, onSubm
     );
   }
   const plan: IssuePlan = {
+    ...(assist && !spaces && depth ? { withDepth: true } : {}),
+    ...(assist && !spaces && level ? { level: true } : {}),
     ...(selection?.plan && { spaces: selection.plan }),
     allocations: people.map((participantId) => ({
       participantId,
@@ -89,20 +110,26 @@ export function Allocation({ project, history, initialIds, lang, onClose, onSubm
     instruction: instruction.trim(),
     notice: notice.trim(),
   };
-  const { matches, repeat } = inspectHistory(history, plan);
+  const { matches, repeat, exposed } = inspectHistory(history, plan);
   const counts = new Map<string, number>();
   const totals = plan.allocations.map(({ assetIds }) =>
     assetIds.reduce((bytes, id) => {
       counts.set(id, (counts.get(id) ?? 0) + 1);
-      return bytes + assets.get(id)!.bytes;
+      const a = assets.get(id)!;
+      return bytes + a.bytes + (plan.withDepth ? (a.depth?.bytes ?? 0) : 0);
     }, 0),
   );
   const overLimit = plan.allocations.some(
-    (a, i) => a.assetIds.length > limits.images || totals[i] > limits.packageBytes,
+    (a, i) =>
+      a.assetIds.length * (plan.withDepth ? 2 : 1) > limits.images ||
+      totals[i] > limits.packageBytes,
   );
   const invalidCode = people.some((p) => !participantCode(p));
   const missing = plan.allocations.find((a) => !a.assetIds.length);
   const error =
+    (plan.withDepth &&
+      [...counts.keys()].some((id) => !assets.get(id)?.depth) &&
+      t("深度任务请选择配对 RGB-D 素材", "Depth requires paired RGB-D assets")) ||
     selection?.error ||
     (invalidCode
       ? t("代号过长或含非法字符", "Check code length and characters")
@@ -241,7 +268,23 @@ export function Allocation({ project, history, initialIds, lang, onClose, onSubm
               <input type="radio" name="assist" checked={assist} onChange={() => setAssist(true)} />
               {t("可选曼哈顿", "Optional Manhattan")}
             </label>
+            {assist && !spaces && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={level}
+                  onChange={(e) => setLevel(e.target.checked)}
+                />
+                {t("整圈后可调层高", "Allow ceiling after fit")}
+              </label>
+            )}
           </div>
+          {assist && !spaces && project.assets.some((a) => a.depth) && (
+            <label className="check">
+              <input type="checkbox" checked={depth} onChange={(e) => setDepth(e.target.checked)} />
+              {t("随包提供深度参考（仅 RGB-D）", "Include depth reference (RGB-D only)")}
+            </label>
+          )}
           <label className="form-field">
             {t("目标空间", "Target space")}
             <input className="field" value={target} onChange={(e) => setTarget(e.target.value)} />
@@ -303,6 +346,8 @@ export function Allocation({ project, history, initialIds, lang, onClose, onSubm
                 setPurpose(job.purpose);
                 setTarget(job.target);
                 setAssist(job.assist);
+                setLevel(!!job.level);
+                setDepth(!!job.depth);
                 setInstruction(job.instruction);
               }}
             />
@@ -415,7 +460,7 @@ export function Allocation({ project, history, initialIds, lang, onClose, onSubm
             <div className="tip warn alloc-history">
               <strong>{t("同一人已有同图发放记录", "Previous assignments of these images")}</strong>
               {matches.map((row) => {
-                const { task, manifest, receipts, status, feedbackOpenedAt } = row;
+                const { task, manifest, status, feedbackOpenedAt } = row;
                 return (
                   <div key={task.id}>
                     <b>
@@ -428,14 +473,7 @@ export function Allocation({ project, history, initialIds, lang, onClose, onSubm
                       {methodLabel(methodOf(row), t)} · {task.space?.label ?? task.target}
                     </span>
                     <span>
-                      {receipts.length
-                        ? t(
-                            "已回传 " + receipts.length + " 版",
-                            receipts.length + " version(s) returned",
-                          )
-                        : status === "reported"
-                          ? t("报告未完成，接触未知", "Reported unfinished, exposure unknown")
-                          : t("已发放，接触未知", "Issued, exposure unknown")}
+                      {historyLabel(row, exposed, t)}
                       {task.source &&
                         (feedbackOpenedAt
                           ? t(" · 已查看反馈", " · Feedback seen")

@@ -48,6 +48,7 @@ function harness(ring = blank, assist = false, readOnly = false, loaded = true) 
         height={800}
         lang="zh"
         assist={assist}
+        level={assist}
         value={value}
         readOnly={readOnly}
         onBusy={busy}
@@ -65,6 +66,43 @@ function harness(ring = blank, assist = false, readOnly = false, loaded = true) 
 }
 const button = (name: string) => screen.getByRole("button", { name });
 const click = (name: string) => fireEvent.click(button(name));
+test("MA9 level has a separate acceptance and undo step, tied to this whole fit", () => {
+  const { last } = harness(measuredRoom, true);
+  click("整圈拉直预览");
+  expect(screen.queryByRole("button", { name: "统一层高" })).toBeNull();
+  click("采用建议");
+  const base = last().ring;
+  click("统一层高");
+  fireEvent.change(screen.getByLabelText("目标层高"), { target: { value: "1.82" } });
+  expect(last().ring).toEqual(base);
+  click("采用层高");
+  const result = last();
+  for (const [i, p] of result.ring.pairs.entries()) {
+    expect(p.bottom).toEqual(base.pairs[i].bottom);
+    expect(project(p)!.h).toBeCloseTo(1.82, 8);
+  }
+  checkDrawing(result, true, undefined, true);
+  expect(() => checkDrawing(result, true)).toThrow();
+  const forged = structuredClone(result);
+  forged.previews[1].options.level!.height = 2;
+  expect(() => checkDrawing(forged, true, undefined, true)).toThrow();
+  click("撤销");
+  expect(last().ring).toEqual(base);
+  click("重做");
+  expect(last().ring).toEqual(result.ring);
+  click("撤销");
+  click("撤销");
+  expect(screen.queryByRole("button", { name: "统一层高" })).toBeNull();
+});
+test("ED8 changing the perspective and returning to the panorama never edits observations", () => {
+  const { save } = harness(room);
+  click("透视图");
+  const pane = screen.getByLabelText("局部透视");
+  fireEvent.wheel(pane, { deltaY: -10 });
+  click("选择第 2 个角");
+  click("俯视图");
+  expect(save).not.toHaveBeenCalled();
+});
 function pointer(canvas: Element, x: number, y: number) {
   fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, clientX: x, clientY: y });
   fireEvent.pointerUp(canvas, { pointerId: 1, button: 0, clientX: x, clientY: y });
@@ -401,6 +439,7 @@ test("MA5/MA6 a manual range cannot bypass the shift limit and single options ar
   );
   const { save, last } = harness(mixed, true);
   click("曼哈顿规整");
+  expect(save).not.toHaveBeenCalled();
   for (const range of ["整圈", "局部"]) {
     click(range);
     click("查看建议");
@@ -409,7 +448,15 @@ test("MA5/MA6 a manual range cannot bypass the shift limit and single options ar
   }
   click("小幅优先");
   click("查看建议");
-  expect(save).not.toHaveBeenCalled();
+  expect(save).toHaveBeenCalledTimes(3);
+  expect(last()).toEqual({
+    blockedFits: 3,
+    ring: updateBaselines(blank, mixed),
+    sequence: 0,
+    past: [],
+    future: [],
+    previews: [],
+  });
   expect(screen.queryByRole("button", { name: "采用建议" })).toBeNull();
   expect(screen.queryByRole("button", { name: "只调这一角" })).toBeNull();
   click("预览单角 2");
@@ -433,6 +480,31 @@ test("MA6 single-corner refinement keeps the neighbours and changes only the sel
   expect(pairs[2].bottom.u).toBeCloseTo(612 / 1024);
   checkDrawing(last(), true);
 });
+test("MA9 height changes keep the chosen 3D comparison until adoption", () => {
+  const update = vi.fn();
+  vi.spyOn(scene, "createScene").mockReturnValue({ update, dispose: vi.fn(), fit: vi.fn() });
+  const { last } = harness(measuredRoom, true);
+  click("整圈拉直预览");
+  click("采用建议");
+  const base = last().ring;
+  click("三维");
+  click("原稿");
+  click("统一层高");
+  const model = () => update.mock.calls.at(-1)![0];
+  expect(model().comparison).toBe("after");
+  click("叠加");
+  fireEvent.change(screen.getByLabelText("目标层高"), { target: { value: "1.82" } });
+  expect(model().comparison).toBe("overlay");
+  expect(model().proposal.points[0].h).toBeCloseTo(1.82, 8);
+  click("原稿");
+  fireEvent.change(screen.getByLabelText("目标层高"), { target: { value: "1.89" } });
+  expect(model().comparison).toBe("before");
+  expect(last().ring).toEqual(base);
+  click("采用层高");
+  expect(model().comparison).toBe("after");
+  expect(model().proposal.points[0].h).toBeCloseTo(1.89, 8);
+});
+
 test("MA2 switching 3D layers after adoption leaves the draft alone and expires on edit", () => {
   const update = vi.fn();
   const renderer = vi
@@ -646,8 +718,17 @@ test("MA2 a local fit can span the seam and stores its actual selected edges and
   fireEvent.change(screen.getByRole("combobox", { name: "方向基准" }), {
     target: { value: pairs[2].id },
   });
-  click("查看建议");
   expect(save).not.toHaveBeenCalled();
+  click("查看建议");
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(last()).toEqual({
+    ring: updateBaselines(blank, measuredRoom),
+    sequence: 0,
+    past: [],
+    future: [],
+    previews: [],
+    blockedFits: 1,
+  });
   fireEvent.change(screen.getByRole("combobox", { name: "方向基准" }), {
     target: { value: pairs[1].id },
   });
@@ -699,6 +780,8 @@ test("MA2 direction checks preserve a locked slope and expose a worse neighbouri
   expect(button("定位墙段 2–3").textContent).toMatch(/牵动邻墙.*5\.71°.*7\.88°/);
   expect(button("定位墙段 3–4").textContent).toMatch(/选区外.*5\.71°.*5\.71°/);
   expect(button("定位墙段 5–6").textContent).toMatch(/已锁定.*38\.66°.*38\.66°/);
+  click("未锁定墙最大偏差 2–3 · 7.88°");
+  expect(wall(1).classList.contains("pe-picked")).toBe(true);
   expect(screen.queryByText(/整圈/)).toBeNull();
   const ghost = canvas.querySelector(".pe-overlay")!;
   const ids = (part: string) =>
@@ -712,6 +795,7 @@ test("MA2 direction checks preserve a locked slope and expose a worse neighbouri
   expect(plan.querySelectorAll(".pe-stroke")).toHaveLength(3);
   expect(plan.querySelectorAll(".pe-end")).toHaveLength(2);
   expect(plan.querySelector("polygon")).toBeNull();
+  click("定位墙段 1–2");
   click("定位墙段 2–3");
   expect(wall(1).classList.contains("pe-picked")).toBe(true);
   expect(

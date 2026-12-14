@@ -68,7 +68,14 @@ export function planRange(values: number[]) {
 
 // Prefer the outward quadrant, moving text only when a nearby corner or label blocks it.
 type Pixel = { x: number; y: number };
-export function planLabels(points: (Pixel | null)[], width: number, height: number, camera: Pixel) {
+export function planLabels(
+  points: (Pixel | null)[],
+  width: number,
+  height: number,
+  camera: Pixel,
+  other: Pixel[] = [],
+) {
+  const obstacles = [...points, ...other];
   const placed: Pixel[] = [];
   return points.map((p) => {
     if (!p) return { x: 0, y: 0, leader: false };
@@ -93,13 +100,16 @@ export function planLabels(points: (Pixel | null)[], width: number, height: numb
         cy >= 8 &&
         cy <= height - 8 &&
         Math.hypot(cx - camera.x, cy - camera.y) >= 25 &&
-        points.every((q) => !q || Math.abs(q.x - cx) >= 13 || Math.abs(q.y - cy) >= 13) &&
+        obstacles.every((q) => !q || Math.abs(q.x - cx) >= 13 || Math.abs(q.y - cy) >= 13) &&
         placed.every((q) => Math.abs(q.x - cx) >= 18 || Math.abs(q.y - cy) >= 16)
       );
     };
-    // At a tight return, try a second ring and connect that label back to its corner.
+    // Connect displaced labels to the corner when nearby slots are occupied.
     const near = candidates.find(fits);
-    const [x, y] = near ?? candidates.map(([a, b]) => [2 * a, 2 * b]).find(fits) ?? candidates[0];
+    const [x, y] =
+      near ??
+      [2, 3].flatMap((k) => candidates.map(([a, b]) => [k * a, k * b])).find(fits) ??
+      candidates[0];
     placed.push({ x: p.x + x, y: p.y + y });
     return { x, y: y + 4, leader: !near }; // SVG text uses the baseline.
   });

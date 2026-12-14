@@ -51,7 +51,12 @@ export function Boundary({
         "Mark both ends. Use the room ceiling above the lintel.",
       )
     : t("可选 · 仅将非实体边标为封口", "Optional · mark a boundary only where there is no wall.");
-  if (doorway && n >= 2)
+  if (doorway && n === 2)
+    hint = t(
+      "两端已画好 · 选择依据，点击「设为封口」",
+      "Both ends drawn. Choose the evidence and click Mark opening.",
+    );
+  if (doorway && n > 2)
     hint = t(
       "选相邻两角 · 有遮挡时选最合理的位置，标为推测",
       "Pick two adjacent corners. If obscured, mark your best estimate as inferred.",
@@ -79,29 +84,30 @@ export function Boundary({
   return (
     <div className="pe-boundary">
       <strong>{title}</strong>
-      {!readOnly && n >= 2 && (
+      {!readOnly && (
         <>
           <select
             aria-label={t("封口端点", "Boundary ends")}
             value={current?.first ?? ""}
-            disabled={busy}
+            disabled={busy || n < 2}
             onChange={(e) => setChoice(edgeRef(ring, e.target.value))}
           >
             {!current && (
               <option value="" disabled>
-                {t("重选", "Reselect")}
+                {n < 2 ? t("待画", "Pending") : t("重选", "Reselect")}
               </option>
             )}
-            {pairs.slice(0, n === 2 ? 1 : n).map((p, i) => (
-              <option key={p.id} value={p.id}>
-                {edgeName(ring, i)}
-              </option>
-            ))}
+            {n >= 2 &&
+              pairs.slice(0, n === 2 ? 1 : n).map((p, i) => (
+                <option key={p.id} value={p.id}>
+                  {edgeName(ring, i)}
+                </option>
+              ))}
           </select>
           <select
             aria-label={t("封口依据", "Boundary evidence")}
             value={evidence}
-            disabled={busy}
+            disabled={busy || n < 2}
             onChange={(e) => setEvidence(e.target.value as Closure["evidence"])}
           >
             <option value="" disabled>

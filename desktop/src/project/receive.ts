@@ -1,4 +1,4 @@
-import type { Receipt, ResponseItem, Result } from "../contracts.ts";
+import type { ImportReport, Receipt, ResponseItem, Result, Row } from "../contracts.ts";
 import { uniqueTip } from "../revisions.ts";
 import type { Project } from "./model.ts";
 import { checkSelectedRooms, reportTarget, rows } from "./rows.ts";
@@ -53,6 +53,21 @@ const evidence: Record<ResponseItem["state"], number> = {
   revising: 4,
 };
 
+function unresolved(row: Row) {
+  return row.status === "conflict" || row.status === "disabled";
+}
+
+export function summarizeImports(project: Project, list: ImportReport[]) {
+  // A later file can supply a missing parent. Count only this batch's still-open assignments.
+  const ids = new Set(list.flatMap((r) => r.conflictIds));
+  return {
+    added: list.reduce((sum, r) => sum + r.added, 0),
+    duplicates: list.reduce((sum, r) => sum + r.duplicates, 0),
+    conflicts:
+      ids.size && rows(project).filter((row) => ids.has(row.task.id) && unresolved(row)).length,
+  };
+}
+
 /** The caller has validated the input against its exact issued manifest. */
 export function receive(project: Project, result: Result) {
   const reported = { ...project.reported };
@@ -92,7 +107,7 @@ export function receive(project: Project, result: Result) {
   const next = { ...project, received: [...known, ...incoming], reported };
   checkLinks(next.received, versions);
   const added = new Set(incoming.map((r) => r.recordId));
-  let conflicts = 0;
+  const conflictIds: string[] = [];
   const updated = rows(next);
   checkSelectedRooms(updated, result.packageId);
   for (const row of updated) {
@@ -106,7 +121,7 @@ export function receive(project: Project, result: Result) {
       }
       continue;
     }
-    if (row.status === "conflict" || row.status === "disabled") conflicts++;
+    if (unresolved(row)) conflictIds.push(id);
 
     // A report belongs to the tip of its own chain. A delayed prefix or a
     // different branch cannot describe work on the chosen revision.
@@ -120,5 +135,11 @@ export function receive(project: Project, result: Result) {
     // of editing that revision only until a new version supersedes it.
     if (added.has(tip.recordId) || reported[id] !== "revising") reported[id] = item.state;
   }
-  return { project: next, added: incoming.length, duplicates, conflicts };
+  return {
+    project: next,
+    added: incoming.length,
+    duplicates,
+    conflicts: conflictIds.length,
+    conflictIds,
+  };
 }

@@ -133,7 +133,7 @@ function inspectJpeg(input: Buffer): ImageInfo {
   throw new ImageError(corrupt);
 }
 
-function inspectPng(input: Buffer): ImageInfo {
+function inspectPng(input: Buffer, aligned = false): ImageInfo {
   let orientation = 1;
   let pos = 8;
   const chunks: Buffer[] = [pngSignature];
@@ -151,7 +151,10 @@ function inspectPng(input: Buffer): ImageInfo {
       valid(!palette && size <= 768 && size % 3 === 0);
       palette = true;
     }
-    if (type === "eXIf") orientation = exifOrientation(content);
+    if (type === "eXIf") {
+      orientation = exifOrientation(content);
+      if (aligned) valid(orientation === 1);
+    }
     if (type === "IDAT") pixels.push(content);
     // Strip comments, location, time, profiles and camera data before sharing.
     if (["IHDR", "IDAT", "PLTE", "tRNS", "gAMA", "sRGB", "cHRM", "IEND"].includes(type)) {
@@ -177,12 +180,12 @@ function inspectPng(input: Buffer): ImageInfo {
   throw new ImageError(corrupt);
 }
 
-export function inspectImage(input: Buffer): ImageInfo {
+export function inspectImage(input: Buffer, aligned = false): ImageInfo {
   checkSize(input.length, limits.imageBytes);
   let image: ImageInfo;
   try {
     if (input[0] === 0xff && input[1] === 0xd8) image = inspectJpeg(input);
-    else if (input.subarray(0, 8).equals(pngSignature)) image = inspectPng(input);
+    else if (input.subarray(0, 8).equals(pngSignature)) image = inspectPng(input, aligned);
     else throw new ImageError("只支持 JPEG、PNG 全景图 / Choose a JPEG or PNG panorama");
   } catch (err) {
     if (err instanceof ImageError) throw err;
@@ -192,7 +195,9 @@ export function inspectImage(input: Buffer): ImageInfo {
   return image;
 }
 
-export function matchesMedia({ width, height, mime }: Media, bytes: Buffer) {
+export function matchesMedia(media: Media, bytes: Buffer) {
+  const { width, height, mime } = media;
+  if ("encoding" in media && !depthFormat(bytes)) return false;
   const image = inspectImage(bytes);
   return (
     image.width === width &&
@@ -202,6 +207,14 @@ export function matchesMedia({ width, height, mime }: Media, bytes: Buffer) {
   );
 }
 
-export function readImage(path: string): ImageInfo {
-  return inspectImage(readBounded(path, limits.imageBytes));
+export function depthFormat(bytes: Buffer) {
+  return (
+    bytes.subarray(0, 8).equals(pngSignature) &&
+    bytes[24] === 16 &&
+    bytes[25] === 0 &&
+    bytes[28] === 0
+  );
+}
+export function readImage(path: string, aligned = false): ImageInfo {
+  return inspectImage(readBounded(path, limits.imageBytes), aligned);
 }

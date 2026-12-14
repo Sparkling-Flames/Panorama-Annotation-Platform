@@ -46,7 +46,7 @@ export function Assignments(props: Props) {
     disabled: t("已停用", "Disabled"),
     received: t("已收到", "Received"),
     feedback: t("返工分配", "Feedback rounds"),
-    review: t("待复核", "For review"),
+    review: t("有回件，可查看", "Available for review"),
   };
   const batches = new Map<string, number>();
   const people = new Set<string>();
@@ -218,7 +218,7 @@ export function Assignments(props: Props) {
           {t("已收", "Received")} {totals.received}/{totals.total}
         </span>
         <span>
-          {t("待复核", "For review")} {totals.review}
+          {opts.review} {totals.review}
         </span>
         <span>
           {t("返工", "Feedback")} {totals.returned}
@@ -226,8 +226,8 @@ export function Assignments(props: Props) {
       </div>
       <p className="hint">
         {t(
-          "已收按有效分配统计，返工、停用和待处理记录单列。离线状态只能以实际回件为准。",
-          "Only received files can confirm progress. Feedback, disabled and disputed assignments are separate.",
+          "已收按有效分配统计。可查看项包括返工和待处理回件，不含停用分配，不区分是否已复核。",
+          "Available returns include feedback and conflicts but exclude disabled assignments. Review completion is not tracked.",
         )}
       </p>
       {detail && (

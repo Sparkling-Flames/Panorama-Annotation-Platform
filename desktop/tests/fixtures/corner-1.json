@@ -1,0 +1,1247 @@
+{
+  "id": "project",
+  "name": "corner-1",
+  "assets": [{"id":"image","file":"media/image.jpg","width":1024,"height":512,"bytes":256,"mime":"image/jpeg","name":"synthetic.jpg"}],
+  "packages": [
+    {
+      "participantId": "A",
+      "projectId": "project",
+      "batchId": "room",
+      "packageId": "pack-A-room",
+      "format": "panotask",
+      "version": 1,
+      "requires": ["single-room"],
+      "notice": {"version":"v1","text":"test"},
+      "tasks": [
+        {
+          "id": "A-room",
+          "taskId": "room",
+          "purpose": "formal",
+          "assist": false,
+          "target": "room",
+          "instruction": "",
+          "media": {"id":"image","file":"media/image.jpg","width":1024,"height":512,"bytes":256,"mime":"image/jpeg"}
+        }
+      ]
+    },
+    {
+      "participantId": "B",
+      "projectId": "project",
+      "batchId": "room",
+      "packageId": "pack-B-room",
+      "format": "panotask",
+      "version": 1,
+      "requires": ["single-room"],
+      "notice": {"version":"v1","text":"test"},
+      "tasks": [
+        {
+          "id": "B-room",
+          "taskId": "room",
+          "purpose": "formal",
+          "assist": false,
+          "target": "room",
+          "instruction": "",
+          "media": {"id":"image","file":"media/image.jpg","width":1024,"height":512,"bytes":256,"mime":"image/jpeg"}
+        }
+      ]
+    },
+    {
+      "participantId": "C",
+      "projectId": "project",
+      "batchId": "room",
+      "packageId": "pack-C-room",
+      "format": "panotask",
+      "version": 1,
+      "requires": ["single-room"],
+      "notice": {"version":"v1","text":"test"},
+      "tasks": [
+        {
+          "id": "C-room",
+          "taskId": "room",
+          "purpose": "formal",
+          "assist": false,
+          "target": "room",
+          "instruction": "",
+          "media": {"id":"image","file":"media/image.jpg","width":1024,"height":512,"bytes":256,"mime":"image/jpeg"}
+        }
+      ]
+    }
+  ],
+  "received": [
+    {
+      "recordId": "r-A-room",
+      "receivedAt": "2026-12-12T01:00:00Z",
+      "consent": {"version":"v1","at":"2026-12-12T01:00:00Z"},
+      "revision": {
+        "assignmentId": "A-room",
+        "id": "v-A-room",
+        "parentId": null,
+        "actual": "specified",
+        "outcome": "complete",
+        "createdAt": "2026-12-12T01:00:00Z",
+        "note": "",
+        "program": "1",
+        "interaction": "paired-1",
+        "ring": {
+          "id": "ring",
+          "closed": true,
+          "pairs": [
+            {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+            {
+              "id": "p1",
+              "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+              "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+            },
+            {
+              "id": "p2",
+              "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+              "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+            },
+            {
+              "id": "p3",
+              "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+              "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+            }
+          ]
+        },
+        "previews": [],
+        "effort": {"rule":"active-15s-1","sessions":[]}
+      }
+    },
+    {
+      "recordId": "r-B-room",
+      "receivedAt": "2026-12-12T01:00:00Z",
+      "consent": {"version":"v1","at":"2026-12-12T01:00:00Z"},
+      "revision": {
+        "assignmentId": "B-room",
+        "id": "v-B-room",
+        "parentId": null,
+        "actual": "specified",
+        "outcome": "complete",
+        "createdAt": "2026-12-12T01:00:00Z",
+        "note": "",
+        "program": "1",
+        "interaction": "paired-1",
+        "ring": {
+          "id": "ring",
+          "closed": true,
+          "pairs": [
+            {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+            {
+              "id": "p1",
+              "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+              "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+            },
+            {
+              "id": "p2",
+              "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+              "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+            },
+            {
+              "id": "p3",
+              "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+              "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+            }
+          ]
+        },
+        "previews": [],
+        "effort": {"rule":"active-15s-1","sessions":[]}
+      }
+    },
+    {
+      "recordId": "r-C-room",
+      "receivedAt": "2026-12-12T01:00:00Z",
+      "consent": {"version":"v1","at":"2026-12-12T01:00:00Z"},
+      "revision": {
+        "assignmentId": "C-room",
+        "id": "v-C-room",
+        "parentId": null,
+        "actual": "specified",
+        "outcome": "complete",
+        "createdAt": "2026-12-12T01:00:00Z",
+        "note": "",
+        "program": "1",
+        "interaction": "paired-1",
+        "ring": {
+          "id": "ring",
+          "closed": true,
+          "pairs": [
+            {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+            {
+              "id": "p1",
+              "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+              "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+            },
+            {
+              "id": "p2",
+              "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+              "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+            },
+            {
+              "id": "p3",
+              "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+              "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+            }
+          ]
+        },
+        "previews": [],
+        "effort": {"rule":"active-15s-1","sessions":[]}
+      }
+    }
+  ],
+  "reported": {"A-room":"final","B-room":"final","C-room":"final"},
+  "disabled": [],
+  "choices": [],
+  "reviews": [
+    {
+      "id": "2e33270a-0d0d-44f3-a401-50eb32efcfd2",
+      "at": "2026-12-13T06:52:01.969Z",
+      "program": "1.6.1",
+      "frame": {"taskId":"room","packages":3,"received":2,"choices":0,"disabled":[],"reported":{"A-room":"final","B-room":"final"},"opened":[]},
+      "algorithm": {
+        "projectId": "project",
+        "assetId": "image",
+        "taskId": "room",
+        "policy": {"target":"room","purpose":"formal","assist":false,"instruction":""},
+        "filter": {},
+        "N": 2,
+        "inputs": [
+          {
+            "participantId": "A",
+            "batchId": "room",
+            "packageId": "pack-A-room",
+            "assignmentId": "A-room",
+            "taskId": "room",
+            "exposure": "independent",
+            "reported": "final",
+            "priorAssignmentIds": [],
+            "status": "received",
+            "selectedRecordId": "r-A-room",
+            "recordIds": ["r-A-room"],
+            "recordId": "r-A-room",
+            "revisionId": "v-A-room",
+            "actual": "specified",
+            "outcome": "complete",
+            "interaction": "paired-1",
+            "program": "1",
+            "shown": false,
+            "accepted": false,
+            "ring": {
+              "id": "ring",
+              "closed": true,
+              "pairs": [
+                {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+                {
+                  "id": "p1",
+                  "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p2",
+                  "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p3",
+                  "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+                }
+              ]
+            },
+            "reason": "首次接触 / Independent first exposure"
+          },
+          {
+            "participantId": "B",
+            "batchId": "room",
+            "packageId": "pack-B-room",
+            "assignmentId": "B-room",
+            "taskId": "room",
+            "exposure": "independent",
+            "reported": "final",
+            "priorAssignmentIds": [],
+            "status": "received",
+            "selectedRecordId": "r-B-room",
+            "recordIds": ["r-B-room"],
+            "recordId": "r-B-room",
+            "revisionId": "v-B-room",
+            "actual": "specified",
+            "outcome": "complete",
+            "interaction": "paired-1",
+            "program": "1",
+            "shown": false,
+            "accepted": false,
+            "ring": {
+              "id": "ring",
+              "closed": true,
+              "pairs": [
+                {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+                {
+                  "id": "p1",
+                  "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p2",
+                  "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p3",
+                  "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+                }
+              ]
+            },
+            "reason": "首次接触 / Independent first exposure"
+          }
+        ],
+        "excluded": [
+          {
+            "participantId": "C",
+            "batchId": "room",
+            "packageId": "pack-C-room",
+            "assignmentId": "C-room",
+            "taskId": "room",
+            "exposure": "independent",
+            "priorAssignmentIds": [],
+            "status": "pending",
+            "recordIds": [],
+            "code": "pending",
+            "reason": "尚未收到首版定稿 / No first submission"
+          }
+        ],
+        "groups": [],
+        "algorithm": {"version":"corner-1","skipDegrees":7.5,"minimumPeople":3,"supportFraction":0.5},
+        "order": [],
+        "issues": [{"code":"participants","ids":[],"zh":"有效人数不足三人，仅对照个人答卷。","en":"Fewer than three eligible replies. Individual comparison only."}],
+        "walls": [],
+        "source": "algorithm"
+      },
+      "inspected": [],
+      "expert": {"reviewer":"R1","reason":"Awaiting third reply","state":"open"}
+    },
+    {
+      "id": "fa0ebfd9-644f-442f-83eb-c105d98e784f",
+      "at": "2026-12-13T06:52:01.972Z",
+      "program": "1.6.1",
+      "frame": {"taskId":"room","packages":3,"received":3,"choices":0,"disabled":[],"reported":{"A-room":"final","B-room":"final","C-room":"final"},"opened":[]},
+      "algorithm": {
+        "projectId": "project",
+        "assetId": "image",
+        "taskId": "room",
+        "policy": {"target":"room","purpose":"formal","assist":false,"instruction":""},
+        "filter": {},
+        "N": 3,
+        "inputs": [
+          {
+            "participantId": "A",
+            "batchId": "room",
+            "packageId": "pack-A-room",
+            "assignmentId": "A-room",
+            "taskId": "room",
+            "exposure": "independent",
+            "reported": "final",
+            "priorAssignmentIds": [],
+            "status": "received",
+            "selectedRecordId": "r-A-room",
+            "recordIds": ["r-A-room"],
+            "recordId": "r-A-room",
+            "revisionId": "v-A-room",
+            "actual": "specified",
+            "outcome": "complete",
+            "interaction": "paired-1",
+            "program": "1",
+            "shown": false,
+            "accepted": false,
+            "ring": {
+              "id": "ring",
+              "closed": true,
+              "pairs": [
+                {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+                {
+                  "id": "p1",
+                  "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p2",
+                  "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p3",
+                  "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+                }
+              ]
+            },
+            "reason": "首次接触 / Independent first exposure"
+          },
+          {
+            "participantId": "B",
+            "batchId": "room",
+            "packageId": "pack-B-room",
+            "assignmentId": "B-room",
+            "taskId": "room",
+            "exposure": "independent",
+            "reported": "final",
+            "priorAssignmentIds": [],
+            "status": "received",
+            "selectedRecordId": "r-B-room",
+            "recordIds": ["r-B-room"],
+            "recordId": "r-B-room",
+            "revisionId": "v-B-room",
+            "actual": "specified",
+            "outcome": "complete",
+            "interaction": "paired-1",
+            "program": "1",
+            "shown": false,
+            "accepted": false,
+            "ring": {
+              "id": "ring",
+              "closed": true,
+              "pairs": [
+                {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+                {
+                  "id": "p1",
+                  "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p2",
+                  "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p3",
+                  "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+                }
+              ]
+            },
+            "reason": "首次接触 / Independent first exposure"
+          },
+          {
+            "participantId": "C",
+            "batchId": "room",
+            "packageId": "pack-C-room",
+            "assignmentId": "C-room",
+            "taskId": "room",
+            "exposure": "independent",
+            "reported": "final",
+            "priorAssignmentIds": [],
+            "status": "received",
+            "selectedRecordId": "r-C-room",
+            "recordIds": ["r-C-room"],
+            "recordId": "r-C-room",
+            "revisionId": "v-C-room",
+            "actual": "specified",
+            "outcome": "complete",
+            "interaction": "paired-1",
+            "program": "1",
+            "shown": false,
+            "accepted": false,
+            "ring": {
+              "id": "ring",
+              "closed": true,
+              "pairs": [
+                {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+                {
+                  "id": "p1",
+                  "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p2",
+                  "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p3",
+                  "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+                }
+              ]
+            },
+            "reason": "首次接触 / Independent first exposure"
+          }
+        ],
+        "excluded": [],
+        "groups": [
+          {
+            "id": "c1",
+            "members": [
+              {
+                "participantId": "A",
+                "recordId": "r-A-room",
+                "revisionId": "v-A-room",
+                "index": 0,
+                "pair": {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+                "ambiguous": false,
+                "ties": [],
+                "u": 0
+              },
+              {
+                "participantId": "B",
+                "recordId": "r-B-room",
+                "revisionId": "v-B-room",
+                "index": 0,
+                "pair": {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+                "ambiguous": false,
+                "ties": [],
+                "u": 0
+              },
+              {
+                "participantId": "C",
+                "recordId": "r-C-room",
+                "revisionId": "v-C-room",
+                "index": 0,
+                "pair": {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+                "ambiguous": false,
+                "ties": [],
+                "u": 0
+              }
+            ],
+            "selected": true,
+            "ambiguous": false,
+            "anchorRecordId": "r-A-room",
+            "anchorTie": true,
+            "pair": {
+              "id": "c1",
+              "top": {"id":"c1-top","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c1-bottom","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"consensus"}
+            }
+          },
+          {
+            "id": "c2",
+            "members": [
+              {
+                "participantId": "A",
+                "recordId": "r-A-room",
+                "revisionId": "v-A-room",
+                "index": 1,
+                "pair": {
+                  "id": "p1",
+                  "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.25
+              },
+              {
+                "participantId": "B",
+                "recordId": "r-B-room",
+                "revisionId": "v-B-room",
+                "index": 1,
+                "pair": {
+                  "id": "p1",
+                  "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.25
+              },
+              {
+                "participantId": "C",
+                "recordId": "r-C-room",
+                "revisionId": "v-C-room",
+                "index": 1,
+                "pair": {
+                  "id": "p1",
+                  "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.25
+              }
+            ],
+            "selected": true,
+            "ambiguous": false,
+            "anchorRecordId": "r-A-room",
+            "anchorTie": true,
+            "pair": {
+              "id": "c2",
+              "top": {"id":"c2-top","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c2-bottom","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"consensus"}
+            }
+          },
+          {
+            "id": "c3",
+            "members": [
+              {
+                "participantId": "A",
+                "recordId": "r-A-room",
+                "revisionId": "v-A-room",
+                "index": 2,
+                "pair": {
+                  "id": "p2",
+                  "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.5
+              },
+              {
+                "participantId": "B",
+                "recordId": "r-B-room",
+                "revisionId": "v-B-room",
+                "index": 2,
+                "pair": {
+                  "id": "p2",
+                  "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.5
+              },
+              {
+                "participantId": "C",
+                "recordId": "r-C-room",
+                "revisionId": "v-C-room",
+                "index": 2,
+                "pair": {
+                  "id": "p2",
+                  "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.5
+              }
+            ],
+            "selected": true,
+            "ambiguous": false,
+            "anchorRecordId": "r-A-room",
+            "anchorTie": true,
+            "pair": {
+              "id": "c3",
+              "top": {"id":"c3-top","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c3-bottom","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"consensus"}
+            }
+          },
+          {
+            "id": "c4",
+            "members": [
+              {
+                "participantId": "A",
+                "recordId": "r-A-room",
+                "revisionId": "v-A-room",
+                "index": 3,
+                "pair": {
+                  "id": "p3",
+                  "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.75
+              },
+              {
+                "participantId": "B",
+                "recordId": "r-B-room",
+                "revisionId": "v-B-room",
+                "index": 3,
+                "pair": {
+                  "id": "p3",
+                  "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.75
+              },
+              {
+                "participantId": "C",
+                "recordId": "r-C-room",
+                "revisionId": "v-C-room",
+                "index": 3,
+                "pair": {
+                  "id": "p3",
+                  "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.75
+              }
+            ],
+            "selected": true,
+            "ambiguous": false,
+            "anchorRecordId": "r-A-room",
+            "anchorTie": true,
+            "pair": {
+              "id": "c4",
+              "top": {"id":"c4-top","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c4-bottom","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"consensus"}
+            }
+          }
+        ],
+        "algorithm": {"version":"corner-1","skipDegrees":7.5,"minimumPeople":3,"supportFraction":0.5},
+        "order": ["c1","c2","c3","c4"],
+        "issues": [],
+        "walls": [
+          {
+            "a": "c1",
+            "b": "c2",
+            "aSupport": ["A","B","C"],
+            "bSupport": ["A","B","C"],
+            "both": ["A","B","C"],
+            "direct": ["A","B","C"],
+            "virtual": [],
+            "people": [{"participantId":"A","kind":"direct","ambiguous":false},{"participantId":"B","kind":"direct","ambiguous":false},{"participantId":"C","kind":"direct","ambiguous":false}]
+          },
+          {
+            "a": "c2",
+            "b": "c3",
+            "aSupport": ["A","B","C"],
+            "bSupport": ["A","B","C"],
+            "both": ["A","B","C"],
+            "direct": ["A","B","C"],
+            "virtual": [],
+            "people": [{"participantId":"A","kind":"direct","ambiguous":false},{"participantId":"B","kind":"direct","ambiguous":false},{"participantId":"C","kind":"direct","ambiguous":false}]
+          },
+          {
+            "a": "c3",
+            "b": "c4",
+            "aSupport": ["A","B","C"],
+            "bSupport": ["A","B","C"],
+            "both": ["A","B","C"],
+            "direct": ["A","B","C"],
+            "virtual": [],
+            "people": [{"participantId":"A","kind":"direct","ambiguous":false},{"participantId":"B","kind":"direct","ambiguous":false},{"participantId":"C","kind":"direct","ambiguous":false}]
+          },
+          {
+            "a": "c4",
+            "b": "c1",
+            "aSupport": ["A","B","C"],
+            "bSupport": ["A","B","C"],
+            "both": ["A","B","C"],
+            "direct": ["A","B","C"],
+            "virtual": [],
+            "people": [{"participantId":"A","kind":"direct","ambiguous":false},{"participantId":"B","kind":"direct","ambiguous":false},{"participantId":"C","kind":"direct","ambiguous":false}]
+          }
+        ],
+        "source": "algorithm",
+        "ring": {
+          "id": "consensus",
+          "closed": true,
+          "pairs": [
+            {
+              "id": "c1",
+              "top": {"id":"c1-top","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c1-bottom","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"consensus"}
+            },
+            {
+              "id": "c2",
+              "top": {"id":"c2-top","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c2-bottom","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"consensus"}
+            },
+            {
+              "id": "c3",
+              "top": {"id":"c3-top","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c3-bottom","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"consensus"}
+            },
+            {
+              "id": "c4",
+              "top": {"id":"c4-top","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c4-bottom","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"consensus"}
+            }
+          ]
+        }
+      },
+      "adjusted": {
+        "projectId": "project",
+        "assetId": "image",
+        "taskId": "room",
+        "policy": {"target":"room","purpose":"formal","assist":false,"instruction":""},
+        "filter": {},
+        "N": 3,
+        "inputs": [
+          {
+            "participantId": "A",
+            "batchId": "room",
+            "packageId": "pack-A-room",
+            "assignmentId": "A-room",
+            "taskId": "room",
+            "exposure": "independent",
+            "reported": "final",
+            "priorAssignmentIds": [],
+            "status": "received",
+            "selectedRecordId": "r-A-room",
+            "recordIds": ["r-A-room"],
+            "recordId": "r-A-room",
+            "revisionId": "v-A-room",
+            "actual": "specified",
+            "outcome": "complete",
+            "interaction": "paired-1",
+            "program": "1",
+            "shown": false,
+            "accepted": false,
+            "ring": {
+              "id": "ring",
+              "closed": true,
+              "pairs": [
+                {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+                {
+                  "id": "p1",
+                  "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p2",
+                  "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p3",
+                  "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+                }
+              ]
+            },
+            "reason": "首次接触 / Independent first exposure"
+          },
+          {
+            "participantId": "B",
+            "batchId": "room",
+            "packageId": "pack-B-room",
+            "assignmentId": "B-room",
+            "taskId": "room",
+            "exposure": "independent",
+            "reported": "final",
+            "priorAssignmentIds": [],
+            "status": "received",
+            "selectedRecordId": "r-B-room",
+            "recordIds": ["r-B-room"],
+            "recordId": "r-B-room",
+            "revisionId": "v-B-room",
+            "actual": "specified",
+            "outcome": "complete",
+            "interaction": "paired-1",
+            "program": "1",
+            "shown": false,
+            "accepted": false,
+            "ring": {
+              "id": "ring",
+              "closed": true,
+              "pairs": [
+                {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+                {
+                  "id": "p1",
+                  "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p2",
+                  "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p3",
+                  "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+                }
+              ]
+            },
+            "reason": "首次接触 / Independent first exposure"
+          },
+          {
+            "participantId": "C",
+            "batchId": "room",
+            "packageId": "pack-C-room",
+            "assignmentId": "C-room",
+            "taskId": "room",
+            "exposure": "independent",
+            "reported": "final",
+            "priorAssignmentIds": [],
+            "status": "received",
+            "selectedRecordId": "r-C-room",
+            "recordIds": ["r-C-room"],
+            "recordId": "r-C-room",
+            "revisionId": "v-C-room",
+            "actual": "specified",
+            "outcome": "complete",
+            "interaction": "paired-1",
+            "program": "1",
+            "shown": false,
+            "accepted": false,
+            "ring": {
+              "id": "ring",
+              "closed": true,
+              "pairs": [
+                {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+                {
+                  "id": "p1",
+                  "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p2",
+                  "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+                },
+                {
+                  "id": "p3",
+                  "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+                }
+              ]
+            },
+            "reason": "首次接触 / Independent first exposure"
+          }
+        ],
+        "excluded": [],
+        "groups": [
+          {
+            "id": "c1",
+            "members": [
+              {
+                "participantId": "B",
+                "recordId": "r-B-room",
+                "revisionId": "v-B-room",
+                "index": 0,
+                "pair": {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+                "ambiguous": false,
+                "ties": [],
+                "u": 0
+              },
+              {
+                "participantId": "C",
+                "recordId": "r-C-room",
+                "revisionId": "v-C-room",
+                "index": 0,
+                "pair": {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+                "ambiguous": false,
+                "ties": [],
+                "u": 0
+              }
+            ],
+            "selected": true,
+            "ambiguous": false,
+            "anchorRecordId": "r-B-room",
+            "anchorTie": true,
+            "pair": {
+              "id": "c1",
+              "top": {"id":"c1-top","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c1-bottom","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"consensus"}
+            }
+          },
+          {
+            "id": "c2",
+            "members": [
+              {
+                "participantId": "A",
+                "recordId": "r-A-room",
+                "revisionId": "v-A-room",
+                "index": 1,
+                "pair": {
+                  "id": "p1",
+                  "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.25
+              },
+              {
+                "participantId": "B",
+                "recordId": "r-B-room",
+                "revisionId": "v-B-room",
+                "index": 1,
+                "pair": {
+                  "id": "p1",
+                  "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.25
+              },
+              {
+                "participantId": "C",
+                "recordId": "r-C-room",
+                "revisionId": "v-C-room",
+                "index": 1,
+                "pair": {
+                  "id": "p1",
+                  "top": {"id":"t1","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b1","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.25
+              }
+            ],
+            "selected": true,
+            "ambiguous": false,
+            "anchorRecordId": "r-A-room",
+            "anchorTie": true,
+            "pair": {
+              "id": "c2",
+              "top": {"id":"c2-top","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c2-bottom","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"consensus"}
+            }
+          },
+          {
+            "id": "c3",
+            "members": [
+              {
+                "participantId": "A",
+                "recordId": "r-A-room",
+                "revisionId": "v-A-room",
+                "index": 2,
+                "pair": {
+                  "id": "p2",
+                  "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.5
+              },
+              {
+                "participantId": "B",
+                "recordId": "r-B-room",
+                "revisionId": "v-B-room",
+                "index": 2,
+                "pair": {
+                  "id": "p2",
+                  "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.5
+              },
+              {
+                "participantId": "C",
+                "recordId": "r-C-room",
+                "revisionId": "v-C-room",
+                "index": 2,
+                "pair": {
+                  "id": "p2",
+                  "top": {"id":"t2","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b2","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.5
+              }
+            ],
+            "selected": true,
+            "ambiguous": false,
+            "anchorRecordId": "r-A-room",
+            "anchorTie": true,
+            "pair": {
+              "id": "c3",
+              "top": {"id":"c3-top","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c3-bottom","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"consensus"}
+            }
+          },
+          {
+            "id": "c4",
+            "members": [
+              {
+                "participantId": "A",
+                "recordId": "r-A-room",
+                "revisionId": "v-A-room",
+                "index": 3,
+                "pair": {
+                  "id": "p3",
+                  "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.75
+              },
+              {
+                "participantId": "B",
+                "recordId": "r-B-room",
+                "revisionId": "v-B-room",
+                "index": 3,
+                "pair": {
+                  "id": "p3",
+                  "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.75
+              },
+              {
+                "participantId": "C",
+                "recordId": "r-C-room",
+                "revisionId": "v-C-room",
+                "index": 3,
+                "pair": {
+                  "id": "p3",
+                  "top": {"id":"t3","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"click"},
+                  "bottom": {"id":"b3","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"click"}
+                },
+                "ambiguous": false,
+                "ties": [],
+                "u": 0.75
+              }
+            ],
+            "selected": true,
+            "ambiguous": false,
+            "anchorRecordId": "r-A-room",
+            "anchorTie": true,
+            "pair": {
+              "id": "c4",
+              "top": {"id":"c4-top","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c4-bottom","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"consensus"}
+            }
+          },
+          {
+            "id": "e1",
+            "members": [
+              {
+                "participantId": "A",
+                "recordId": "r-A-room",
+                "revisionId": "v-A-room",
+                "index": 0,
+                "pair": {"id":"p0","top":{"id":"t0","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"click"},"bottom":{"id":"b0","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"click"}},
+                "ambiguous": false,
+                "ties": [],
+                "u": 0
+              }
+            ],
+            "selected": false,
+            "ambiguous": false,
+            "anchorRecordId": "r-A-room",
+            "anchorTie": false,
+            "pair": {
+              "id": "e1",
+              "top": {"id":"e1-top","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"e1-bottom","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"consensus"}
+            }
+          }
+        ],
+        "algorithm": {"version":"corner-1","skipDegrees":7.5,"minimumPeople":3,"supportFraction":0.5},
+        "order": ["c1","c2","c3","c4"],
+        "issues": [],
+        "walls": [
+          {
+            "a": "c1",
+            "b": "c2",
+            "aSupport": ["B","C"],
+            "bSupport": ["A","B","C"],
+            "both": ["B","C"],
+            "direct": ["B","C"],
+            "virtual": [],
+            "people": [{"participantId":"A","kind":"only-b","ambiguous":false},{"participantId":"B","kind":"direct","ambiguous":false},{"participantId":"C","kind":"direct","ambiguous":false}]
+          },
+          {
+            "a": "c2",
+            "b": "c3",
+            "aSupport": ["A","B","C"],
+            "bSupport": ["A","B","C"],
+            "both": ["A","B","C"],
+            "direct": ["A","B","C"],
+            "virtual": [],
+            "people": [{"participantId":"A","kind":"direct","ambiguous":false},{"participantId":"B","kind":"direct","ambiguous":false},{"participantId":"C","kind":"direct","ambiguous":false}]
+          },
+          {
+            "a": "c3",
+            "b": "c4",
+            "aSupport": ["A","B","C"],
+            "bSupport": ["A","B","C"],
+            "both": ["A","B","C"],
+            "direct": ["A","B","C"],
+            "virtual": [],
+            "people": [{"participantId":"A","kind":"direct","ambiguous":false},{"participantId":"B","kind":"direct","ambiguous":false},{"participantId":"C","kind":"direct","ambiguous":false}]
+          },
+          {
+            "a": "c4",
+            "b": "c1",
+            "aSupport": ["A","B","C"],
+            "bSupport": ["B","C"],
+            "both": ["B","C"],
+            "direct": ["B","C"],
+            "virtual": [],
+            "people": [{"participantId":"A","kind":"only-a","ambiguous":false},{"participantId":"B","kind":"direct","ambiguous":false},{"participantId":"C","kind":"direct","ambiguous":false}]
+          }
+        ],
+        "source": "adjusted",
+        "adjustments": [{"recordId":"r-A-room","pairId":"p0","to":null}],
+        "ring": {
+          "id": "consensus",
+          "closed": true,
+          "pairs": [
+            {
+              "id": "c1",
+              "top": {"id":"c1-top","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c1-bottom","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"consensus"}
+            },
+            {
+              "id": "c2",
+              "top": {"id":"c2-top","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c2-bottom","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"consensus"}
+            },
+            {
+              "id": "c3",
+              "top": {"id":"c3-top","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c3-bottom","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"consensus"}
+            },
+            {
+              "id": "c4",
+              "top": {"id":"c4-top","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c4-bottom","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"consensus"}
+            }
+          ]
+        }
+      },
+      "inspected": [
+        {
+          "a": "c1",
+          "b": "c2",
+          "aSupport": ["B","C"],
+          "bSupport": ["A","B","C"],
+          "both": ["B","C"],
+          "direct": ["B","C"],
+          "virtual": [],
+          "people": [{"participantId":"A","kind":"only-b","ambiguous":false},{"participantId":"B","kind":"direct","ambiguous":false},{"participantId":"C","kind":"direct","ambiguous":false}]
+        }
+      ],
+      "expert": {
+        "reviewer": "R1",
+        "reason": "Split A's first corner",
+        "basis": "adjusted",
+        "reference": {
+          "id": "consensus",
+          "closed": true,
+          "pairs": [
+            {
+              "id": "c1",
+              "top": {"id":"c1-top","u":0,"v":0.25,"original":{"u":0,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c1-bottom","u":0,"v":0.75,"original":{"u":0,"v":0.75},"source":"consensus"}
+            },
+            {
+              "id": "c2",
+              "top": {"id":"c2-top","u":0.25,"v":0.25,"original":{"u":0.25,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c2-bottom","u":0.25,"v":0.75,"original":{"u":0.25,"v":0.75},"source":"consensus"}
+            },
+            {
+              "id": "c3",
+              "top": {"id":"c3-top","u":0.5,"v":0.25,"original":{"u":0.5,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c3-bottom","u":0.5,"v":0.75,"original":{"u":0.5,"v":0.75},"source":"consensus"}
+            },
+            {
+              "id": "c4",
+              "top": {"id":"c4-top","u":0.75,"v":0.25,"original":{"u":0.75,"v":0.25},"source":"consensus"},
+              "bottom": {"id":"c4-bottom","u":0.75,"v":0.75,"original":{"u":0.75,"v":0.75},"source":"consensus"}
+            }
+          ]
+        },
+        "state": "reference"
+      }
+    }
+  ]
+}

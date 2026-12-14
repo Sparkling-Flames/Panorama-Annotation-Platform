@@ -1,4 +1,6 @@
 import { floorFaces } from "../geometry/floor.ts";
+import type { Space } from "../contracts.ts";
+import { missingClosure } from "../spaces.ts";
 import {
   hasEdge,
   isVirtual,
@@ -44,6 +46,16 @@ export function surfaces(ring: Ring, overlayFit?: Preview) {
 }
 
 export type Room = ReturnType<typeof surfaces>;
+
+// The first two doorway marks locate jambs. Until confirmed, draw neither a wall nor an opening.
+export function drawingSurfaces(ring: Ring, space?: Space): Room {
+  const room = surfaces(ring);
+  if (ring.pairs.length === 2 && missingClosure(ring, space)) {
+    room.walls = [];
+    room.issues = room.issues.filter((issue) => issue.code !== "camera");
+  }
+  return room;
+}
 
 // The two rooms can be drawn in opposite directions. Compare undirected
 // segments on the shared floor, without translating either outline.

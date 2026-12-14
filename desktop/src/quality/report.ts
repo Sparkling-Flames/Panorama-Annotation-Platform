@@ -53,6 +53,7 @@ export function assessImage(image: Row[], reviews?: Project["reviews"]) {
         corners: input.ring.pairs.length,
         shown,
         accepted,
+        blockedFits: rev.blockedFits,
         ...timing(rev, isReplay(row.manifest)),
         ...againstPeers(image, group, input),
       };

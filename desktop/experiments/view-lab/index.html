@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>PanoLayout · 透视与层高试用</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf1f7;color:#162946;font:14px/1.55 "Microsoft YaHei",sans-serif}
+header,nav,.row,footer{display:flex;gap:12px;align-items:center}
+header{background:#101e36;color:white;padding:14px 3vw}
+header b{font:700 21px system-ui}header span{color:#c5d8ff;border-left:1px solid #455372;padding-left:16px}
+main{max-width:1500px;margin:20px auto;padding:0 2vw}
+nav{margin-bottom:14px;flex-wrap:wrap}
+button,select{font:inherit;background:white;color:inherit;border:1px solid #c7d2e5;padding:7px 12px;border-radius:8px;cursor:pointer}
+button:hover:enabled{border-color:#2462cf}
+button[aria-pressed=true],.primary{background:#2357ce;color:white;border-color:#2357ce}
+button:disabled,select:disabled{cursor:default;opacity:.48}
+section{display:grid;grid-template-columns:minmax(0,1fr) 326px;gap:16px}
+article,aside{background:white;border-radius:14px;border:1px solid #dde4ef;overflow:hidden}
+article{align-self:start}
+.row,footer{justify-content:space-between}
+article .row,footer{padding:12px 16px;flex-wrap:wrap}
+aside{padding:18px 20px}
+h2{font-size:16px;margin:0 0 10px}
+p{margin:6px 0 12px}
+small,footer,p,.muted{color:#546882;font-size:13px}
+hr{border:0;border-top:1px solid #e0e7f1;margin:16px 0}
+canvas{display:block;touch-action:none}
+#view{background:#142037;width:100%;aspect-ratio:1.85;cursor:grab}
+#view:active{cursor:grabbing}
+#strip{width:100%;cursor:crosshair;border-radius:7px;background:#122038}
+#angles{font-variant-numeric:tabular-nums}
+#summary{background:#eef4ff;border-radius:7px;padding:10px 12px;line-height:1.7}
+#steps{display:flex;gap:8px;margin:10px 0}
+#steps button{flex:1}
+#keys{margin-left:auto;color:#c9d9f8}
+input{accent-color:#2357ce;vertical-align:middle;cursor:pointer}
+input[type=range]{width:100%;margin:12px 0}
+#fov{width:110px;margin:0}
+#probe{background:#132640;color:white;padding:9px 15px;font-variant-numeric:tabular-nums}
+#source{word-break:break-all}
+#scale{background:linear-gradient(90deg,#faad42,#4784ff);height:7px;border-radius:6px}
+#readout{font-size:21px;color:#2057c6}
+[hidden]{display:none!important}
+@media(max-width:880px){section{grid-template-columns:1fr}#keys{display:none}aside{display:grid;gap:12px}#strip{max-width:460px}hr{margin:0}}
+</style>
+<header><b>PanoLayout</b><span>透视与层高试用</span><small id="keys">本机演示　·　不写入项目或答卷</small></header>
+<main>
+<nav><select id="samples" aria-label="示例"></select><button id="home">重置视角</button><label id="layer"><input id="lines" type="checkbox" checked> 显示轮廓</label><small id="source"></small></nav>
+<section>
+<article>
+<div class="row"><strong>局部透视</strong><label>水平视场　<input type="range" min="36" max="112" value="88" id="fov">　<output id="angle"></output></label></div>
+<canvas id="view"></canvas>
+<div class="row" id="probe"><span id="angles"></span><span id="pixel"></span></div>
+<footer><span>拖动画面转向 · 滚轮缩放 · 点击读取全景坐标</span><span id="legend"></span></footer>
+</article>
+<aside>
+<h2>全景定位</h2><canvas id="strip"></canvas>
+<p>点击原图转向，白框标出透视范围。</p>
+<div id="geometry">
+<div class="row"><strong>定位墙角</strong><select id="corners" aria-label="墙角"></select></div>
+<hr>
+<h2>01　整圈曼哈顿</h2><div id="steps"><button id="preview">预览规整</button><button id="adopt" class="primary">采用到试画</button></div>
+<div id="summary"></div>
+<hr>
+<h2>02　统一层高</h2>
+<label><input type="checkbox" id="flat"> 预览水平顶面</label>
+<div class="row"><b id="readout">—</b><small>相机高度 = 1</small></div>
+<input type="range" min="1.1" max="2.6" step=".001" id="height" aria-label="统一层高">
+<small id="change"></small>
+</div>
+<div id="depthPanel" hidden>
+<hr><h2>射线距离</h2>
+<label><input type="checkbox" id="heat"> 叠加深度着色</label>
+<input type="range" min="0" max="1" step=".05" value=".55" id="alpha" aria-label="深度透明度">
+<div id="scale"></div><div class="row"><small>近 · 0 m</small><small>远 · ≥ 6 m</small></div>
+<p>点击透视图查看相机到首个表面的距离。桌椅等遮挡物也会被测到。无效值不着色。</p>
+</div>
+</aside>
+</section>
+<p id="note"></p>
+</main>
+<script>const scenes=/*DATA*/; /*CODE*/</script>
+</html>

@@ -33,8 +33,9 @@ export function handleProject({ action, data, paths = [], folder, backupRoot }: 
     case "addGT":
       report = active.addGT(paths[0]);
       break;
+    case "addRGBD":
     case "addImages":
-      report = active.addImages(paths);
+      report = active.addImages(paths, action === "addRGBD");
       break;
     case "issue":
       report = active.issue(data as IssuePlan, folder!);

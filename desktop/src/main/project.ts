@@ -108,17 +108,27 @@ start("project", (win) => {
           if (paths.length) return io.call({ action, paths, backupRoot });
           return;
         }
+        case "addRGBD":
         case "addImages":
         case "receive": {
           const paths =
-            action === "addImages"
-              ? await file(t("选择全景图", "Choose panoramas"), ["jpeg", "jpg", "png"], true)
-              : await file(
-                  t("批量收回结果", "Import results"),
-                  ["panoresult"],
+            action === "addRGBD"
+              ? await file(
+                  t(
+                    "选 Stanford 全景 RGB，自动读取同级 depth 目录",
+                    "Select Stanford RGB panoramas with sibling depth folder",
+                  ),
+                  ["png"],
                   true,
-                  library.folder("receive"),
-                );
+                )
+              : action === "addImages"
+                ? await file(t("选择全景图", "Choose panoramas"), ["jpeg", "jpg", "png"], true)
+                : await file(
+                    t("批量收回结果", "Import results"),
+                    ["panoresult"],
+                    true,
+                    library.folder("receive"),
+                  );
           if (paths.length) return io.call({ action, paths, backupRoot });
           return;
         }

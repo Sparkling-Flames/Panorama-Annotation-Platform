@@ -1,6 +1,7 @@
 import type { Preview, Ring } from "../model.ts";
 import { hasEdge, isVirtual, project, protectedPair, type Point3 } from "../geometry/index.ts";
 import { cornerAngle } from "../geometry/displacement.ts";
+import { wallDeviation } from "../geometry/axes.ts";
 import { EPS, distance } from "../geometry/projection.ts";
 
 export function edgeName(ring: Ring, i: number) {
@@ -16,14 +17,15 @@ function deviation(points: (Point3 | null)[], i: number, angle: number) {
   const a = points[i],
     b = points[(i + 1) % points.length];
   if (!a || !b || distance(a, b) <= EPS) return null;
-  const offset = degrees(Math.atan2(b.z - a.z, b.x - a.x) - angle);
-  return Math.abs(offset - 90 * Math.round(offset / 90));
+  return degrees(wallDeviation(a, b, angle));
 }
 
 export function compareFit({ input, output, angle, options }: Preview) {
   const before = input.pairs.map(project);
   const after = output.pairs.map(project);
-  const moved = before.map((p, i) => (p && after[i] ? distance(p, after[i]) : 0));
+  const moved = before.map((p, i) =>
+    p && after[i] ? (options.level ? Math.abs(p.h - after[i].h) : distance(p, after[i])) : 0,
+  );
   const moves = input.pairs.flatMap(({ id }, i) =>
     moved[i] > EPS ? [{ id, number: i + 1, shift: moved[i] }] : [],
   );

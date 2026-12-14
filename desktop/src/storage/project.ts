@@ -32,7 +32,9 @@ import { checkLinks } from "../project/receive.ts";
 import { checkSelectedRooms, rows } from "../project/rows.ts";
 import { check, id, shape, text, timestamp } from "../validation/fields.ts";
 import { validateManifest, validateResult, validateRevision } from "../validation/index.ts";
-import { checkMediaFields, mediaFile } from "../validation/manifest.ts";
+import { checkDepth, checkMediaFields, mediaFile } from "../validation/manifest.ts";
+import { taskMedia } from "../contracts.ts";
+import { displayImage, readDepth } from "../media/depth.ts";
 import { Store } from "./store.ts";
 
 function message(err: unknown) {
@@ -59,8 +61,13 @@ function validateSnapshot(store: Store<Project>) {
   const sizes = store.sizes();
   const assets = new Map<string, Media>();
   for (const asset of p.assets) {
-    shape(asset, "id file width height bytes mime name", "asset");
-    const { name, ...media } = asset;
+    shape(asset, "id file width height bytes mime name depth", "asset");
+    const { name, depth, ...media } = asset;
+    if (depth !== undefined) {
+      checkDepth(depth, media, "asset.depth");
+      check(!assets.has(depth.id) && sizes.get(depth.id) === depth.bytes, "asset.depth.id");
+      assets.set(depth.id, depth);
+    }
     checkMediaFields(media, "asset");
     check(!assets.has(media.id) && text(name), "asset.id");
     check(media.width * media.height <= limits.pixels, "asset.width");
@@ -100,7 +107,9 @@ function validateSnapshot(store: Store<Project>) {
     }
     for (const task of manifest.tasks) {
       check(
-        !jobs.has(task.id) && isDeepStrictEqual(assets.get(task.media.id), task.media),
+        !jobs.has(task.id) &&
+          isDeepStrictEqual(assets.get(task.media.id), task.media) &&
+          (!task.depth || isDeepStrictEqual(assets.get(task.depth.id), task.depth)),
         "task.media",
       );
       const { id: assignmentId, ...definition } = task;
@@ -153,6 +162,8 @@ function validateSnapshot(store: Store<Project>) {
         original.manifest.participantId === manifest.participantId &&
         original.task.media.id === task.media.id &&
         original.task.assist === task.assist &&
+        original.task.level === task.level &&
+        isDeepStrictEqual(original.task.depth, task.depth) &&
         isDeepStrictEqual(original.task.space, task.space) &&
         record.revision.id === src.revisionId &&
         record.revision.assignmentId === src.assignmentId &&
@@ -246,15 +257,17 @@ export class ProjectFile {
   image(id: string) {
     const asset = this.state.assets.find((a) => a.id === id);
     if (asset) return { bytes: this.bytes(asset), mime: asset.mime };
+    const depth = this.state.assets.find((a) => a.depth?.id === id)?.depth;
+    if (depth) return displayImage(depth, this.bytes(depth));
   }
 
-  addImages(paths: string[]) {
+  addImages(paths: string[], paired = false) {
     const added: Asset[] = [];
     const errors: string[] = [];
     for (const path of paths) {
       const name = basename(path);
       try {
-        const { width, height, mime, bytes } = readImage(path);
+        const { width, height, mime, bytes } = readImage(path, paired);
         const id = randomUUID();
         const asset: Asset = {
           id,
@@ -265,10 +278,13 @@ export class ProjectFile {
           file: mediaFile(id, mime),
           bytes: bytes.length,
         };
-        this.store.commit(
-          { ...this.state, assets: [...this.state.assets, asset] },
-          new Map([[id, bytes]]),
-        );
+        const blobs = new Map<string, Buffer>([[id, bytes]]);
+        if (paired) {
+          const depth = readDepth(path, asset);
+          asset.depth = depth.media;
+          blobs.set(depth.media.id, depth.bytes);
+        }
+        this.store.commit({ ...this.state, assets: [...this.state.assets, asset] }, blobs);
         this.verified.add(id);
         added.push(asset);
       } catch (err) {
@@ -286,7 +302,7 @@ export class ProjectFile {
 
   private stage(manifest: Manifest, path: string) {
     validateManifest(manifest);
-    const files = new Map(manifest.tasks.map((t) => [t.media.file, t.media]));
+    const files = new Map(taskMedia(manifest).map((m) => [m.file, m]));
     const total = Array.from(files.values()).reduce((sum, m) => sum + m.bytes, 0);
     if (files.size > limits.images || total > limits.packageBytes) {
       throw new Error(
@@ -360,7 +376,14 @@ export class ProjectFile {
         if (!isDeepStrictEqual(project, this.state)) this.store.commit(project);
         return { file, ...report };
       } catch (err) {
-        return { file, added: 0, duplicates: 0, conflicts: 0, error: message(err) };
+        return {
+          file,
+          added: 0,
+          duplicates: 0,
+          conflicts: 0,
+          conflictIds: [],
+          error: message(err),
+        };
       }
     });
   }

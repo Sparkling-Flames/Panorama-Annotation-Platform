@@ -2,6 +2,8 @@
 
 ## Windows 免安装版
 
+两端的 `PanoLayout-LICENSE.txt` 是仓库根目录的 [MIT 许可](LICENSE)副本，适用于 PanoLayout 自有软件。分发时请一并保留。
+
 `PanoProject` 与 `PanoLabel` 都包含 Electron 运行时、各自的界面和文件处理代码。将程序目录整体分发，保留根目录的 `LICENSE`、`LICENSES.chromium.html` 和 `THIRD-PARTY.txt`。各包的精确来源与版本以 [desktop/package-lock.json](desktop/package-lock.json) 中的 npm 发布记录为准。
 
 | 来源和锁定版本 | 用途与分发范围 | 发行目录内的声明 |
