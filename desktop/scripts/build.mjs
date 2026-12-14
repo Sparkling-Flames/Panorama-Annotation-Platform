@@ -35,6 +35,7 @@ for (const [role, name] of Object.entries(apps)) {
   const ui = await build({
     ...options,
     platform: "browser",
+    loader: { ".svg": "dataurl" },
     target: "chrome138",
     format: "iife",
     entryPoints: { app: "src/app/" + role + ".tsx" },

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><title>PanoLabel</title><defs><linearGradient id="tile" x1="0" y1="0" x2="0.46" y2="1"><stop stop-color="#4d99ff"/><stop offset=".52" stop-color="#265bfa"/><stop offset="1" stop-color="#192ac5"/></linearGradient><linearGradient id="ice" x1="0" y1="0" x2="0.3" y2="1"><stop stop-color="#cbf9ff"/><stop offset=".52" stop-color="#88e6ff"/><stop offset="1" stop-color="#42c6ff"/></linearGradient><linearGradient id="paper" x1="0" y1="0" x2="0.3" y2="1"><stop stop-color="#ffffff"/><stop offset=".52" stop-color="#fbfdff"/><stop offset="1" stop-color="#daecff"/></linearGradient><linearGradient id="amber" x1="0" y1="0" x2="0.3" y2="1"><stop stop-color="#ffe475"/><stop offset=".52" stop-color="#ffbe30"/><stop offset="1" stop-color="#ffa51a"/></linearGradient></defs>
+<path d="M0 73C0 20 20 0 73 0H183C236 0 256 20 256 73V183C256 236 236 256 183 256H73C20 256 0 236 0 183Z" fill="url(#tile)" />
+<path d="M0 73C0 20 20 0 73 0H183C236 0 256 20 256 73V183C256 236 236 256 183 256H73C20 256 0 236 0 183Z" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="2.5" transform="translate(1.5 1.5) scale(.98828)"/>
+<path d="M32 60Q32 51 41 56Q68 73 96 76V196Q61 192 39 178Q32 174 32 166Z" fill="url(#ice)" />
+<path d="M128 76Q181 72 216 43Q224 36 224 48V147Q224 157 216 163Q174 193 128 196Z" fill="url(#paper)" />
+<path d="M112 76V196" stroke="white" stroke-width="10"/>
+<circle cx="112" cy="76" r="16.5" stroke="#183ec9" stroke-width="13" paint-order="stroke" fill="url(#amber)"/>
+<circle cx="112" cy="196" r="16.5" stroke="#183ec9" stroke-width="13" paint-order="stroke" fill="url(#amber)"/>
+</svg>

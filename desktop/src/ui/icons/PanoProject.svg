@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><title>PanoProject</title><defs><linearGradient id="tile" x1="0" y1="0" x2="0.42" y2="1"><stop stop-color="#44609f"/><stop offset=".52" stop-color="#20396f"/><stop offset="1" stop-color="#101c45"/></linearGradient><linearGradient id="ice" x1="0" y1="0" x2="0.3" y2="1"><stop stop-color="#cbf9ff"/><stop offset=".52" stop-color="#88e6ff"/><stop offset="1" stop-color="#42c6ff"/></linearGradient><linearGradient id="paper" x1="0" y1="0" x2="0.3" y2="1"><stop stop-color="#ffffff"/><stop offset=".52" stop-color="#fbfdff"/><stop offset="1" stop-color="#daecff"/></linearGradient></defs>
+<path d="M0 73C0 20 20 0 73 0H183C236 0 256 20 256 73V183C256 236 236 256 183 256H73C20 256 0 236 0 183Z" fill="url(#tile)" />
+<path d="M0 73C0 20 20 0 73 0H183C236 0 256 20 256 73V183C256 236 236 256 183 256H73C20 256 0 236 0 183Z" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="2.5" transform="translate(1.5 1.5) scale(.98828)"/>
+<path d="M30 132Q114 178 128 177Q142 178 226 132V155Q226 166 216 171Q142 215 128 214Q114 215 40 171Q30 166 30 155Z" fill="url(#ice)" />
+<path d="M39 87L111 47Q128 38 145 47L217 87Q235 97 217 107L146 146Q128 156 110 146L39 107Q21 97 39 87Z" fill="url(#paper)" />
+<path d="M98 98L118 118L158 78" stroke="#162f68" stroke-width="17" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

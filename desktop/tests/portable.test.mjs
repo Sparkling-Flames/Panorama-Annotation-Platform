@@ -80,6 +80,12 @@ for (const [name, role, heading] of [
       .getByRole("button", { name: heading, exact: true })
       .first()
       .waitFor({ timeout: 10000 });
+    const icon = page.locator(".brand img");
+    assert.equal(await icon.count(), 1);
+    await icon.evaluate((img) => img.decode());
+    const src = await icon.getAttribute("src");
+    assert.ok(src.startsWith("data:image/svg+xml"));
+    assert.ok((await (await fetch(src)).text()).includes("<title>" + name + "</title>"));
     const info = await app.evaluate(({ app, BrowserWindow }) => {
       const prefs = BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences();
       return {

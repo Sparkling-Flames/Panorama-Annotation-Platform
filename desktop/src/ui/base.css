@@ -537,7 +537,8 @@ input[type="radio"] {
     padding-inline: 15px;
     gap: 15px;
   }
-  .brand svg {
+  .brand img {
+    height: 28px;
     width: 28px;
   }
   .welcome-wrap {

@@ -3,6 +3,8 @@ import { AlertCircle, CheckCircle2, Globe2, LoaderCircle, X } from "lucide-react
 import type { Submission } from "../contracts.ts";
 import type { Lang } from "../model.ts";
 import { request, thumbnail } from "./bridge.ts";
+import labelIcon from "./icons/PanoLabel.svg";
+import projectIcon from "./icons/PanoProject.svg";
 import "./base.css";
 
 type Role = "project" | "worker";
@@ -82,21 +84,6 @@ export function Thumbnail({ id }: { id: string }) {
   );
 }
 
-function Mark({ role }: { role: Role }) {
-  return (
-    <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden>
-      <rect width="36" height="36" rx="9" fill={role === "project" ? "#274785" : "#3363ee"} />
-      <path
-        d="m7 23 11 6 11-6M7 17l11 6 11-6M7 11l11 6 11-6-11-5Z"
-        stroke="#f9fcff"
-        strokeWidth="1.7"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      <path d="M7 11v12m11-6v12m11-18v12" stroke="#b1d6ff" strokeWidth="1.6" />
-    </svg>
-  );
-}
 export function Frame({
   shell,
   actions,
@@ -113,7 +100,7 @@ export function Frame({
     <main data-role={role} className="frame">
       <header className="topbar">
         <div className="brand">
-          <Mark role={role} />
+          <img width="32" height="32" alt="" src={role === "project" ? projectIcon : labelIcon} />
           <b>PanoLayout</b>
           <span>{role === "project" ? t("项目端", "Projects") : t("标注端", "Annotator")}</span>
         </div>
