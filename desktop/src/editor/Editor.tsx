@@ -59,7 +59,7 @@ import {
   type FitProblems,
 } from "./Assistance.tsx";
 import { Boundary } from "./Boundary.tsx";
-import { ceiling, medianHeight, whole } from "../geometry/level.ts";
+import { ceiling, heightAt, medianHeight, topShifts, whole } from "../geometry/level.ts";
 import "./editor.css";
 
 type EditorProps = {
@@ -135,7 +135,10 @@ export function Editor({
   const doorway = space?.kind === "doorway";
   const blocked = missingClosure(ring, space);
   const canFit = supportsFit && !blocked && !busy && !insertion;
-  const preview = supportsFit ? pending(value) : undefined;
+  const saved = supportsFit ? pending(value) : undefined;
+  const [trial, setTrial] = useState<Preview>();
+  const preview = trial && trial.id === saved?.id ? trial : saved;
+  const leveling = !!preview?.options.level;
   const appliedId = supportsFit && value.past.at(-1)?.assistId;
   const applied = appliedId ? value.previews.find((p) => p.id === appliedId) : undefined;
   const levelBase = useMemo(
@@ -143,6 +146,11 @@ export function Editor({
     [level, space, applied],
   );
   const planFit = readOnly ? readOnlyFit : (preview ?? applied);
+  const estimate = useMemo(() => {
+    if (!levelBase || preview) return;
+    const h = Math.max(1.001, medianHeight(ring));
+    return { h, shift: topShifts(ring, ceiling(ring, h), height)[0].px };
+  }, [levelBase, preview, ring, height]);
   const comparison = readOnly ? overlay : preview?.output;
   // Review can overlay first clicks, a final version or another response as well.
   const overlayFit =
@@ -186,11 +194,12 @@ export function Editor({
   useEffect(() => () => status.current?.(false), []);
   function select(s: Selection, center = true) {
     if (busy) return;
+    if (leveling) s = { id: s.id, part: "top" };
     setPicked(s.part === "wall" ? { ...s, edge: edgeRef(ring, s.id) } : s);
     setAdding(false);
     setInsertion(undefined);
     setBreak(false);
-    const pair = pairs.find((p) => p.id === s.id);
+    const pair = (leveling && showFit ? preview.output.pairs : pairs).find((p) => p.id === s.id);
     if (center && pair && view.zoom > 1) {
       const uv = pair[s.part === "top" ? "top" : "bottom"];
       setView({ ...uv, zoom: view.zoom });
@@ -205,6 +214,10 @@ export function Editor({
   }
   function move(id: string, end: End, p: UV) {
     if (readOnly) return;
+    if (leveling) {
+      if (end === "top" && showFit) dragCeiling(id, p.v, true);
+      return;
+    }
     edit(reposition(ring, id, end, p, sameX));
     setPicked({ id, part: end });
   }
@@ -239,7 +252,7 @@ export function Editor({
   function place(point: UV, target?: Selection) {
     if (!add) {
       if (target) select(target, false);
-      else setPicked(null);
+      else if (!leveling) setPicked(null);
       return;
     }
     if (!upper) {
@@ -290,15 +303,29 @@ export function Editor({
     setPanel(false);
     setShow(true);
   }
+  function updateCeiling(height: number, commit: boolean) {
+    if (!saved?.options.level || !levelBase) return;
+    const options = { level: { from: levelBase.id, height } };
+    const next = { ...saved, options, output: ceiling(ring, height) };
+    if (commit) onChange({ ...value, previews: [...value.previews.slice(0, -1), next] });
+    else setTrial(next);
+  }
+  function dragCeiling(id: string, v: number, commit = false) {
+    const pair = pairs.find((p) => p.id === id);
+    const h = pair && heightAt(pair, v);
+    if (h) updateCeiling(h, commit);
+    else setTrial(undefined);
+  }
   function request(requested: FitOptions) {
     if (requested.level) {
       if (!canFit || !levelBase || levelBase.id !== requested.level.from) return;
-      const result = { ring: ceiling(ring, requested.level.height), angle: levelBase.angle };
       setShow(true);
-      if (preview?.options.level) {
-        const updated = { ...preview, options: requested, output: result.ring };
-        onChange({ ...value, previews: [...value.previews.slice(0, -1), updated] });
-      } else if (!preview) onChange(recordPreview(value, requested, result, ENGINE_VERSION, true));
+      if (leveling) updateCeiling(requested.level.height, true);
+      else if (!preview) {
+        setPicked({ id: active?.id ?? pairs[0].id, part: "top" });
+        const result = { ring: ceiling(ring, requested.level.height), angle: levelBase.angle };
+        onChange(recordPreview(value, requested, result, ENGINE_VERSION, true));
+      }
       return;
     }
     const whole = requested.method === "straighten";
@@ -351,7 +378,17 @@ export function Editor({
     else if (cmd && key === "z") travel(e.shiftKey ? redo : undo);
     else if (cmd && key === "y") travel(redo);
     else if (cmd) return;
-    else if (key === "a" && canAppend(ring)) changeMode(true);
+    else if (leveling) {
+      if (
+        !active ||
+        !showFit ||
+        selection?.part !== "top" ||
+        !["ArrowUp", "ArrowDown"].includes(e.key)
+      )
+        return;
+      const top = preview.output.pairs.find((p) => p.id === active.id)!.top;
+      dragCeiling(active.id, nudge(top, e.key, e.shiftKey, width, height)!.v, true);
+    } else if (key === "a" && canAppend(ring)) changeMode(true);
     else if (key === "v") changeMode(false);
     else if (insertion) return;
     else if (active && selection && selection.part !== "wall" && key === "delete")
@@ -412,8 +449,8 @@ export function Editor({
         : t("选中端点后拖动或用方向键微调", "Drag a point or nudge with arrow keys");
   const source = visible && comparison;
   const fitHint =
-    levelBase && !panelVisible
-      ? t("可单独预览统一层高，墙脚不动", "Optional ceiling preview · floor fixed")
+    estimate && !panelVisible
+      ? t("统一层高预计最大移动 ", "Level ceiling · max shift ") + estimate.shift.toFixed(2) + " px"
       : canFit && !panelVisible
         ? ring.closed
           ? t(
@@ -498,19 +535,19 @@ export function Editor({
                 <Scissors />
                 <span>{t("此处断开", "Break")}</span>
               </Tool>
-              <Tool label={closeLabel} disabled={busy || n < 3} onClick={toggleClosed}>
+              <Tool label={closeLabel} disabled={busy || leveling || n < 3} onClick={toggleClosed}>
                 {willOpen ? <Unlink /> : <Waypoints />}
                 <span>{closeLabel}</span>
               </Tool>
               <span className="pe-grow" />
-              {levelBase && !preview && (
+              {levelBase && estimate && (
                 <Tool
                   label={t("统一层高", "Level ceiling")}
                   kind="pe-primary"
                   disabled={!canFit}
                   onClick={() =>
                     request({
-                      level: { from: levelBase.id, height: Math.max(1.001, medianHeight(ring)) },
+                      level: { from: levelBase.id, height: estimate.h },
                     })
                   }
                 >
@@ -597,7 +634,8 @@ export function Editor({
           view={view}
           setView={setView}
           add={add}
-          readOnly={readOnly}
+          readOnly={readOnly || (leveling && !showFit)}
+          onCeiling={leveling && showFit ? dragCeiling : undefined}
           half={upper}
           sameX={sameX}
           onClickAt={place}
@@ -609,7 +647,10 @@ export function Editor({
           }
           onMove={move}
           loupe={loupe && { host: loupe, width }}
-          onDragging={setDragging}
+          onDragging={(busy) => {
+            setDragging(busy);
+            if (!busy) setTrial(undefined);
+          }}
           onSelect={(s) => setPicked(s)}
         />
         <div className="pe-status">
@@ -622,7 +663,12 @@ export function Editor({
               {(preview || readOnlyFit) && (
                 <span className="pe-fit-hint">
                   {(preview ?? readOnlyFit)?.options.level
-                    ? t("仅调整墙顶 · 墙脚不变", "Ceiling only · floor fixed")
+                    ? readOnly
+                      ? t("仅调整墙顶 · 墙脚不变", "Ceiling only · floor fixed")
+                      : t(
+                          "上下拖动橙色墙顶，整圈跟随 · 墙脚不动",
+                          "Drag an orange top vertically · floor fixed",
+                        )
                     : preview?.options.method === "right"
                       ? t(
                           "拖近橙色刻度，松手对齐 · Alt 自由 · Esc 取消",
@@ -725,11 +771,12 @@ export function Editor({
         />
         <div className="pe-inspector">
           {readOnly && readOnlyFit ? (
-            <FitReview {...common} width={width} preview={readOnlyFit} />
+            <FitReview {...common} width={width} height={height} preview={readOnlyFit} />
           ) : panelVisible ? (
             <Assistance
               {...common}
               width={width}
+              height={height}
               scope={scope}
               preview={preview}
               problems={problems}
@@ -749,6 +796,7 @@ export function Editor({
             <Inspector
               {...common}
               edit={edit}
+              move={move}
               width={width}
               height={height}
               busy={busy || !!insertion}

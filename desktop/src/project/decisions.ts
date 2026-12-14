@@ -13,6 +13,8 @@ import {
 } from "../validation/fields.ts";
 import { atReview, frameAtSave, type Decision, type Project, type ReviewPlan } from "./model.ts";
 import { rows } from "./rows.ts";
+import { teamChanges } from "../consensus/selection.ts";
+import { restorations } from "../consensus/restorations.ts";
 
 function checkFilter(all: Row[], taskId: string, filter: Filter) {
   shape(filter, "exposure reason assist assignmentIds targets", "filter");
@@ -49,22 +51,47 @@ function checkFilter(all: Row[], taskId: string, filter: Filter) {
   }
 }
 
-function checkExpert({ expert, algorithm, adjusted }: Decision) {
-  shape(expert, "reviewer reason basis reference state", "expert");
+function basisRing({ expert, algorithm, adjusted }: Decision) {
+  if (expert.basis === "algorithm") return algorithm.ring;
+  if (expert.basis === "adjusted") return adjusted?.ring;
+  return algorithm.inputs.find((i) => i.recordId === expert.basis)?.ring;
+}
+
+function checkExpert(decision: Decision) {
+  const { expert, algorithm } = decision;
+  shape(expert, "reviewer reason basis reference state restored", "expert");
+  if (expert.restored !== undefined) {
+    const { recordId, pairId } = shape<NonNullable<ReviewPlan["restored"]>>(
+      expert.restored,
+      "recordId pairId",
+      "restored",
+    );
+    const c =
+      expert.basis === "algorithm"
+        ? algorithm
+        : expert.basis === "adjusted"
+          ? decision.adjusted
+          : undefined;
+    check(
+      expert.state !== "open" &&
+        c &&
+        restorations(c).some(
+          ({ member }) => member.recordId === recordId && member.pair.id === pairId,
+        ),
+      "restored",
+    );
+  }
   check(participantCode(expert.reviewer), "reviewer", "请填写复核人代号 / Enter a reviewer code");
   check(text(expert.reason), "reason", "请说明复核依据 / Give a reason");
   if (expert.state === "open") {
     check(!expert.basis && !expert.reference, "expert");
     return;
   }
-  const basis =
-    expert.basis === "algorithm"
-      ? algorithm.ring
-      : expert.basis === "adjusted"
-        ? adjusted?.ring
-        : algorithm.inputs.find((i) => i.recordId === expert.basis)?.ring;
+  const basis = basisRing(decision);
   check(
-    expert.state === "reference" && basis && expert.reference?.id === basis.id,
+    (expert.state === "reference" || expert.state === "final") &&
+      basis &&
+      expert.reference?.id === basis.id,
     "basis",
     "请选取有效的参考来源 / Select a valid source",
   );
@@ -96,7 +123,14 @@ export function decide(project: Project, request: ReviewPlan): Decision {
     algorithm,
     adjusted,
     inspected: inspected.map(([a, b]) => wall(adjusted ?? algorithm, a, b)),
-    expert: { reviewer, reason, basis, reference, state: basis ? "reference" : "open" },
+    expert: {
+      reviewer,
+      reason,
+      basis,
+      reference,
+      restored: request.restored,
+      state: request.finalize === true ? "final" : basis ? "reference" : "open",
+    },
   };
   checkExpert(decision);
   return decisionData(decision);
@@ -146,6 +180,46 @@ export function checkDecisions(project: Project) {
       check(isDeepStrictEqual(wall(d.adjusted ?? base, w.a, w.b), w), "review.inspected");
     checkExpert(d);
   }
+}
+
+export function exportFinal(project: Project, reviewId?: string) {
+  const d = project.reviews?.find((item) => item.id === reviewId);
+  check(
+    d?.expert.state === "final" && d.expert.reference,
+    "reviewId",
+    "请选择专家定稿 / Select a final review",
+  );
+  const { algorithm: c, expert } = d;
+  const asset = project.assets.find((a) => a.id === c.assetId)!;
+  const person = c.inputs.find((i) => i.recordId === expert.basis);
+  const changes = teamChanges(c, rows(project));
+  return {
+    format: "panorama-expert-final",
+    version: 1,
+    program: RELEASE,
+    projectId: project.id,
+    reviewId: d.id,
+    at: d.at,
+    reviewer: expert.reviewer,
+    reason: expert.reason,
+    image: { id: asset.id, name: asset.name, width: asset.width, height: asset.height },
+    taskId: c.taskId,
+    space: c.space,
+    policy: c.policy,
+    source: {
+      kind: person ? "individual" : expert.basis,
+      participantId: person?.participantId,
+      recordId: person?.recordId,
+      revisionId: person?.revisionId,
+      edited: !isDeepStrictEqual(expert.reference, basisRing(d)),
+      restored: expert.restored,
+    },
+    inputsChanged: changes.people.length > 0,
+    newRecords: changes.newRecords,
+    inputCount: c.N,
+    coordinates: "equirectangular-normalized-uv",
+    ring: expert.reference,
+  };
 }
 
 export function exportReviews(project: Project) {

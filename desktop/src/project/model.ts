@@ -54,6 +54,8 @@ export type ReviewPlan = {
   reviewer: string;
   reason: string;
   basis?: string;
+  finalize?: boolean;
+  restored?: { recordId: string; pairId: string };
   reference?: Ring;
 };
 
@@ -65,8 +67,8 @@ export type Decision = {
   algorithm: Comparison;
   adjusted?: Comparison;
   inspected: Wall[];
-  expert: Pick<ReviewPlan, "reviewer" | "reason" | "basis" | "reference"> & {
-    state: "open" | "reference";
+  expert: Pick<ReviewPlan, "reviewer" | "reason" | "basis" | "reference" | "restored"> & {
+    state: "open" | "reference" | "final";
   };
 };
 

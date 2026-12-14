@@ -4,14 +4,14 @@ import type { Asset, Revision, Row } from "../contracts.ts";
 import type { Lang } from "../model.ts";
 import type { Comparison } from "../consensus/types.ts";
 import { referenceRing, type Project, type GroundTruth } from "../project/model.ts";
-import { FULL, planRange } from "../editor/viewport.ts";
+import { FULL } from "../editor/viewport.ts";
 import { PhotoPeek } from "../editor/shared.tsx";
 import { media } from "../ui/bridge.ts";
 import { Overlay, type Text } from "../ui/common.tsx";
 import * as review from "../review/labels.ts";
 import { methodOf } from "../project/method.ts";
 import { targetLabel } from "../spaces.ts";
-import { outline, Panorama, ZoomControls, type Outline } from "./OverlayView.tsx";
+import { outline, Panorama, Plan, ZoomControls, type Outline } from "./OverlayView.tsx";
 import { imageTargets, peerFilter } from "../project/targets.ts";
 import { useComparison } from "./useComparison.ts";
 import "./imageCompare.css";
@@ -50,38 +50,6 @@ function participation(c: Comparison, row: Row, id: string, t: Text) {
   if (item.code === "condition" && method === "unknown")
     return t("未纳入 · 历史标注方式未明", "Excluded · unknown historical method");
   return t("未纳入 · ", "Excluded · ") + review.reasonLabel(item.reason, t);
-}
-
-function Plan({ layers, t }: { layers: Outline[]; t: Text }) {
-  const points = layers.flatMap((l) => l.room.points).filter((p) => p !== null);
-  const { min: x, span: w } = planRange(points.map((p) => p.x));
-  const { min: z, span: h } = planRange(points.map((p) => p.z));
-  const pad = Math.max(w, h) * 0.1;
-  return (
-    <svg
-      className="ic-plan"
-      aria-label={t("俯视对照", "Plan comparison")}
-      viewBox={[x - pad, z - pad, w + 2 * pad, h + 2 * pad].join(" ")}
-    >
-      {layers.map(({ layer, room }) => (
-        <g key={layer} data-layer={layer}>
-          {room.walls.map(({ a, b, id }) => (
-            <line key={id} x1={a.x} y1={a.z} x2={b.x} y2={b.z} />
-          ))}
-          {room.closure && (
-            <line
-              strokeDasharray="2 4"
-              x1={room.closure.a.x}
-              y1={room.closure.a.z}
-              x2={room.closure.b.x}
-              y2={room.closure.b.z}
-            />
-          )}
-        </g>
-      ))}
-      <circle r={pad * 0.22} fill="white" />
-    </svg>
-  );
 }
 
 export function ImageCompare({

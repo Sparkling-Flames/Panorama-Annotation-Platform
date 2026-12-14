@@ -73,6 +73,7 @@ export function handleProject({ action, data, paths = [], folder, backupRoot }: 
       report = active.saveReview(data as ReviewPlan);
       break;
     case "quality":
+    case "final":
     case "reviews":
     case "csv":
     case "json":

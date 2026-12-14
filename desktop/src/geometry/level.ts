@@ -1,4 +1,4 @@
-import type { Preview, Ring } from "../model.ts";
+import type { Pair, Preview, Ring } from "../model.ts";
 import { wallDeviation } from "./axes.ts";
 import { adjust } from "./fit.ts";
 import { project, unproject } from "./projection.ts";
@@ -26,6 +26,21 @@ export function whole(preview: Preview) {
 
 export function medianHeight(ring: Ring) {
   return median(ring.pairs.map((p) => project(p)!.h));
+}
+
+export function topShifts(input: Ring, output: Ring, imageHeight: number) {
+  return input.pairs
+    .map(({ id, top }, i) => ({
+      id,
+      number: i + 1,
+      px: Math.abs(top.v - output.pairs[i].top.v) * imageHeight,
+    }))
+    .sort((a, b) => b.px - a.px);
+}
+
+export function heightAt(pair: Pair, v: number) {
+  if (v <= 0 || v >= 0.5) return;
+  return project({ ...pair, top: { ...pair.top, v } })?.h;
 }
 
 // Always derive the ceiling from the same fitted floor, never from the last slider tick.

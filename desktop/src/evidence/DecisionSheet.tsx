@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { restorations } from "../consensus/restorations.ts";
+import { validateRing } from "../geometry/index.ts";
 import { ArrowLeft, FilePenLine } from "lucide-react";
 import type { Comparison } from "../consensus/types.ts";
 import type { Job } from "../contracts.ts";
@@ -8,10 +10,12 @@ import type { Decision, ReviewPlan } from "../project/model.ts";
 import { media } from "../ui/bridge.ts";
 import { Modal, type Text } from "../ui/common.tsx";
 import { ReferenceEditor } from "./ReferenceEditor.tsx";
+import { FinalPreview } from "./FinalPreview.tsx";
 
 type Props = { job: Job; lang: Lang; t: Text; close: () => void };
 
 export function DecisionSheet({
+  start,
   job,
   t,
   lang,
@@ -21,6 +25,7 @@ export function DecisionSheet({
   inspected,
   submit,
 }: Props & {
+  start?: { basis: string; edit: boolean };
   original: Comparison;
   adjusted?: Comparison;
   inspected: [string, string][];
@@ -28,9 +33,13 @@ export function DecisionSheet({
 }) {
   const [reviewer, setReviewer] = useState("");
   const [reason, setReason] = useState("");
-  const [basis, choose] = useState("");
+  const [basis, choose] = useState(start?.basis ?? "");
   const [copy, update] = useState<Ring>();
-  const [editing, edit] = useState(false);
+  const [restore, selectRestore] = useState("");
+  const comparison = basis === "algorithm" ? original : basis === "adjusted" ? adjusted : undefined;
+  const choices = useMemo(() => (comparison ? restorations(comparison) : []), [comparison]);
+  const restored = choices[Number.parseInt(restore, 10)];
+  const [editing, edit] = useState(start?.edit ?? false);
   const options = [
     { id: "algorithm", ring: original.ring, label: t("算法轮廓", "Algorithm") },
     {
@@ -44,7 +53,25 @@ export function DecisionSheet({
       label: t("个人首稿 · ", "Original · ") + p.participantId,
     })),
   ].filter((v) => v.ring);
-  const reference = copy ?? options.find((o) => o.id === basis)?.ring;
+  const source = options.find((o) => o.id === basis);
+  const reference = copy ?? restored?.ring ?? source?.ring;
+  const issue = reference && validateRing(reference)[0];
+  const blocked = !!issue || !reviewer.trim() || !reason.trim();
+  function save(finalize: boolean) {
+    submit({
+      taskId: job.taskId,
+      filter: original.filter,
+      reviewer: reviewer.trim(),
+      reason: reason.trim(),
+      adjustments: adjusted?.adjustments ?? [],
+      inspected,
+      ...(basis && { basis, reference }),
+      ...(finalize && { finalize: true }),
+      ...(restored && {
+        restored: { recordId: restored.member.recordId, pairId: restored.member.pair.id },
+      }),
+    });
+  }
   if (editing && reference)
     return (
       <div className="ev-full review-space">
@@ -54,7 +81,7 @@ export function DecisionSheet({
           lang={lang}
           onCancel={() => edit(false)}
           onChange={(ring) => {
-            update(ring);
+            if (JSON.stringify(ring) !== JSON.stringify(reference)) update(ring);
             edit(false);
           }}
         />
@@ -63,7 +90,8 @@ export function DecisionSheet({
   return (
     <Modal
       t={t}
-      title={t("记录裁决", "Record decision")}
+      title={start ? t("核对并定稿", "Review and finalize") : t("记录裁决", "Record decision")}
+      wide={!!reference}
       onClose={close}
       footer={
         <>
@@ -71,84 +99,125 @@ export function DecisionSheet({
             {t("取消", "Cancel")}
           </button>
           <button
-            className="btn primary"
-            disabled={!reviewer.trim() || !reason.trim()}
-            onClick={() =>
-              submit({
-                taskId: job.taskId,
-                filter: original.filter,
-                reviewer: reviewer.trim(),
-                reason: reason.trim(),
-                adjustments: adjusted?.adjustments ?? [],
-                inspected,
-                ...(basis && { basis, reference }),
-              })
-            }
+            className={reference ? "btn" : "btn primary"}
+            disabled={blocked}
+            onClick={() => save(false)}
           >
             {t("保存复核版本", "Save review")}
           </button>
+          {reference && (
+            <button className="btn primary" disabled={blocked} onClick={() => save(true)}>
+              {t("保存为专家定稿", "Save as final")}
+            </button>
+          )}
         </>
       }
     >
-      <div className="stack">
-        <p className="tip">
-          {original.N} {t("人", "participants")} · {inspected.length}{" "}
-          {t("段查证记录", "inspected segments")} · {adjusted?.adjustments?.length ?? 0}{" "}
-          {t("次对应调整", "adjustments")}
-          <br />
-          {t(
-            "保存本次输入、算法结果和专家判断。个人答卷保留原样。",
-            "Save inputs, algorithm and judgment separately. Personal records stay intact.",
-          )}
-        </p>
-        <label className="form-field">
-          {t("复核人代号", "Reviewer code")}
-          <input
-            className="field"
-            data-autofocus
-            value={reviewer}
-            onChange={(e) => setReviewer(e.target.value)}
+      <div className={reference ? "ev-decision" : ""}>
+        {reference && source?.ring && (
+          <FinalPreview
+            key={basis}
+            job={job}
+            t={t}
+            original={original}
+            source={source.ring}
+            label={source.label}
+            value={reference}
+            record={basis}
           />
-        </label>
-        <label className="form-field">
-          {t("参考轮廓", "Reference outline")}
-          <select
-            className="field"
-            value={basis}
-            onChange={(e) => {
-              choose(e.target.value);
-              update(undefined);
-            }}
-          >
-            <option value="">{t("暂时未决 · 仅留证据", "Unresolved · Keep evidence")}</option>
-            {options.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {basis && (
-          <button className="btn" onClick={() => edit(true)}>
-            <FilePenLine />
-            {copy
-              ? t("已编辑副本 · 继续修改", "Continue editing copy")
-              : t("编辑参考副本", "Edit reference copy")}
-          </button>
         )}
-        <label className="form-field">
-          {t("复核依据", "Reason for decision")}
-          <textarea
-            className="field"
-            rows={3}
-            placeholder={t(
-              "写明判断位置、对应问题或保留未决的原因。",
-              "Explain evidence, disputed matches or why this remains open.",
+        <div className="stack">
+          <p className="tip">
+            {original.N} {t("人", "participants")} · {inspected.length}{" "}
+            {t("段查证记录", "inspected segments")} · {adjusted?.adjustments?.length ?? 0}{" "}
+            {t("次对应调整", "adjustments")}
+            <br />
+            {t(
+              "保存本次输入、算法结果和专家判断。个人答卷保留原样。",
+              "Save inputs, algorithm and judgment separately. Personal records stay intact.",
             )}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </label>
+          </p>
+          <label className="form-field">
+            {t("复核人代号", "Reviewer code")}
+            <input
+              className="field"
+              data-autofocus
+              value={reviewer}
+              onChange={(e) => setReviewer(e.target.value)}
+            />
+          </label>
+          <label className="form-field">
+            {t("参考轮廓", "Reference outline")}
+            <select
+              className="field"
+              value={basis}
+              disabled={!!copy}
+              onChange={(e) => {
+                choose(e.target.value);
+                selectRestore("");
+                update(undefined);
+              }}
+            >
+              <option value="">{t("暂时未决 · 仅留证据", "Unresolved · Keep evidence")}</option>
+              {options.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!!choices.length && (
+            <label className="form-field">
+              {t("恢复落选角（可选）", "Restore omitted corner (optional)")}
+              <select
+                className="field"
+                value={restore}
+                disabled={!!copy}
+                onChange={(e) => selectRestore(e.target.value)}
+              >
+                <option value="">{t("保留现有角点", "Keep current corners")}</option>
+                {choices.map(({ label, after }, i) => (
+                  <option key={i} value={i}>
+                    {label} · {t("插在第 ", "After corner ")}
+                    {after + 1}
+                    {t(" 角后", "")}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {issue && (
+            <div role="alert" className="tip warn">
+              {issue[lang]}
+            </div>
+          )}
+          {basis && (
+            <button className="btn" onClick={() => edit(true)}>
+              <FilePenLine />
+              {copy
+                ? t("已编辑副本 · 继续修改", "Continue editing copy")
+                : t("编辑参考副本", "Edit reference copy")}
+            </button>
+          )}
+          {copy && (
+            <button className="link" onClick={() => update(undefined)}>
+              {t("放弃副本修改，恢复来源", "Discard edits and restore source")}
+            </button>
+          )}
+          <label className="form-field">
+            {t("复核依据", "Reason for decision")}
+            <textarea
+              className="field"
+              rows={3}
+              placeholder={t(
+                "写明判断位置、对应问题或保留未决的原因。",
+                "Explain evidence, disputed matches or why this remains open.",
+              )}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </label>
+        </div>
       </div>
     </Modal>
   );
@@ -176,7 +245,10 @@ export function SavedReference({ job, lang, t, decision, close }: Props & { deci
               {t("返回复核", "Back to review")}
             </button>
             <b>
-              {t("专家参考", "Expert reference")} · {reviewer}
+              {decision.expert.state === "final"
+                ? t("专家定稿", "Expert final")
+                : t("专家参考", "Expert reference")}{" "}
+              · {reviewer}
             </b>
             <span className="clip" title={reason}>
               {reason}

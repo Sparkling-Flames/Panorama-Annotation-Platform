@@ -142,6 +142,15 @@ start("project", (win) => {
           if (folder) return io.call({ action, data, folder, backupRoot });
           return;
         }
+        case "final": {
+          const dest = await save(
+            t("导出所选专家定稿", "Export selected final"),
+            destination("PanoFinal-" + String(data).slice(0, 8), "export"),
+            "json",
+          );
+          if (dest) return io.call({ action, data, paths: [dest] });
+          return;
+        }
         case "quality":
         case "reviews": {
           const quality = action === "quality";

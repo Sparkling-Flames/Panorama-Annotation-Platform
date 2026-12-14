@@ -59,6 +59,9 @@
   border-color: #efcd97;
   color: var(--warn);
 }
+.pe-aside:has(.pe-level) {
+  grid-template-rows: minmax(0, 1fr) clamp(242px, 42%, 298px);
+}
 .pe-level {
   display: flex;
   flex-direction: column;
@@ -73,9 +76,16 @@
   flex: 1;
   align-content: flex-start;
 }
-.pe-level input {
+.pe-level input[type="range"] {
   width: 100%;
+  margin-inline: 0;
   accent-color: var(--accent);
+}
+.pe-level .pe-tool {
+  padding-inline: 7px;
+}
+.pe-level .pe-location {
+  font-size: 12px;
 }
 .pe-fit-review {
   display: flex;

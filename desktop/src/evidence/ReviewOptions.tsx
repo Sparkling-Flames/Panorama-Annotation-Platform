@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { structures } from "./structures.ts";
+import { Plan } from "./OverlayView.tsx";
+import { surfaces } from "../editor/projections.ts";
 import { Eye, SlidersHorizontal } from "lucide-react";
 import type { Comparison, Filter } from "../consensus/types.ts";
 import type { Job } from "../contracts.ts";
@@ -223,6 +226,14 @@ export function TeamList({
   options?: () => void;
 }) {
   const condition = c.filter.assist;
+  const [mode, groupBy] = useState("structure");
+  const grouped = useMemo(() => {
+    if (c.N < 3 || mode === "person") return [{ people: c.inputs, uncertain: false }];
+    if (mode === "structure") return structures(c);
+    return [...Map.groupBy(c.inputs, (p) => p.ring.pairs.length).values()]
+      .sort((a, b) => a[0].ring.pairs.length - b[0].ring.pairs.length)
+      .map((people) => ({ people, uncertain: false }));
+  }, [c, mode]);
   const counted = new Set(c.inputs.map((i) => i.participantId));
   const outside = new Set(c.excluded.map((i) => i.participantId).filter((id) => !counted.has(id)));
   return (
@@ -257,6 +268,18 @@ export function TeamList({
                   : t("采用过", "Accepted"))}
         </span>
         {c.filter.reason && <p>{c.filter.reason}</p>}
+        {c.N >= 3 && (
+          <select
+            className="field ev-group-by"
+            aria-label={t("首稿分组", "Group submissions")}
+            value={mode}
+            onChange={(e) => groupBy(e.target.value)}
+          >
+            <option value="structure">{t("按墙角结构", "By structure")}</option>
+            <option value="count">{t("按角点数量", "By corner count")}</option>
+            <option value="person">{t("按标注者", "By person")}</option>
+          </select>
+        )}
       </div>
       <div className="ev-people">
         {c.N >= 3 && (
@@ -265,38 +288,64 @@ export function TeamList({
             {t("角入选", "selected")}
           </button>
         )}
-        {c.inputs.map((item) => (
-          <div
-            className="ev-person"
-            key={item.recordId}
-            data-active={person === item.participantId}
-          >
-            <button
-              className="ev-show"
-              title={item.participantId + " · " + item.recordId}
-              onClick={() => onPerson(item.participantId)}
-            >
-              <b className="clip">{item.participantId}</b>
-              <small>
-                {item.ring.pairs.length} {t("角", "corners")} ·{" "}
-                {item.accepted
-                  ? t("采用过", "Accepted")
-                  : item.shown
-                    ? t("看过建议", "Seen")
-                    : method === "tools"
-                      ? t("未看建议", "Unseen")
-                      : methodLabel(method, t)}
-                {item.expertTarget && t(" · 改判", " · Classified")}
-              </small>
-            </button>
-            <button
-              className="icon-btn"
-              aria-label={t("查看首答 ", "First answer ") + item.participantId}
-              title={t("查看首版和原始点", "Inspect original")}
-              onClick={() => open(item.assignmentId, item.recordId)}
-            >
-              <Eye />
-            </button>
+        {grouped.map(({ people, uncertain }, i) => (
+          <div key={i}>
+            {c.N >= 3 && mode !== "person" && (
+              <div className="ev-pattern">
+                {mode === "structure" && (
+                  <div title={t("示例首稿", "Sample submission") + " · " + people[0].participantId}>
+                    <Plan layers={[{ room: surfaces(people[0].ring), layer: "consensus" }]} t={t} />
+                  </div>
+                )}
+                <div>
+                  {mode === "structure" && (
+                    <b>
+                      {uncertain
+                        ? t("对应待核", "Check matches")
+                        : t("结构 ", "Structure ") + (i + 1)}
+                    </b>
+                  )}
+                  <small>
+                    {people[0].ring.pairs.length} {t("角", "corners")} · {people.length}{" "}
+                    {t("人", "people")}
+                  </small>
+                </div>
+              </div>
+            )}
+            {people.map((item) => (
+              <div
+                className="ev-person"
+                key={item.recordId}
+                data-active={person === item.participantId}
+              >
+                <button
+                  className="ev-show"
+                  title={item.participantId + " · " + item.recordId}
+                  onClick={() => onPerson(item.participantId)}
+                >
+                  <b className="clip">{item.participantId}</b>
+                  <small>
+                    {item.ring.pairs.length} {t("角", "corners")} ·{" "}
+                    {item.accepted
+                      ? t("采用过", "Accepted")
+                      : item.shown
+                        ? t("看过建议", "Seen")
+                        : method === "tools"
+                          ? t("未看建议", "Unseen")
+                          : methodLabel(method, t)}
+                    {item.expertTarget && t(" · 改判", " · Classified")}
+                  </small>
+                </button>
+                <button
+                  className="icon-btn"
+                  aria-label={t("查看首答 ", "First answer ") + item.participantId}
+                  title={t("查看首版和原始点", "Inspect original")}
+                  onClick={() => open(item.assignmentId, item.recordId)}
+                >
+                  <Eye />
+                </button>
+              </div>
+            ))}
           </div>
         ))}
         <details open={c.N < 3 && !!c.excluded.length}>

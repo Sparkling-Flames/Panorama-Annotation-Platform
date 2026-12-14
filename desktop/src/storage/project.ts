@@ -22,7 +22,7 @@ import {
   writePackage,
 } from "../media/index.ts";
 import { exportData, feedback, issue, progressCSV, receive, resolve } from "../project/index.ts";
-import { checkDecisions, decide, exportReviews } from "../project/decisions.ts";
+import { checkDecisions, decide, exportFinal, exportReviews } from "../project/decisions.ts";
 import { checkGT, matchGT } from "../project/groundTruth.ts";
 import { DOOR_AXIS } from "../spaces.ts";
 import { qualityExport } from "../quality/scan.ts";
@@ -410,19 +410,18 @@ export class ProjectFile {
     return review.id;
   }
 
-  export(path: string, kind: "csv" | "json" | "reviews" | "quality", batchId?: string) {
+  export(path: string, kind: "csv" | "json" | "reviews" | "quality" | "final", id?: string) {
     check(
       absolute(path).toLowerCase() !== this.path.toLowerCase() && !/\.panoproj$/i.test(path),
       "path",
       "不能覆盖项目文件 / Cannot overwrite a project",
     );
     if (kind === "reviews") return atomicWrite(path, JSON.stringify(exportReviews(this.state)));
+    if (kind === "final") return atomicWrite(path, JSON.stringify(exportFinal(this.state, id)));
     if (kind === "quality") return atomicWrite(path, JSON.stringify(qualityExport(this.state)));
     check(kind === "json" || kind === "csv", "kind");
     const data =
-      kind === "json"
-        ? JSON.stringify(exportData(this.state, batchId))
-        : progressCSV(this.state, batchId);
+      kind === "json" ? JSON.stringify(exportData(this.state, id)) : progressCSV(this.state, id);
     atomicWrite(path, data);
   }
 }

@@ -27,7 +27,7 @@ type Props = {
   exit: () => void;
   open: (row: Row, record?: string) => void;
   save: (plan: ReviewPlan, done: (id: string) => void) => void;
-  download: () => void;
+  download: (reviewId?: string) => void;
 };
 
 type Sheet = "version" | "filter" | "save" | "reference" | "leave" | null;
@@ -51,6 +51,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
   const [version, setVersion] = useState("");
   const [filter, setFilter] = useState(job.filter);
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [start, setStart] = useState<{ basis: string; edit: boolean }>();
   const [edits, change] = useState<Adjustment[]>([]);
   const [marked, mark] = useState<Edge[]>([]);
   const [picked, pick] = useState<string[]>();
@@ -95,8 +96,16 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
   const selection = picked ?? (first ? [first.a, first.b] : c.groups.slice(0, 2).map((g) => g.id));
   const [a, b] = selection;
   const viewer = person || (c.N < 3 ? c.inputs[0]?.participantId : "") || "";
+  const selected = c.inputs.find((p) => p.participantId === viewer);
+  const basis = selected?.recordId ?? (c.ring ? c.source : undefined);
+  function decide(edit: boolean) {
+    if (!basis) return;
+    setStart({ basis, edit });
+    setSheet("save");
+  }
 
   function reset() {
+    setStart(undefined);
     warn(false);
     pick(undefined);
     show("");
@@ -139,7 +148,10 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
       setVersion(id);
     });
   }
-  const close = () => setSheet(null);
+  const close = () => {
+    setStart(undefined);
+    setSheet(null);
+  };
   const imageNames = new Map(project.assets.map((asset) => [asset.id, asset.name]));
   const view = (id: string) =>
     navigate(() => {
@@ -201,7 +213,11 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
           {versions.map((v, i) => (
             <option key={v.id} value={v.id}>
               v{i + 1} · {v.expert.reviewer} ·{" "}
-              {v.expert.state === "open" ? t("未决", "Open") : t("已选参考", "Reference")}
+              {v.expert.state === "open"
+                ? t("未决", "Open")
+                : v.expert.state === "final"
+                  ? t("专家定稿", "Final")
+                  : t("已选参考", "Reference")}
             </option>
           ))}
         </select>
@@ -219,7 +235,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
         <button
           className="btn"
           disabled={!project.reviews?.length}
-          onClick={download}
+          onClick={() => download()}
           title={t("导出项目全部已存复核版本", "Export all saved reviews")}
         >
           <Download />
@@ -250,7 +266,8 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
             </span>
             {!!updates?.people.length && (
               <b>
-                {t("变更 ", "Changed ")}
+                {t("新收 ", "New records ")}
+                {updates.newRecords} · {t("变更 ", "Changed ")}
                 {updates.people.length}
                 {t(" 人", " people")} · N {c.N} → {updates.currentN}
               </b>
@@ -260,7 +277,15 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
             </button>
             {saved.expert.reference && (
               <button className="link" onClick={() => setSheet("reference")}>
-                {t("查看专家参考", "Expert reference")}
+                {saved.expert.state === "final"
+                  ? t("查看定稿", "View final")
+                  : t("查看专家参考", "Expert reference")}
+              </button>
+            )}
+            {saved.expert.state === "final" && (
+              <button className="btn small primary" onClick={() => download(saved.id)}>
+                <Download />
+                {t("导出本版定稿", "Export this final")}
               </button>
             )}
             <button
@@ -282,6 +307,24 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
               "Pick two corners to verify a wall. Select a person to inspect their outline. Mark segments to keep.",
             )}
           </span>
+        )}
+        {!saved && basis && (
+          <>
+            <button className="btn small" onClick={() => decide(true)}>
+              {selected
+                ? t("基于此稿修改", "Edit this copy")
+                : c.source === "adjusted"
+                  ? t("编辑调整稿", "Edit adjusted")
+                  : t("编辑共识", "Edit consensus")}
+            </button>
+            <button className="btn small primary" onClick={() => decide(false)}>
+              {selected
+                ? t("采纳个人稿", "Adopt individual")
+                : c.source === "adjusted"
+                  ? t("采纳调整稿", "Adopt adjusted")
+                  : t("采纳共识", "Adopt consensus")}
+            </button>
+          </>
         )}
       </div>
       {pinAlert && (
@@ -360,6 +403,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
       )}
       {sheet === "save" && (
         <DecisionSheet
+          start={start}
           job={job}
           lang={lang}
           t={t}

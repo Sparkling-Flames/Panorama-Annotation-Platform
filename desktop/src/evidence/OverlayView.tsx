@@ -3,7 +3,16 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import type { Ring, UV } from "../model.ts";
 import { sampleWall, surfaces } from "../editor/projections.ts";
 import { useMeasure } from "../editor/shared.tsx";
-import { FULL, layout, pan, unfold, zoom, type Frame, type View } from "../editor/viewport.ts";
+import {
+  FULL,
+  layout,
+  planRange,
+  pan,
+  unfold,
+  zoom,
+  type Frame,
+  type View,
+} from "../editor/viewport.ts";
 import type { Text } from "../ui/common.tsx";
 import "./evidenceMap.css";
 type Controls = { view: View; setView: (v: View) => void; t: Text };
@@ -49,6 +58,38 @@ export function outline(ring: Ring) {
   return { room, walls, columns };
 }
 export type Outline = ReturnType<typeof outline> & { active?: string; layer?: string };
+export function Plan({ layers, t }: { layers: Pick<Outline, "room" | "layer">[]; t: Text }) {
+  const points = layers.flatMap((l) => l.room.points).filter((p) => p !== null);
+  const { min: x, span: w } = planRange(points.map((p) => p.x));
+  const { min: z, span: h } = planRange(points.map((p) => p.z));
+  const pad = Math.max(w, h) * 0.1;
+  return (
+    <svg
+      className="ic-plan"
+      aria-label={t("俯视对照", "Plan comparison")}
+      viewBox={[x - pad, z - pad, w + 2 * pad, h + 2 * pad].join(" ")}
+    >
+      {layers.map(({ layer, room }) => (
+        <g key={layer} data-layer={layer}>
+          {room.walls.map(({ a, b, id }) => (
+            <line key={id} x1={a.x} y1={a.z} x2={b.x} y2={b.z} />
+          ))}
+          {room.closure && (
+            <line
+              strokeDasharray="2 4"
+              x1={room.closure.a.x}
+              y1={room.closure.a.z}
+              x2={room.closure.b.x}
+              y2={room.closure.b.z}
+            />
+          )}
+        </g>
+      ))}
+      <circle r={pad * 0.22} fill="white" />
+    </svg>
+  );
+}
+
 export function Photo({
   src,
   frame,

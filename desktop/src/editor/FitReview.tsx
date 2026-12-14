@@ -5,10 +5,12 @@ import type { FitOptions, Preview } from "../model.ts";
 import { compareFit, degrees } from "./fitComparison.ts";
 import { labels, Tool, type Common } from "./shared.tsx";
 import "./fit.css";
-import { medianHeight } from "../geometry/level.ts";
+import { heightAt, medianHeight, topShifts } from "../geometry/level.ts";
+import { Pixel } from "./Pixel.tsx";
 
 type Props = Pick<Common, "lang" | "selection" | "onSelect"> & {
   width: number;
+  height: number;
   preview: Preview;
   actions?: {
     show: boolean;
@@ -25,7 +27,11 @@ function deviationText(value: number | null) {
   return value.toFixed(2) + "°";
 }
 
-export function FitReview({ lang, selection, onSelect, width, preview, actions }: Props) {
+export function FitReview(props: Props) {
+  return props.preview.options.level ? <LevelReview {...props} /> : <PlanReview {...props} />;
+}
+
+function PlanReview({ lang, selection, onSelect, width, preview, actions }: Props) {
   const t = labels(lang);
   const { walls, moves, joint } = useMemo(() => {
     const { walls, moves, joint } = compareFit(preview);
@@ -54,8 +60,7 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
     selection?.part !== "wall" &&
     moves.find((m) => m.id === selection?.id);
   const held = preview.input.pairs.findIndex((p) => p.id === keep);
-  const level = preview.options.level;
-  const [positions, setPositions] = useState(method === "straighten" || !!level);
+  const [positions, setPositions] = useState(method === "straighten");
   const list = useRef<HTMLDivElement>(null);
   const axis = walls.find((w) => w.id === preview.options.axis);
   const angle = degrees(preview.angle);
@@ -78,60 +83,6 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
   useEffect(() => {
     list.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ block: "nearest" });
   }, [selection, positions]);
-  if (level) {
-    const h = medianHeight(preview.input);
-    return (
-      <div className="pe-level">
-        <div className="pe-heading">
-          <strong>
-            {t("统一层高", "Level ceiling")} · {level.height.toFixed(3)}
-          </strong>
-          <span className="pe-grow" />
-          {t("相机高度 = 1", "Camera = 1")}
-        </div>
-        {actions && (
-          <input
-            type="range"
-            aria-label={t("目标层高", "Target height")}
-            min={Math.max(1.001, Math.floor(h * 650) / 1000)}
-            max={Math.max(1.2, h * 1.35)}
-            step="0.001"
-            value={level.height}
-            onChange={(e) =>
-              actions.request({ level: { ...level, height: e.target.valueAsNumber } })
-            }
-          />
-        )}
-        <span>{t("墙顶位移 · 从大到小", "Ceiling shifts · largest first")}</span>
-        <div className="pe-level-moves">
-          {moves.map((m) => (
-            <Tool
-              key={m.id}
-              label={t("定位墙顶 ", "Locate top ") + m.number}
-              active={selection?.id === m.id}
-              onClick={() => onSelect({ id: m.id, part: "top" })}
-            >
-              {m.number} · {m.px.toFixed(2)} px
-            </Tool>
-          ))}
-        </div>
-        {actions && (
-          <div className="pe-actions">
-            <Tool label={t("显示建议", "Show fit")} active={actions.show} onClick={actions.toggle}>
-              {actions.show ? t("只看原稿", "Original") : t("叠加建议", "Overlay")}
-            </Tool>
-            <span className="pe-grow" />
-            <Tool label={t("放弃建议", "Discard")} onClick={actions.close}>
-              {t("取消", "Cancel")}
-            </Tool>
-            <Tool label={t("采用层高", "Apply height")} kind="pe-primary" onClick={actions.adopt}>
-              {t("采用层高", "Apply height")}
-            </Tool>
-          </div>
-        )}
-      </div>
-    );
-  }
   return (
     <div className="pe-fit-review">
       <div className="pe-heading">
@@ -321,6 +272,95 @@ export function FitReview({ lang, selection, onSelect, width, preview, actions }
           <Tool label={t("采用建议", "Apply fit")} kind="pe-primary" onClick={actions.adopt}>
             <Check />
             {t("采用建议", "Apply fit")}
+          </Tool>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LevelReview({ lang, selection, onSelect, height, preview, actions }: Props) {
+  const t = labels(lang);
+  const level = preview.options.level!;
+  const moves = topShifts(preview.input, preview.output, height);
+  const h = medianHeight(preview.input);
+  const i = Math.max(
+    0,
+    preview.input.pairs.findIndex((p) => p.id === selection?.id),
+  );
+  const anchor = preview.input.pairs[i];
+  const useTop = (v: number) => {
+    const height = heightAt(anchor, v);
+    if (height) actions?.request({ level: { from: level.from, height } });
+  };
+  return (
+    <div className="pe-level">
+      <div className="pe-heading">
+        <strong>
+          {t("统一层高", "Level ceiling")} · {level.height.toFixed(3)}
+        </strong>
+        <span className="pe-grow" />
+        {t("相机高度 = 1", "Camera = 1")}
+      </div>
+      {actions && (
+        <div className="pe-location">
+          <span>{t("墙顶 ", "Top ") + (i + 1)} · Y</span>
+          <Pixel
+            key={anchor.id}
+            label={t("墙顶 Y", "Top Y")}
+            size={height}
+            value={preview.output.pairs[i].top.v}
+            min={0.01}
+            max={height / 2 - 0.01}
+            commit={useTop}
+          />
+          <span>px</span>
+          <span className="pe-grow" />
+          <Tool
+            label={t("以此墙顶为准", "Use this top")}
+            hint={t("沿用该角规整后的墙顶高度", "Match the fitted top at this corner")}
+            disabled={anchor.top.v >= 0.5}
+            onClick={() => useTop(anchor.top.v)}
+          >
+            {t("以此墙顶为准", "Use this top")}
+          </Tool>
+        </div>
+      )}
+      {actions && (
+        <input
+          type="range"
+          aria-label={t("目标层高", "Target height")}
+          min={Math.min(level.height, Math.max(1.001, Math.floor(h * 650) / 1000))}
+          max={Math.max(level.height, 1.2, h * 1.35)}
+          step="0.001"
+          value={level.height}
+          onChange={(e) => actions.request({ level: { ...level, height: e.target.valueAsNumber } })}
+        />
+      )}
+      <span>{t("墙顶位移 · 最大 ", "Top shifts · max ") + moves[0].px.toFixed(2)} px</span>
+      <div className="pe-level-moves">
+        {moves.map((m) => (
+          <Tool
+            key={m.id}
+            label={t("定位墙顶 ", "Locate top ") + m.number}
+            active={selection?.id === m.id}
+            onClick={() => onSelect({ id: m.id, part: "top" })}
+          >
+            {m.number} · {m.px.toFixed(2)} px
+          </Tool>
+        ))}
+      </div>
+      {actions && (
+        <div className="pe-actions">
+          <Tool label={t("显示建议", "Show fit")} active={actions.show} onClick={actions.toggle}>
+            {actions.show ? t("只看原稿", "Original") : t("叠加建议", "Overlay")}
+          </Tool>
+          <span className="pe-grow" />
+          <Tool label={t("放弃建议", "Discard")} onClick={actions.close}>
+            {t("取消", "Cancel")}
+          </Tool>
+          <Tool label={t("采用层高", "Apply height")} kind="pe-primary" onClick={actions.adopt}>
+            {t("采用层高", "Apply height")}
           </Tool>
         </div>
       )}

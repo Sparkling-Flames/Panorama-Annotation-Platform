@@ -29,6 +29,7 @@ export type FitProblems = { issues: Issue[]; singles?: number[]; whole?: boolean
 
 type AssistanceProps = Common & {
   width: number;
+  height: number;
   scope: Constraints;
   problems?: FitProblems;
   change: (scope: Constraints) => void;

@@ -257,8 +257,8 @@ function ProjectApp() {
             t={t}
             exit={() => setStudy(undefined)}
             open={inspect}
-            download={() =>
-              exec(t("正在导出复核版本", "Exporting reviews"), "reviews", undefined, saved)
+            download={(id) =>
+              exec(t("正在导出复核版本", "Exporting reviews"), id ? "final" : "reviews", id, saved)
             }
             save={(plan, done) =>
               exec<string>(t("正在保存复核", "Saving review"), "saveReview", plan, (id) => {

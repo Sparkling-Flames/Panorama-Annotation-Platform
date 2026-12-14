@@ -14,7 +14,8 @@ import {
   Move,
   Keyboard,
 } from "lucide-react";
-import type { Ring } from "../model.ts";
+import type { Ring, UV } from "../model.ts";
+import { Pixel } from "./Pixel.tsx";
 import { hasEdge, isVirtual, protectedPair, type Issue } from "../geometry/index.ts";
 import {
   deletePair,
@@ -33,6 +34,7 @@ type InspectorProps = Common & {
   assist: boolean;
   busy: boolean;
   edit: (r: Ring) => void;
+  move: (id: string, end: "top" | "bottom", point: UV) => void;
   insert: (e: Edge) => void;
   width: number;
   height: number;
@@ -87,6 +89,7 @@ export function Inspector({
   onSelect,
   selection,
   edit,
+  move,
   insert,
   width,
   height,
@@ -128,7 +131,8 @@ export function Inspector({
     );
   const id = p.id;
   const wall = selection.part === "wall";
-  const selected = selection.part === "top" ? p.top : p.bottom;
+  const end = selection.part === "top" ? "top" : "bottom";
+  const selected = p[end];
   const edge = edgeRef(ring, id);
   const connected = hasEdge(ring, i);
   const virtual = isVirtual(ring, i);
@@ -256,7 +260,28 @@ export function Inspector({
             })}
             <span className="pe-grow" />
             <span className="pe-coord" title={t("原图像素坐标", "Image pixels")}>
-              {Math.round(selected.u * width)}, {Math.round(selected.v * height)} px
+              {readOnly || busy ? (
+                <>
+                  {Math.round(selected.u * width)}, {Math.round(selected.v * height)} px
+                </>
+              ) : (
+                <>
+                  X{" "}
+                  <Pixel
+                    label={t("原图 X", "Image X")}
+                    value={selected.u}
+                    size={width}
+                    commit={(u) => move(id, end, { u, v: selected.v })}
+                  />{" "}
+                  Y{" "}
+                  <Pixel
+                    label={t("原图 Y", "Image Y")}
+                    value={selected.v}
+                    size={height}
+                    commit={(v) => move(id, end, { u: selected.u, v })}
+                  />
+                </>
+              )}
             </span>
           </>
         )}

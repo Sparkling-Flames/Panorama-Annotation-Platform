@@ -496,6 +496,14 @@ test("RV5 保存未决和参考副本，历史分母、同号异稿及墙证据�
     reference,
     inspected: [[left, right]],
   });
+  const chosen = current.inputs[0];
+  const final = db.saveReview({
+    ...request,
+    basis: chosen.recordId,
+    reference: chosen.ring,
+    finalize: true,
+    reason: "原答完整",
+  });
   const collision = readJson(files[0]) as { items: { revisions: { note: string }[] }[] };
   collision.items[0].revisions[0].note = "同号异稿";
   const other = join(dir, "another.panoresult");
@@ -517,6 +525,15 @@ test("RV5 保存未决和参考副本，历史分母、同号异稿及墙证据�
     assert.equal(second.id, saved);
     assert.equal(second.algorithm.N, 3);
     assert.equal(second.expert.state, "reference");
+    const output = join(dir, "expert.json");
+    assert.throws(() => reopened.export(output, "final", saved), /定稿/);
+    reopened.export(output, "final", final);
+    const exported = JSON.parse(readFileSync(output, "utf8"));
+    assert.equal(exported.reviewId, final);
+    assert.equal(exported.source.recordId, chosen.recordId);
+    assert.equal(exported.source.edited, false);
+    assert.equal(exported.inputsChanged, true);
+    assert.deepEqual(exported.ring, chosen.ring);
     const previousWording = structuredClone(reopened.state);
     previousWording.reviews![0].algorithm.issues[0].zh = "首答不足三位。";
     checkDecisions(previousWording);

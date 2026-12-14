@@ -1,3 +1,60 @@
+.ev-decision {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr);
+  gap: 24px;
+}
+.ev-final {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.ev-final-views {
+  position: relative;
+  height: clamp(190px, 29vh, 290px);
+  display: grid;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ev-final-views .ic-plan {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 23%;
+  height: 34%;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.ev-final small {
+  color: var(--muted);
+}
+.ev-final .inline b {
+  color: #b52567;
+}
+.ev-final .check {
+  color: #1854a3;
+}
+.ev-group-by {
+  width: 100%;
+  margin-top: 10px;
+}
+.ev-pattern {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 3px 4px;
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
+}
+.ev-pattern .ic-plan {
+  display: block;
+  width: 58px;
+  height: 43px;
+  border-radius: 5px;
+}
+.ev-state .btn {
+  flex: none;
+}
 .ev-study {
   display: flex;
   flex-direction: column;

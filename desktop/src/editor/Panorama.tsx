@@ -289,6 +289,7 @@ type CanvasProps = Common & {
   onClickAt: (point: UV, target?: Selection) => void;
   onStroke: (top: UV, bottomV: number) => void;
   onMove: (id: string, end: End, p: UV) => void;
+  onCeiling?: (id: string, v: number) => void;
   onDragging: (busy: boolean) => void;
   loupe?: { host: HTMLDivElement; width: number } | null;
 };
@@ -349,10 +350,10 @@ export function Panorama(props: CanvasProps) {
   const snapped = handle && cursor && nearSnap(handle, cursor, alt) ? handle : null;
   // A drag is transient. Only pointer release sends an edit to history and storage.
   const display = useMemo(() => {
-    if (snapped || !cursor || !handle) return props.room;
+    if (props.onCeiling || snapped || !cursor || !handle) return props.room;
     const ring = reposition(props.room.ring, handle.id, handle.part, cursor, props.sameX);
     return drawingSurfaces(ring, props.anchors?.[0]);
-  }, [handle, cursor, props.room, props.sameX, props.anchors, snapped]);
+  }, [handle, cursor, props.room, props.sameX, props.anchors, props.onCeiling, snapped]);
   const pointer = cursor && half && props.sameX ? { u: half.u, v: cursor.v } : cursor;
   const tip = pointer && toScreen(frame, pointer);
   const start = half ? toScreen(frame, half) : moving === "stroke" ? drag.current : null;
@@ -400,12 +401,14 @@ export function Panorama(props: CanvasProps) {
     if (!start) return;
     e.currentTarget.focus({ preventScroll: true });
     e.currentTarget.setPointerCapture?.(e.pointerId);
+    const target = e.target as Element;
+    const layer = props.onCeiling && target.closest(".pe-overlay") ? props.proposal : props.room;
     drag.current = {
       pointer: e.pointerId,
       ...p,
       start,
       view,
-      ...hitAt(e.target as Element, start, frame, props.room),
+      ...hitAt(target, start, frame, layer ?? props.room),
       panOnly: e.button !== 0 || e.shiftKey,
     };
   };
@@ -420,11 +423,17 @@ export function Panorama(props: CanvasProps) {
     // Tick adjustments can be smaller than the normal pan/click threshold.
     const tick =
       props.snap && d?.target?.id === props.snap.id && d.target.part !== "wall" && !d.panOnly;
-    if (d && !d.moving && Math.hypot(x - d.x, y - d.y) >= (tick ? 1 : 4)) {
+    const ceiling = props.onCeiling && d?.target?.part === "top";
+    const moved =
+      d &&
+      (ceiling && !d.panOnly
+        ? Math.abs(y - d.y) >= 1
+        : Math.hypot(x - d.x, y - d.y) >= (tick ? 1 : 4));
+    if (d && !d.moving && moved) {
       d.moving = "pan";
       if (!d.panOnly && !readOnly) {
         if (add && !half) d.moving = "stroke";
-        else if (!add && d.target && d.target.part !== "wall") {
+        else if (!add && d.target && d.target.part !== "wall" && (!props.onCeiling || ceiling)) {
           const { id, part } = d.target;
           d.moving = { id, part };
           props.onSelect(d.target);
@@ -438,6 +447,10 @@ export function Panorama(props: CanvasProps) {
       return;
     }
     const uv = d ? dragPoint(d, x, y) : toWorld(frame, x, y);
+    if (uv && d?.moving && typeof d.moving !== "string" && props.onCeiling) {
+      props.onCeiling(d.moving.id, uv.v);
+      return;
+    }
     if (d && props.snap) setAlt(e.altKey);
     setCursor(uv);
   };
@@ -469,6 +482,7 @@ export function Panorama(props: CanvasProps) {
         aria-busy={photo.loading}
         aria-disabled={!photo.ready}
         data-testid="panorama"
+        data-ceiling={!!props.onCeiling}
         tabIndex={0}
         className={moving === "pan" ? "pe-grabbing" : add ? "pe-adding" : "pe-selecting"}
         onPointerDown={pointerDown}

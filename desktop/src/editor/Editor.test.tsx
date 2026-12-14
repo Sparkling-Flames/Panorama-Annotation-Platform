@@ -66,6 +66,66 @@ function harness(ring = blank, assist = false, readOnly = false, loaded = true) 
 }
 const button = (name: string) => screen.getByRole("button", { name });
 const click = (name: string) => fireEvent.click(button(name));
+function enterPixel(label: string, value: string) {
+  const input = screen.getByLabelText(label);
+  fireEvent.change(input, { target: { value } });
+  fireEvent.keyDown(input, { key: "Enter" });
+}
+test("MA9 pixel entry uses original dimensions and respects the X lock", () => {
+  const { last } = harness(room);
+  click("选择第 1 个角");
+  click("上点");
+  click("锁定 X");
+  enterPixel("原图 X", "128.5");
+  enterPixel("原图 Y", "206");
+  const p = last().ring.pairs[0];
+  expect(p.top.u).toBe(128.5 / 1600);
+  expect(p.bottom.u).toBe(p.top.u);
+  expect(p.top.v).toBe(206 / 800);
+  expect(p.top.original).toEqual(room.pairs[0].top.original);
+  click("锁定 X");
+});
+test("MA9 a single top drives a cancellable ceiling preview, never the floor", () => {
+  const { canvas, save, last } = harness(measuredRoom, true);
+  click("整圈拉直预览");
+  click("采用建议");
+  const base = last().ring;
+  click("统一层高");
+  click("定位墙顶 1");
+  const suggestion = () => last().previews.at(-1)!.output.pairs;
+  click("以此墙顶为准");
+  expect(suggestion()[0].top.v).toBeCloseTo(base.pairs[0].top.v, 10);
+  enterPixel("墙顶 Y", "278.5");
+  expect(suggestion()[0].top.v).toBeCloseTo(278.5 / 800, 10);
+  const before = last();
+  enterPixel("墙顶 Y", "400");
+  expect(last()).toBe(before);
+  const top = canvas.querySelector('.pe-overlay [data-part="top"]')!;
+  const start = { pointerId: 1, button: 0, clientX: suggestion()[0].top.u * 800, clientY: 139.25 };
+  const end = { ...start, clientX: start.clientX + 30, clientY: 145 };
+  save.mockClear();
+  fireEvent.pointerDown(top, start);
+  fireEvent.pointerMove(canvas, end);
+  expect(+screen.getByLabelText<HTMLInputElement>("墙顶 Y").value).toBeCloseTo(290);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(save).not.toHaveBeenCalled();
+  expect(+screen.getByLabelText<HTMLInputElement>("墙顶 Y").value).toBeCloseTo(278.5);
+  fireEvent.pointerDown(top, start);
+  fireEvent.pointerMove(canvas, end);
+  fireEvent.pointerUp(canvas, end);
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(last().ring).toEqual(base);
+  expect(suggestion()[0].top.v).toBeCloseTo(290 / 800, 10);
+  click("采用层高");
+  for (const [i, p] of last().ring.pairs.entries()) {
+    expect(p.bottom).toEqual(base.pairs[i].bottom);
+    expect(p.top.u).toBe(base.pairs[i].top.u);
+    expect(project(p)!.h).toBeCloseTo(project(last().ring.pairs[0])!.h, 9);
+  }
+  checkDrawing(last(), true, undefined, true);
+  click("撤销");
+  expect(last().ring).toEqual(base);
+});
 test("MA9 level has a separate acceptance and undo step, tied to this whole fit", () => {
   const { last } = harness(measuredRoom, true);
   click("整圈拉直预览");

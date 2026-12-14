@@ -280,6 +280,18 @@
 .pe-panorama .pe-selecting [data-part="bottom"] {
   cursor: move;
 }
+.pe-panorama [data-ceiling="true"] [data-part="top"] {
+  cursor: ns-resize;
+}
+.pe-panorama [data-ceiling="true"] .pe-overlay [data-part="top"] .pe-end {
+  pointer-events: all;
+  stroke: transparent;
+  stroke-width: 14;
+  paint-order: stroke;
+}
+.pe-panorama [data-ceiling="true"] [data-part="bottom"] {
+  cursor: default;
+}
 .pe-panorama .pe-grabbing {
   cursor: grabbing;
 }
@@ -875,6 +887,7 @@
   padding-inline: 5px;
 }
 .pe-location {
+  flex-wrap: wrap;
   background: var(--light);
   padding: 3px;
   border-radius: 7px;
@@ -882,6 +895,23 @@
 .pe-location .pe-tool[aria-pressed="true"] {
   background: #fff;
   box-shadow: 0 1px 4px #15234020;
+}
+.pe-pixel {
+  width: 66px;
+  border: 1px solid #cad6ec;
+  background: white;
+  color: inherit;
+  border-radius: 5px;
+  padding: 4px;
+  font: 12px Consolas, monospace;
+  appearance: textfield;
+}
+.pe-pixel::-webkit-inner-spin-button {
+  appearance: none;
+}
+.pe-pixel:invalid {
+  border-color: #bf3545;
+  background: #fff0ef;
 }
 .pe-coord {
   font:
