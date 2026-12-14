@@ -3,11 +3,11 @@ PanoLayout  ·  项目端  |  Windows x64
 
 请与标注者使用相同版本。可以回看旧建议。旧项目端无法识别新的手选限幅记录。
 
-1.9.0 · 普通任务的特殊情况
-在“发放与回收”查看 OOS 原因或门洞交界标记，打开答卷详情查看补充说明。两类报告均属已回收定稿，不参与布局共识。门洞可另发双室任务。含报告的项目、进度与回件请用 1.9.0 或更新的兼容版本。
+普通任务的特殊情况
+在“发放与回收”查看 OOS 原因或门洞交界标记，打开答卷详情查看补充说明。两类报告均属已回收定稿，不参与布局共识。门洞可另发双室任务。
 个人 JSON 在 revision.report 中保留报告。进度 CSV 的 special_report 为 oos 或 doorway，oos_reason 为原因代码。标注方式仍按原任务记录。
 
-1.8.0 · 新建单室辅助任务
+新建单室辅助任务
 “整圈后可调层高”默认勾选。接受整圈规整后，标注者可另外预览和采用统一层高。原有任务保持原条件。复核时可在答卷详情的规整过程中查看采用、撤销和位移。
 
 导入配对全景请使用 RGB-D 按钮，选择 Stanford 2D-3D-S 的 pano/rgb 目录中原始 4096 × 2048 全景。程序按同名视点读取相邻 depth 目录的 16 位灰度 PNG。请勿改名、裁剪或旋转。无配对时可用普通“导入全景”。分配时须主动勾选“随包提供深度参考”，并确保所选照片都已配对。每对占两个文件名额。个人稿的透视页可独立开关深度，详情中可查标注者是否查看过。纯手工包不含深度。
@@ -53,7 +53,7 @@ GT 可能与当前目标范围不同，不参与计算。若无法成环，仍�
 个人 JSON 的 annotationMethod 和进度 CSV 的 condition 使用 manual、model、tools、
 oos、unknown。旧 CSV 的 optional 对应 tools。原包的 assist 仅代表新平台规整开关。
 
-导入 GT 前先备份项目。含 GT 的项目须使用 1.5.0 或更高兼容版本。选择“导入原始 GT”
+导入 GT 前先备份项目。选择“导入原始 GT”
 并打开 UTF-8 JSON 数组。每项需要以下字段。
   name            素材完整文件名，含扩展名，须在本项目中唯一
   width, height   匹配素材的像素宽、高
@@ -84,7 +84,7 @@ oos、unknown。旧 CSV 的 optional 对应 tools。原包的 assist 仅代表�
 从“发放与回收”查看答卷。对照初始点位、规整前、建议和最终点位。
 在“答卷详情” → “端点坐标”逐角核对输入方式和本次来源。拖画时上下端共用按下时的
 横坐标。分点时保留两次原始点击，“锁定 X”产生的同列修正按手动编辑记录。
-“整圈拉直”与“小幅优先”分别显示。1.7.1 的辅助回件请用同版或更新的兼容项目端接收。
+“整圈拉直”与“小幅优先”分别显示。辅助回件请用同版或更新的兼容项目端接收。
 主动请求后未生成建议的次数单列，包括原稿已对齐、受保护等情况，不计入已展示建议。旧回件没有这项记录。
 需要返工时选定具体版本，填写可让本人阅读的说明，再“生成返工包”。
 将新 .panotask 发给本人。回收后可对照来源，首答保留。
@@ -93,16 +93,16 @@ oos、unknown。旧 CSV 的 optional 对应 tools。原包的 assist 仅代表�
 每侧定稿须有完整闭环与一条可见或推测的封口。两种依据都记录，按同一规则复核。
 按编号核对门框端点，再看封口夹角、沿门宽的错位和重叠。仅在平行且重叠时
 显示垂直间距。数值以相机高度为单位，不能据此确定物理墙厚。
-从 1.7.0 起新发的辅助双室包允许按另一室定稿的主轴预览。请同步更新两端。
+新发的辅助双室包允许按另一室定稿的主轴预览。请同步更新两端。
 
 四、多人复核
 ------------
-1.10.0 · 结构分组与专家定稿
+结构分组与专家定稿
 三人起可按墙角结构、角数或人员浏览。缩略图取组内第一份个人稿，分组仅用于查看。对应不清的单列待核。
 在汇总视图点“采纳共识”或“编辑共识”。点左侧个人首稿可改用“采纳个人稿”或“基于此稿修改”。
 粉色为待保存的轮廓，蓝色为算法共识，也可以切换到修改前的来源。选共识时，如果原答在同一段实体墙中间多画了一角，可在“恢复落选角”选择一人的点对再核对。不会跨门槛自动插点。
 填写复核人和依据。“保存复核版本”留作参考或未决，“保存为专家定稿”才生成可独立导出的结果。旧原答、共识、原始 GT 保持不变。
-在“复核版本”选择专家定稿，点“导出本版定稿”保存单个目标的 JSON。ring.pairs 按顺序记录归一化上下点，source 记录来源，inputsChanged 表示后续输入发生变化。含专家定稿或落选角恢复记录的项目需使用 1.10.0 或更高兼容版。升级前请先备份。
+在“复核版本”选择专家定稿，点“导出本版定稿”保存单个目标的 JSON。ring.pairs 按顺序记录归一化上下点，source 记录来源，inputsChanged 表示后续输入发生变化。升级前请先备份。
 
 1. 点“多人复核”，切换全景和目标。默认每人只取首次接触的有效首稿。试标、正式、
    辅助条件和不同空间分别比较。少于 3 位只看个人。左栏列出未纳入项及原因。
@@ -151,7 +151,7 @@ Keep your project private. Import .panoresult files into the original project.
 In Response details → Coordinates, compare initial and current points. The Input
 column records a drag or two clicks, even after individual points were edited.
 For a doorway, assign one image with two targets and request a threshold in each.
-Update both apps to 1.7.0 for new assisted doorway packages. Each room keeps its
+Update both apps for new assisted doorway packages. Each room keeps its
 own threshold even when using the other room's final wall directions.
 In Quality review, compare first submissions with the remaining peers. Floor IoU
 requires a valid ring from at least three peers. Export covers all task groups.
