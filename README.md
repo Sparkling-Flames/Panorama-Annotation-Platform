@@ -34,6 +34,6 @@ PanoLayout 是一款 Windows 离线工具，用于在 360° 室内全景图上�
 
 [本地构建与测试](desktop/README.md) · [离线版设计](openspec/changes/rebuild-offline-panorama-platform/design.md) · [任务包格式](openspec/changes/rebuild-offline-panorama-platform/specs/offline-task-exchange/spec.md) · [复核规则](openspec/changes/rebuild-offline-panorama-platform/specs/structural-review/spec.md)
 
-桌面端代码位于 [desktop](desktop/)，可单独构建。早期 Web 版本已暂停开发。跨设备断网收发与真实团队整体验收仍待完成。
+桌面端源码位于 [desktop](desktop/)，可单独构建标注端和管理端。
 
 自有代码和配套软件文档采用 [MIT](LICENSE) 许可，版权归 Jiawei Zhang。全景照片、标注结果及其他外部素材不在授权范围内。[第三方组件](THIRD_PARTY_NOTICES.md)沿用各自许可。
