@@ -92,7 +92,7 @@ function Summary({ t, record, row, reason, current, stageTitle }: Props) {
         <dd>{kind(rev, t)}</dd>
         <dt>{t("任务目标", "Assigned target")}</dt>
         <dd>{task.target}</dd>
-        <dt>{t("自报目标", "Reported target")}</dt>
+        <dt>{rev.report ? t("特殊情况", "Special case") : t("自报目标", "Reported target")}</dt>
         <dd>{target(rev, t, manifest.tasks)}</dd>
         {task.space && (
           <>
@@ -107,7 +107,11 @@ function Summary({ t, record, row, reason, current, stageTitle }: Props) {
           </>
         )}
         <dt>{t("完成程度", "Completion")}</dt>
-        <dd>{completionLabel(rev.outcome, t)}</dd>
+        <dd>
+          {rev.report
+            ? t("仅报告，不计入布局共识", "Report only, excluded from consensus")
+            : completionLabel(rev.outcome, t)}
+        </dd>
         <dt>{t("估计活跃时长", "Est. active time")}</dt>
         <dd>{parts.join(" · ")}</dd>
         <dt>{t("标注方式", "Method")}</dt>

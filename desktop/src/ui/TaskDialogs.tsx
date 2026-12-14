@@ -1,5 +1,5 @@
 import { completeSide, missingClosure, targetLabel as assignmentLabel } from "../spaces.ts";
-import type { Draft, Job, Submission, Work, WorkItem, Space } from "../contracts.ts";
+import type { Draft, Job, Submission, Work, WorkItem, Space, SpecialReport } from "../contracts.ts";
 import type { Lang } from "../model.ts";
 import { stateOf } from "../core/work.ts";
 import { closureText } from "../editor/shared.tsx";
@@ -7,22 +7,7 @@ import { pending } from "../core/history.ts";
 import { validateRing } from "../geometry/index.ts";
 import { AlertTriangle, Check, CircleCheck, Download, Pencil, TimerReset } from "lucide-react";
 import { completionLabel, Modal, Thumbnail, type Text } from "./common.tsx";
-
-export function SpecialCases({ kind, t }: { kind?: Space["kind"]; t: Text }) {
-  if (kind) return null;
-  const unavailable = t("暂未开放", "Unavailable");
-  return (
-    <div className="actions" role="group" aria-label={t("特殊情况", "Special cases")}>
-      <small className="hint">{unavailable}</small>
-      <button className="btn small" disabled title={unavailable}>
-        OOS
-      </button>
-      <button className="btn small" disabled title={unavailable}>
-        {t("门洞", "Doorway")}
-      </button>
-    </div>
-  );
-}
+import { reportLabel } from "./report.ts";
 
 export function progress(item: WorkItem, t: Text) {
   return {
@@ -40,7 +25,12 @@ function targetLabel(value: Exclude<Submission["actual"], "other">, t: Text) {
     unsuitable: t("空间结构不适用", "Unsupported room structure"),
   }[value];
 }
-export function versionLabel(answer: Submission, version: number, t: Text) {
+export function versionLabel(
+  answer: Submission & { report?: SpecialReport },
+  version: number,
+  t: Text,
+) {
+  if (answer.report) return "v" + version + " · " + reportLabel(answer.report, t);
   const actual =
     answer.actual === "other"
       ? t("自报空间 ", "Reported space ") + answer.actualSpaceKey

@@ -5,7 +5,8 @@ import { consent, createWork, current, finish, revise, saveDraft } from "../core
 import { addPair, closeRing } from "../editor/editing.ts";
 import { accept, discard, recordPreview } from "../core/history.ts";
 import { ENGINE_VERSION, fit, updateBaselines } from "../geometry/index.ts";
-import { FinishDialog, SpecialCases, TaskList } from "./TaskDialogs.tsx";
+import { FinishDialog, TaskList } from "./TaskDialogs.tsx";
+import { SpecialCases } from "./SpecialCases.tsx";
 
 const t = (zh: string) => zh;
 function start() {
@@ -142,12 +143,23 @@ test("WR2–3 检查时显示将定稿的目标、完成程度和版本，任务
   expect(screen.getByText(/v3 · 无法绘制 · 空间结构不适用/)).toBeTruthy();
 });
 
-test("ED6 普通任务分别预留 OOS 和门洞，不占用双室任务的操作", () => {
-  const ui = render(<SpecialCases t={t} />);
-  for (const name of ["OOS", "门洞"]) {
-    expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
-  }
-  ui.rerender(<SpecialCases t={t} kind="doorway" />);
+test("ED6 普通任务分开报告，取消不写入，双室不能绕过封口", () => {
+  const report = vi.fn();
+  const props = { t, draft: current(start()).draft!, report, disabled: false };
+  const ui = render(<SpecialCases {...props} />);
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  click("OOS");
+  click("确认 OOS 定稿");
+  expect(report).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByLabelText("其他原因"));
+  click("确认 OOS 定稿");
+  expect(report).not.toHaveBeenCalled();
+  click("取消");
+  click("门洞");
+  click("确认门洞定稿");
+  expect(report).toHaveBeenCalledExactlyOnceWith({ kind: "doorway" }, "");
+  click("取消");
+  ui.rerender(<SpecialCases {...props} kind="doorway" />);
   expect(screen.queryByRole("button")).toBeNull();
 });
 

@@ -83,8 +83,14 @@ export type Submission = {
   outcome: "complete" | "partial" | "unable";
   note: string;
 };
+export const OOS_REASONS = ["curved", "levels", "open", "evidence", "other"] as const;
+export type SpecialReport =
+  | { kind: "oos"; reason: (typeof OOS_REASONS)[number] }
+  | { kind: "doorway" };
+export type ReportInput = { report: SpecialReport; note: string };
 export type Revision = Submission &
   FitHistory & {
+    report?: SpecialReport;
     id: string;
     assignmentId: string;
     parentId: string | null;

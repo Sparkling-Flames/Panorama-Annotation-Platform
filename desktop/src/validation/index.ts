@@ -1,4 +1,4 @@
-import { CLOCK, FORMAT, INTERACTION } from "../contracts.ts";
+import { CLOCK, FORMAT, INTERACTION, OOS_REASONS } from "../contracts.ts";
 import type { Consent, Draft, Job, Manifest, Result, Revision, Work } from "../contracts.ts";
 import { sameSpace } from "../spaces.ts";
 import { uniqueTip } from "../revisions.ts";
@@ -76,7 +76,7 @@ export function validateDraft(value: unknown, job: Job, group: Job[] = []): Draf
 export function validateRevision(value: unknown, job: Job, group: Job[] = []): Revision {
   const rev = shape<Revision>(
     value,
-    "id assignmentId parentId sourceRevisionId createdAt program interaction ring previews blockedFits depthViewed effort actual actualSpaceKey outcome note",
+    "id assignmentId parentId sourceRevisionId createdAt program interaction ring previews blockedFits depthViewed effort actual actualSpaceKey outcome note report",
     "revision",
   );
   submission(rev, job, group);
@@ -87,7 +87,20 @@ export function validateRevision(value: unknown, job: Job, group: Job[] = []): R
   );
   check(timestamp(rev.createdAt) && text(rev.program), "revision.createdAt");
   check(rev.interaction === INTERACTION, "revision.interaction", incompatible);
-  if (rev.outcome !== "complete" || rev.actual !== "specified")
+  if (rev.report !== undefined) {
+    const report = rev.report;
+    shape(report, "kind reason", "report");
+    check(!job.space && rev.outcome === "unable", "report");
+    if (report.kind === "oos") {
+      check(rev.actual === "unsuitable" && OOS_REASONS.includes(report.reason), "report.reason");
+      if (report.reason === "other") check(text(rev.note), "note");
+    } else {
+      check(
+        report.kind === "doorway" && rev.actual === "unclear" && !("reason" in report),
+        "report",
+      );
+    }
+  } else if (rev.outcome !== "complete" || rev.actual !== "specified")
     check(text(rev.note), "note", "请填写原因 / A reason is required");
   checkRing(rev.ring, job.assist, rev.outcome === "complete", "revision.ring", job.space);
   checkPreviews(rev, job.assist, "revision", undefined, job.space, job.level);

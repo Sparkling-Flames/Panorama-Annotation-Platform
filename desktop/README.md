@@ -19,7 +19,7 @@ npm.cmd run test:portable
 
 首次安装需要获取 Electron 运行时。以上步骤不读研究数据。`package` 生成两份 ZIP 和解压目录。手工调试时可在首次打包后用 `npm.cmd run build` 更新解压目录中的代码，再打开 `dist/windows/PanoLabel/PanoLabel.exe` 或 `dist/windows/PanoProject/PanoProject.exe`。分发前重新打包。
 
-若常用解压目录正被占用，可在同一 PowerShell 会话中执行 `$env:PANO_APP_DIR = "dist/windows-1.8.0"` 再构建、打包和运行使用该目录的桌面演练。ZIP 仍写入 `dist/release/`。本机 1.8.0 使用该独立目录。
+若常用解压目录正被占用，可在同一 PowerShell 会话中执行 `$env:PANO_APP_DIR = "dist/windows-1.9.0"` 再构建、打包和运行使用该目录的桌面演练。ZIP 仍写入 `dist/release/`。本机 1.9.0 使用该独立目录。
 
 ## 修改功能从哪里开始
 

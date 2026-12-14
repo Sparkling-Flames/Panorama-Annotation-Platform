@@ -1,9 +1,15 @@
-PanoLayout 首次公开发行，适用于 Windows x64。**公开版本 v1.0.0 对应应用内版本 1.8.0**，两个压缩包沿用应用版本号。
+PanoLayout 首次公开发行，适用于 Windows x64。**公开版本 v1.0.0 对应应用内版本 1.9.0**，两个压缩包沿用应用版本号。
 
 | 角色 | 下载文件 | 全部解压后打开 |
 | --- | --- | --- |
-| 项目负责人 | `PanoProject-1.8.0-win-x64.zip` | `PanoProject.exe` |
-| 标注者 | `PanoLabel-1.8.0-win-x64.zip` | `PanoLabel.exe` |
+| 项目负责人 | `PanoProject-1.9.0-win-x64.zip` | `PanoProject.exe` |
+| 标注者 | `PanoLabel-1.9.0-win-x64.zip` | `PanoLabel.exe` |
+
+### 同一发行号下的构建更新
+
+本次用 1.9.0 替换了先前的 1.8.0。已下载旧版的用户请重新下载两端程序，升级前备份本地进度和项目。旧任务包可继续使用，含新报告的文件需要 1.9.0 或更新的兼容版本。已签出旧标签的开发者请核对提交，旧构建源码仍可从 [dfe2a1a](https://github.com/jw-Zhang04/Panorama-Annotation-Platform/commit/dfe2a1a1ef2f5ef07db02e6fea0d19ed32f20a5e) 获取。
+
+普通任务可分别报告 OOS 和门洞交界。无需勉强闭合，已画角点随报告保留。负责人可以查看报告类型和说明，报告不计入布局共识。已分配的双室任务仍须分别闭合。
 
 ### 从一张全景图开始
 

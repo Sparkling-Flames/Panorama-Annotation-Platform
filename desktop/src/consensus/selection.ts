@@ -37,6 +37,8 @@ const reasons = {
   unclear: "实际目标不清 / Unclassified space",
   other: "自报与指定空间不同，待核对 / Reported space differs from assignment",
   unsuitable: "不适用 / Unsuitable",
+  oos: "首版报告 OOS / First submission reported out of scope",
+  doorway: "首版报告门洞交界 / First submission reported a doorway",
   partial: "首版仅部分完成 / Partial first submission",
   unable: "首版无法绘制 / Unable to draw at first submission",
   geometry: "首版几何无效 / Invalid initial geometry",
@@ -136,6 +138,7 @@ function candidate(
   if (status === "disabled" || status === "conflict") return exclude(status);
   if (!record || !rev) return exclude(status === "received" ? "conflict" : "pending");
   if (manifest.version !== FORMAT || rev.interaction !== INTERACTION) return exclude("version");
+  if (rev.report) return exclude(rev.report.kind);
   // Identifying the room does not establish that its geometry fits the model.
   if (rev.actual === "unsuitable" || (!expertTarget && rev.actual === "unclear"))
     return exclude(rev.actual);

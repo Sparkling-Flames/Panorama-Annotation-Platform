@@ -95,6 +95,8 @@ export function progressCSV(project: Project, batchId?: string): string {
     "closure_from",
     "closure_to",
     "actual_space_key",
+    "special_report",
+    "oos_reason",
   ];
   const selectedRows = batchRows(project, batchId);
   const records = selectedRows.map(({ manifest, task, receipts, selected, status, reason }) => [
@@ -123,6 +125,8 @@ export function progressCSV(project: Project, batchId?: string): string {
     selected?.revision.ring.closure?.from ?? "",
     selected?.revision.ring.closure?.to ?? "",
     selected?.revision.actualSpaceKey ?? "",
+    selected?.revision.report?.kind ?? "",
+    selected?.revision.report?.kind === "oos" ? selected.revision.report.reason : "",
   ]);
   return (
     "\ufeff" + [header, ...records].map((line) => line.map(cell).join(",")).join("\r\n") + "\r\n"

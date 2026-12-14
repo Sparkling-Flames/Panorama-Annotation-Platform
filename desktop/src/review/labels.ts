@@ -1,6 +1,7 @@
 import type { Job, Receipt, Revision } from "../contracts.ts";
 import type { FitHistory, Preview, PreviewAction } from "../model.ts";
 import type { Text } from "../ui/common.tsx";
+import { reportLabel } from "../ui/report.ts";
 import { previewUsage, type Method } from "../project/method.ts";
 
 export function reasonLabel(reason: string, t: Text) {
@@ -66,6 +67,7 @@ export function receiptLabel(r: Receipt, t: Text) {
 }
 
 export function target(rev: Revision, t: Text, group?: Job[]) {
+  if (rev.report) return reportLabel(rev.report, t);
   if (rev.actual === "specified") return t("按指定目标", "As assigned");
   if (rev.actual === "other") {
     const space = group?.find((j) => j.space?.key === rev.actualSpaceKey)?.space;

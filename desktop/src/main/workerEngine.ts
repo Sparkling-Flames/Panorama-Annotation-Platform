@@ -1,4 +1,6 @@
 import { join } from "node:path";
+import type { ReportInput } from "../contracts.ts";
+import { shape } from "../validation/fields.ts";
 import { cancelRevision, consent, finish, revise, saveDraft, select, skip } from "../core/work.ts";
 import { WorkFile } from "../storage/worker.ts";
 import { serve, type Command } from "./channel.ts";
@@ -40,7 +42,12 @@ export function handleWork({ action, paths = [], folder = "", data }: Command) {
       active.commit(cancelRevision(w));
       break;
     case "finish":
-      active.commit(finish(w));
+      active.commit(
+        finish(
+          w,
+          data === undefined ? undefined : shape<ReportInput>(data, "report note", "finish"),
+        ),
+      );
       break;
     case "save":
       active.commit(saveDraft(w, w.selected, data));

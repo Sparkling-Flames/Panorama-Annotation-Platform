@@ -6,13 +6,14 @@ import type {
   ResponseItem,
   Result,
   Revision,
+  ReportInput,
   Work,
   WorkItem,
 } from "../contracts.ts";
 import { validateDraft, validateResult, validateRevision } from "../validation/index.ts";
 import { spaceContext } from "../validation/manifest.ts";
 import { checkPeerAxes, checkRooms } from "../validation/spaces.ts";
-import { discard } from "./history.ts";
+import { discard, pending } from "./history.ts";
 
 const now = () => new Date().toISOString();
 
@@ -20,10 +21,10 @@ function initial(job: Job, previous?: Revision): Draft {
   return {
     id: crypto.randomUUID(),
     parentId: previous?.id ?? null,
-    actual: previous?.actual ?? "specified",
+    actual: previous?.report ? "specified" : previous?.actual ?? "specified",
     ...(previous?.actual === "other" ? { actualSpaceKey: previous.actualSpaceKey } : {}),
-    outcome: previous?.outcome ?? "complete",
-    note: previous?.note ?? "",
+    outcome: previous?.report ? "complete" : previous?.outcome ?? "complete",
+    note: previous?.report ? "" : previous?.note ?? "",
     drawing: {
       ring: previous?.ring ??
         job.source?.ring ?? { id: crypto.randomUUID(), closed: false, pairs: [] },
@@ -121,11 +122,13 @@ export function saveDraft(work: Work, id: string, value: unknown): Work {
     throw Error("草稿已过期 / Stale edit");
   return replace(work, { draft, skipped: false });
 }
-export function finish(work: Work) {
+export function finish(work: Work, special?: ReportInput) {
   const job = getJob(work);
-  const item = current(retire(work));
+  const item = current(special ? work : retire(work));
   const draft = item.draft;
   if (!draft) throw Error("已经定稿 / Already finalized");
+  if (special && pending(draft.drawing))
+    throw Error("请先处理规整建议 / Review the proposed fit first");
   // A recovery copy can be edited independently. A shared draft ID cannot identify both finals.
   const revision: Revision = {
     id: crypto.randomUUID(),
@@ -133,10 +136,11 @@ export function finish(work: Work) {
     parentId: draft.parentId,
     createdAt: now(),
     ...(job.source ? { sourceRevisionId: job.source.revisionId } : {}),
-    actual: draft.actual,
+    actual: special ? (special.report.kind === "oos" ? "unsuitable" : "unclear") : draft.actual,
     ...(draft.actual === "other" ? { actualSpaceKey: draft.actualSpaceKey } : {}),
-    outcome: draft.outcome,
-    note: draft.note.trim(),
+    outcome: special ? "unable" : draft.outcome,
+    ...(special && { report: special.report }),
+    note: (special ? special.note : draft.note).trim(),
     ring: draft.drawing.ring,
     previews: draft.drawing.previews,
     ...(draft.drawing.depthViewed ? { depthViewed: true as const } : {}),

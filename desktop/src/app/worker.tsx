@@ -14,20 +14,15 @@ import {
   MoreHorizontal,
   SkipForward,
 } from "lucide-react";
-import type { Work } from "../contracts.ts";
+import type { ReportInput, Work } from "../contracts.ts";
+import { SpecialCases } from "../ui/SpecialCases.tsx";
 import type { Drawing } from "../model.ts";
 import { companionOf, DOOR_AXIS, targetLabel } from "../spaces.ts";
 import { current } from "../core/work.ts";
 import { Editor } from "../editor/Editor.tsx";
 import { Frame, Modal, type Shell, useShell } from "../ui/common.tsx";
 import { Notice, WorkerHome } from "../ui/WorkerHome.tsx";
-import {
-  FinishDialog,
-  SpecialCases,
-  TaskList,
-  versionLabel,
-  progress,
-} from "../ui/TaskDialogs.tsx";
+import { FinishDialog, TaskList, versionLabel, progress } from "../ui/TaskDialogs.tsx";
 import { useDraft } from "../ui/useDraft.ts";
 import { media, request } from "../ui/bridge.ts";
 
@@ -97,18 +92,18 @@ function Session({
     future: [],
   };
   const close = () => setSheet(null);
-  function act(action: string, id?: string) {
+  function act(action: string, data?: string | ReportInput) {
     if (paired) {
       info(t("请完成或取消当前点对。", "Finish or cancel the current pair."));
       return;
     }
     void run(t("正在保存进度", "Saving your work"), async () => {
       await flush();
-      if (action === "select" && id === work.selected && !item.skipped) {
+      if (action === "select" && data === work.selected && !item.skipped) {
         close();
         return;
       }
-      const next = await request<Work | undefined>(action, id);
+      const next = await request<Work | undefined>(action, data);
       window.pano.dirty(false);
       close();
       setWork(next ?? null);
@@ -261,7 +256,13 @@ function Session({
         <div className="actions">
           {draft ? (
             <>
-              <SpecialCases t={t} kind={job.space?.kind} />
+              <SpecialCases
+                t={t}
+                kind={job.space?.kind}
+                draft={draft}
+                disabled={blocked || state.kind === "error"}
+                report={(report, note) => act("finish", { report, note })}
+              />
               {draft.parentId ? (
                 <button className="btn quiet" disabled={blocked} onClick={() => setSheet("cancel")}>
                   {t("取消修订", "Discard revision")}

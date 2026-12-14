@@ -8,9 +8,44 @@ import { ENGINE_VERSION, fit } from "../geometry/index.ts";
 import { ceiling } from "../geometry/level.ts";
 import { validateManifest, validateResult } from "../validation/index.ts";
 import { requirements, spaceContext } from "../validation/manifest.ts";
-import { consent, createWork, current, finish, resultFor, saveDraft } from "../core/work.ts";
+import {
+  consent,
+  createWork,
+  current,
+  finish,
+  resultFor,
+  revise,
+  saveDraft,
+} from "../core/work.ts";
 import { exportData, feedback, issue, progressCSV, receive, resolve, rows } from "./index.ts";
 import { summarizeImports } from "./receive.ts";
+import { compare } from "../consensus/index.ts";
+
+test("ED6 零点 OOS 与门洞分别回收，不混入标注方式和几何投票", () => {
+  const p = issued();
+  const m = p.packages[0];
+  const w = consent(createWork(m));
+  const report = { kind: "oos", reason: "curved" } as const;
+  const done = finish(w, { report, note: "" });
+  const result = validateResult(resultFor(done), m);
+  const received = receive(p, result).project;
+  const [r] = rows(received);
+  assert.deepEqual(r.selected!.revision.report, report);
+  assert.equal(r.selected!.revision.ring.pairs.length, 0);
+  const group = compare(rows(received), m.tasks[0].taskId);
+  assert.equal(group.N, 0);
+  assert.ok(group.excluded.some((x) => x.code === "oos"));
+  const next = finish(revise(done), { report: { kind: "doorway" }, note: "门框" });
+  const updated = receive(received, validateResult(resultFor(next), m)).project;
+  assert.deepEqual(
+    rows(updated)[0].receipts.map((x) => x.revision.report),
+    [report, { kind: "doorway" }],
+  );
+  assert.match(progressCSV(updated), /doorway/);
+  assert.throws(() => finish(w, { report: { kind: "oos", reason: "other" }, note: " " }), /note/);
+  result.items[0].revisions[0].outcome = "complete";
+  assert.throws(() => validateResult(result, m), /report/);
+});
 
 const assetA = "39eeee1c-6d9b-4a19-a348-7e3c15602e20";
 const assetB = "b725618c-b1a1-4bb2-86bf-e89794e61b97";

@@ -224,7 +224,8 @@ function Response({
           <div className="rv-context">
             {replay && <span>{t("历史回放", "Local replay")}</span>}
             <span className={"clip" + (warning ? " rv-warning" : "")} title={title}>
-              {methodLabel(methodOf(row), t)} · {title} · {completionLabel(rev.outcome, t)}
+              {methodLabel(methodOf(row), t)} · {title} ·{" "}
+              {rev.report ? t("仅报告", "Report only") : completionLabel(rev.outcome, t)}
             </span>
             {(boundary || task.space?.kind === "doorway") && (
               <span className={boundary ? "rv-closure" : "rv-warning"}>

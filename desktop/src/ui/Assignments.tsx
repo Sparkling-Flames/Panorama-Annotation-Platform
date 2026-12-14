@@ -5,6 +5,7 @@ import type { Project } from "../project/model.ts";
 import type { Row } from "../project/index.ts";
 import { isReplay, methodOf } from "../project/method.ts";
 import { methodOptions } from "../review/labels.ts";
+import { reportLabel } from "./report.ts";
 import { completionLabel, Modal, Thumbnail, type Text } from "./common.tsx";
 
 const forReview = (row: Row) => row.receipts.length > 0 && row.status !== "disabled";
@@ -178,8 +179,10 @@ export function Assignments(props: Props) {
                     </span>
                     {row.selected && (
                       <small>
-                        {completionLabel(row.selected.revision.outcome, t)}
-                        {row.selected.revision.actual !== "specified"
+                        {row.selected.revision.report
+                          ? reportLabel(row.selected.revision.report, t)
+                          : completionLabel(row.selected.revision.outcome, t)}
+                        {!row.selected.revision.report && row.selected.revision.actual !== "specified"
                           ? t(" · 目标待核实", " · Check target")
                           : ""}
                       </small>
