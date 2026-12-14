@@ -40,17 +40,17 @@ Task、Revision、Preview、Activity、Assessment、Consensus、Profile、Metric
 - **THEN** 系统发布新的 active_time_rule_version，分析按版本分层或显式转换，不直接与旧秒数无条件合并
 
 ### Requirement: 新平台与 HOHONET 运行时隔离
-新平台 MUST 不修改 `D:\Work\HOHONET`、当前 Label Studio 实验、export_label、active_logs、协议或现有脚本，也不得通过软链接、子模块、共享运行时数据库或复制当前实验脚本形成隐式依赖。当前论文实验继续只在现有 Label Studio/HOHONET 流程执行。
+新平台 MUST 不修改 `D:\Work\HOHONET`、当前 Label Studio 实验、export_label、active_logs、协议或现有脚本，也不得通过软链接、子模块、共享运行时数据库或复制当前实验脚本形成隐式依赖。既有标注流程继续只在现有 Label Studio/HOHONET 流程执行。
 
 #### Scenario: 新平台部署
 - **WHEN** 平台构建或启动
-- **THEN** 不需要访问 HOHONET 工作树、Label Studio 数据库或当前论文导出目录
+- **THEN** 不需要访问 HOHONET 工作树、Label Studio 数据库或既有导出目录
 
 ### Requirement: 平台 canonical schema 不兼容优先
-平台 SHALL 使用领域专用 canonical schema 和稳定 opaque IDs，不保证 Label Studio 通用 `result[]` 形状兼容。若未来论文数据需要进入平台分析体系，只能使用单独、一次性的离线转换器生成平台外研究 bundle；转换器不得把旧数据写入生产数据库或改变当前实验。
+平台 SHALL 使用领域专用 canonical schema 和稳定 opaque IDs，不保证 Label Studio 通用 `result[]` 形状兼容。若未来历史数据需要进入平台分析体系，只能使用单独、一次性的离线转换器生成平台外研究 bundle；转换器不得把旧数据写入生产数据库或改变当前实验。
 
 #### Scenario: 下游需要旧 LS 数据
-- **WHEN** 未来分析确需复用当前论文数据
+- **WHEN** 未来分析确需复用既有数据
 - **THEN** 独立转换工具读取冻结导出并生成带映射和 hash 的离线 bundle，新平台运行时保持无依赖
 
 ### Requirement: 未来适配器不阻塞首版

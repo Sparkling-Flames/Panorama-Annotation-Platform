@@ -62,7 +62,7 @@ Manual 在线 POC SHALL 不提供 Manhattan 诊断、worker-facing A-line 或外
 - **THEN** canonical DraftState 恢复到相应前态，同时事件流保留原 Apply 和新的逆操作记录
 
 ### Requirement: 平台禁止任意分析脚本执行
-系统 SHALL 只运行已注册、版本化且通过测试的 prediction、assist 或 audit 类型；不得把 HOHONET 当前论文脚本复制为平台运行时依赖，也不得提供管理员任意上传脚本并执行的能力。
+系统 SHALL 只运行已注册、版本化且通过测试的 prediction、assist 或 audit 类型；不得把 HOHONET 既有脚本复制为平台运行时依赖，也不得提供管理员任意上传脚本并执行的能力。
 
 #### Scenario: 管理员提交未注册脚本
 - **WHEN** 管理员尝试把任意 Python 文件作为 Audit 或 Assist 运行

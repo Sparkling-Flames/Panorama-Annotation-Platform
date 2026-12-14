@@ -2,7 +2,7 @@
 
 ## Context
 
-当前生产标注依赖云端 Label Studio 社区版、用户脚本、独立 3D viewer 和客户端累计时间。它能支撑当前论文实验，但难以可靠约束“工人只见本人任务”、Manual/Semi 数据隔离、规范化领域几何、提交后可修订、断网计时、动态追加共识和在线画像。新平台必须在 `D:\Work\Panorama-Annotation-Platform` 独立建设，当前 `D:\Work\HOHONET`、Label Studio 和论文协议继续原样运行。
+当前生产标注依赖云端 Label Studio 社区版、用户脚本、独立 3D viewer 和客户端累计时间。它能支撑既有标注流程，但难以可靠约束“工人只见本人任务”、Manual/Semi 数据隔离、规范化领域几何、提交后可修订、断网计时、动态追加共识和在线画像。新平台必须在 `D:\Work\Panorama-Annotation-Platform` 独立建设，当前 `D:\Work\HOHONET`、Label Studio 和既有协议继续原样运行。
 
 使用者规模预期为小团队和约几十名全球工人，不需要企业级组织、支付、聊天、微服务或实时大屏。媒体体积远大于标注 JSON，因此媒体由私有 COS 直连，应用层集中处理身份、事务、签名、草稿、Revision、事件、共识和审计。工人只编辑 2D 顶/底角点对、portal observation 和元标签；3D、墙面、BEV、protocol closure、最终 eligibility、Manhattan 诊断、共识和画像都是可重建派生物。
 
@@ -21,11 +21,11 @@
 - 用动态追加、scope/portal/geometry/evidence 组件级聚合和 LOO 证据减少逐图人工审计，并滚动更新 provisional 工人画像。
 - POC 后再用 Trap PreScreen、CalibrationCampaign、anchor/bridge/probe、LOO 与裁决建立可追溯的 verified/provisional/proxy 工人证据，并把校准与 task-level 聚合分开。
 - 首版支持管理员手工分配与辅助建议，保留未来自动自适应路由的清晰升级边界。
-- 让未来分析工具直接消费平台 canonical schema；旧论文数据如需使用则通过平台外转换 bundle 适配。
+- 让未来分析工具直接消费平台 canonical schema；历史数据如需使用则通过平台外转换 bundle 适配。
 
 **Non-Goals:**
 
-- 不迁移、不修改也不替代当前论文实验运行时。
+- 不迁移、不修改也不替代既有运行环境。
 - 不构建通用标注模板平台，不兼容 Label Studio 任意 `result[]` 类型。
 - 不实现公共注册、企业组织树、工资支付、聊天、24x7 运维或跨区域热备。
 - 不在首版实现 CAD、桌面客户端、工人本地媒体包、外部 A-line/Manhattan 集成或其产物合同、自动 snapping/拉直/拓扑修改、云端在线推理、adaptive_auto、DatasetRelease/ModelRelease UI。
@@ -94,7 +94,7 @@ POC 提交门槛只包含：
 2. 与 attempt 状态相适用的字段、有限性、ID 和引用校验；
 3. Assignment、workspace、批次、并发和幂等事务校验。
 
-正式论文级 geometry engine、Manhattan/A-line 诊断和提交硬门槛不属于 V1。只有外部工具合同稳定、独立 OpenSpec change 获批并通过代表性 golden 验证后，才可新增对应能力或升级 authority；不得把 POC wireframe 冒充质量验证。
+正式 geometry engine、Manhattan/A-line 诊断和提交硬门槛不属于 V1。只有外部工具合同稳定、独立 OpenSpec change 获批并通过代表性 golden 验证后，才可新增对应能力或升级 authority；不得把 POC wireframe 冒充质量验证。
 
 ### 6. Manual 与 Semi 使用服务端显示合同隔离
 
@@ -178,7 +178,7 @@ Supabase 仅作为 Django 直连的托管 PostgreSQL，不是浏览器数据访�
 
 | Grill 已确认主题 | 正式规范域 | 设计落点 |
 |---|---|---|
-| 与当前论文/LS 完全隔离，未来单独转换 | `platform-boundaries` | 1、3、6、14 |
+| 与既有/LS 完全隔离，未来单独转换 | `platform-boundaries` | 1、3、6、14 |
 | 浏览器首版，Chrome/Edge；桌面端未来 WebView/单实例 | `platform-boundaries`、`identity-access` | 5、8、14 |
 | 工人只编辑 2D/元标签，保存 point pair、portal、scope observation、顺序和 seam | `annotation-contract` | 3、5 |
 | POC wireframe 本地只读、动作结束后刷新、绑定当前 hash，但不参与提交门槛 | `preview-validation` | 3、5 |
@@ -206,7 +206,7 @@ Supabase 仅作为 Django 直连的托管 PostgreSQL，不是浏览器数据访�
 | manual/assisted 首版，adaptive_auto 后续，管理员覆盖可审计 | `task-batch-assignment`、`adaptive-consensus-routing` | 12 |
 | 管理员按钮计算不可变当前快照，实时仅运营轻指标 | `admin-audit-export` | 13 |
 | GuidanceEvent 仅向目标工人投递/展示并由其确认；微信/Upwork 可指导，但平台不提供回复线程、聊天或支付 | `admin-audit-export` | 13、15 |
-| 当前审计流未来原生重做，不运行任意论文脚本 | `prediction-assist`、`admin-audit-export` | 6、13 |
+| 当前审计流未来原生重做，不运行任意外部脚本 | `prediction-assist`、`admin-audit-export` | 6、13 |
 | 外部 A-line/Manhattan 不与 V1 耦合；未来是否适配由独立 change 决定 | `prediction-assist`、`platform-boundaries` | 6 |
 | 批次导出不等于 Final Gold；Dataset/Model Release 延后 | `admin-audit-export`、`platform-boundaries` | 13 |
 | 小团队备份基线，不做企业级热备 | `admin-audit-export` | 14 |
@@ -219,7 +219,7 @@ Supabase 仅作为 Django 直连的托管 PostgreSQL，不是浏览器数据访�
 - [在线画像形成自我强化路由] → 保存 uncertainty/support，批次内政策固定，保留跨难度探测与候选重放，首版只生成建议。
 - [Trap 重复暴露或结果驱动选 probe 污染校准] → 保存 exposure ledger，probe 只读取 Assignment 前冻结输入，重复暴露规则随 CalibrationPolicy 固定。
 - [Portal、Scope 和 eligibility 被混成同一真值] → canonical 只保存工人 physical observation，TaskAggregation 分组件，eligibility/closure 由版本化 policy 派生。
-- [POC wireframe 被误认为论文级几何验证] → 固定 `engine_version=poc-wireframe-v1` 与 `authority=informational`，提交事务忽略其成功或失败；正式 authority 必须经后续 amendment 和 golden 验证。
+- [POC wireframe 被误认为正式几何验证] → 固定 `engine_version=poc-wireframe-v1` 与 `authority=informational`，提交事务忽略其成功或失败；正式 authority 必须经后续 amendment 和 golden 验证。
 - [默认 3→5 增加标注成本] → 数值为批次配置，稳定即停；低风险批次可在证据支持下用新政策版本调整，不能无限追加。
 - [数据库 Job 队列发生积压] → 指标监控、幂等重试、advisory lock 和独立 worker；超过实测门槛再引入消息中间件。
 - [浏览器崩溃或多设备覆盖草稿] → 服务端 autosave + IndexedDB patch + 乐观并发 + 单工作区接管；冲突不自动 merge。
@@ -232,10 +232,10 @@ Supabase 仅作为 Django 直连的托管 PostgreSQL，不是浏览器数据访�
 
 1. 在独立仓库建立测试、开发环境和空数据库，不读取 HOHONET/LS 运行时。
 2. 先实现身份、领域模型、权限和不可变 ID 基础，再在首个 CurrentDraft/Revision 前完成 scope/portal canonical 合同；当前没有旧 AnnotationRevision 需要迁移或追溯改写。
-3. 以少量非论文生产数据完成 Manual 在线 POC 的浏览器、信息性 wireframe、Submission/Revision 验收；离线与 active time 可继续按后续切片补齐。
+3. 以少量非生产数据完成 Manual 在线 POC 的浏览器、信息性 wireframe、Submission/Revision 验收；离线与 active time 可继续按后续切片补齐。
 4. 增加 Prediction、component-level aggregation、PreScreen/Calibration、画像和 assisted routing，先 shadow 输出再允许管理员采用建议。
 5. 完成管理员 Snapshot、Audit、Export、备份恢复和全球访问试测后才宣布 V1 可用于新重标批次。
-6. 当前论文实验始终留在 Label Studio；不存在生产数据回填或双写迁移。
+6. 既有标注流程始终留在 Label Studio；不存在生产数据回填或双写迁移。
 
 回滚策略：应用版本可回退到仍兼容已扩展 schema 的前一版本；新 Revision、ActivityEvent、AuditEvent 和 Artifact 不删除。功能开关可关闭 Prediction、Consensus 建议或路由建议，但不得修改历史对象。破坏性 schema 收缩不在 V1 正常部署路径中。
 

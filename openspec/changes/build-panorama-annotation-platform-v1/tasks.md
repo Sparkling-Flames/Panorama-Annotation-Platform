@@ -80,7 +80,7 @@
 ## 7. 本地信息性预览与验证切片
 
 - [x] 7.1 【Red】为 2D DraftState→`poc-wireframe-v1` 只读预览、`authority=informational`、绑定 `state_sha` 且不回写 canonical 编写最小前端测试（`preview-validation`）。
-- [x] 7.2 【Green】使用现有浏览器能力实现无新增依赖的 POC wireframe；它不声明论文级几何质量，也不需要服务端渲染。
+- [x] 7.2 【Green】使用现有浏览器能力实现无新增依赖的 POC wireframe；它不声明正式几何质量，也不需要服务端渲染。
 - [x] 7.3 【Red】用假时钟测试 pointer move 不重建、pointerup/add/delete/order/Undo/Redo 后防抖刷新，以及旧 `state_sha` 结果被丢弃。
 - [x] 7.4 【Green】实现动作完成触发和取消/过期机制，只保留 POC 所需的最小状态机。
 - [x] 7.5 【Red】为 wireframe 成功、失败、缺失或伪造均不得改变 canonical 校验和提交结果编写 Draft/Revision 集成测试。

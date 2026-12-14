@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: POC wireframe 在工人设备本地派生且仅供参考
-POC SHALL 使用现有浏览器能力从当前内存中的 2D DraftState 本地生成 `poc-wireframe-v1`，不得为此增加专用渲染依赖或向应用服务器上传渲染任务。PreviewResult MUST 绑定 `state_sha`、`engine_version=poc-wireframe-v1` 和 `authority=informational`；预览必须只读，不能生成或修改 canonical 编辑，也不得宣称论文级几何质量。
+POC SHALL 使用现有浏览器能力从当前内存中的 2D DraftState 本地生成 `poc-wireframe-v1`，不得为此增加专用渲染依赖或向应用服务器上传渲染任务。PreviewResult MUST 绑定 `state_sha`、`engine_version=poc-wireframe-v1` 和 `authority=informational`；预览必须只读，不能生成或修改 canonical 编辑，也不得宣称正式几何质量。
 
 #### Scenario: 本地生成信息性 wireframe
 - **WHEN** 工人完成一次合法几何编辑且设备通过预检
@@ -41,7 +41,7 @@ POC 提交 SHALL 只依赖服务器端 canonical、Assignment、workspace、批�
 - **THEN** 界面明确显示预览不可用，且不得因此修改点位或拒绝正式提交
 
 ### Requirement: 正式 geometry authority 必须在 POC 后单独确认
-论文级 geometry engine、Manhattan/A-line 诊断及任何由其驱动的提交门槛不属于 V1。它们 MUST 等待专家工具和算法合同稳定，并通过未来独立 OpenSpec change 与代表性 golden 验证后才能启用；该 change 必须以当时真实合同重新定义适配和版本边界，不能把 V1 的休眠 AssistArtifact 当作既定外部 schema。正式实现仍不得从派生几何自动回写 canonical 点位；当前 change 的 POC wireframe authority 不得被静默升级。
+正式 geometry engine、Manhattan/A-line 诊断及任何由其驱动的提交门槛不属于 V1。它们 MUST 等待专家工具和算法合同稳定，并通过未来独立 OpenSpec change 与代表性 golden 验证后才能启用；该 change 必须以当时真实合同重新定义适配和版本边界，不能把 V1 的休眠 AssistArtifact 当作既定外部 schema。正式实现仍不得从派生几何自动回写 canonical 点位；当前 change 的 POC wireframe authority 不得被静默升级。
 
 #### Scenario: 请求把 POC wireframe 作为质量门槛
 - **WHEN** 尚未发布经确认和 golden 验证的正式 geometry engine

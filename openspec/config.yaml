@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  项目：Panorama Annotation Platform，一个与 HOHONET 论文实验主线物理隔离的轻量级全景标注平台。
+  项目：Panorama Annotation Platform，一个与 既有标注系统物理隔离的轻量级全景标注平台。
   当前阶段：Windows 离线版变更 `rebuild-offline-panorama-platform` 已获用户确认，按 TDD 实施阶段 1–2。旧 build-panorama-annotation-platform-v1 与 annotation-workspace-informational-3d 暂停，保留实施历史，均未验收、同步或归档。
   语言：需求、设计、任务和交付说明默认使用简体中文；规范关键词和代码标识可保留英文。
   治理：openspec/specs 是当前有效产品行为真源，openspec/changes 是待实施变更真源。ADR 只解释架构理由，不能覆盖 OpenSpec。

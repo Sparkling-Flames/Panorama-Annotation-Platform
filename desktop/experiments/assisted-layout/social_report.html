@@ -1235,8 +1235,8 @@
         if (!t || t.stage !== "partial" || !t.plan) return "";
         const missing = t.groups.filter((q) => !q.selected).sort((a, b) => b.support - a.support);
         return box(
-          `${title("回到论文 C13　/　同一幅全景，不同队伍", "四个主角全票，为什么还需要复核？")}
-   <p>论文里这张图选了 10 个人，E、F 两个局部转折各有 7 人支持。这次平台同图有 ${t.n} 人。主模拟中 ${t.selectedCount} 个入选角都是 ${Math.min(...t.support)} 票，另外两个最大的落选组有 ${missing[0].support} 和 ${missing[1].support} 票，均未达到 ${Math.ceil(t.n / 2)} 票。两次的队伍不同，这里没有给落选组套用论文中的角名。</p>
+          `${title("同一幅全景的候选转角", "四个主角全票，为什么还需要复核？")}
+   <p>同图有 ${t.n} 人。主模拟中 ${t.selectedCount} 个入选角都是 ${Math.min(...t.support)} 票，另外两个最大的落选组有 ${missing[0].support} 和 ${missing[1].support} 票，均未达到 ${Math.ceil(t.n / 2)} 票。</p>
    <p>选中的诊断候选只有 ${t.plan.whole} 人逐角相容且整圈结构相同，未达到 ${t.quota} 人。拿走一人后，${t.people.filter((p) => p.removal?.afterCount === 5).length} 次重算从四角变为五角。保留角组、落选点与分歧，交给人复核。</p>
    <div class="choices">${pick("查看同图的 23 人记录", t.image)}${filter("查看未形成整圈多数的图", "partial")}</div>`,
           "block",
@@ -2164,7 +2164,7 @@
     <p><a href="https://dare.uva.nl/id/daaea4bf-2db8-4ca0-8aed-d7b9a395caeb" target="_blank" rel="noopener">Endriss，AAMAS 2018</a> 区分个人判断约束与集体结果的可行性约束。这里允许人提交不同画法，整间候选须满足同一组几何条件。</p>
     <p><a href="https://ijcai.org/proceedings/2011/58" target="_blank" rel="noopener">Lu 与 Boutilier，IJCAI 2011</a> 在偏好信息不完整时使用最小最大遗憾。本实验把不确定性具体化为每个点对的两种解释，先计算每人的最大遗憾，再按人等权。</p>
     <p><a href="https://openaccess.thecvf.com/content_cvpr_2018/papers/Zou_LayoutNet_Reconstructing_the_CVPR_2018_paper.pdf#page=4" target="_blank" rel="noopener">LayoutNet，CVPR 2018</a> 提供了全景布局与几何约束联合处理的例子。这里的输入是可反查的多人点对和投票。</p>
-    <p>原有结构规则依据用户 CSCW 稿件正文与补充材料 C13，并用桌面版首稿筛选和几何检查重放。早期实验已查看过两批建筑，本轮全部按探索性分析解释。相关指标不是真人意见调查。</p>`,
+    <p>使用桌面版首稿筛选和几何检查重放。早期实验已查看过两批建筑，本轮全部按探索性分析解释。相关指标不是真人意见调查。</p>`,
       "block",
     )}${files()}</div>`;
       }
