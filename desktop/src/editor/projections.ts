@@ -10,10 +10,10 @@ import {
   type Point3,
 } from "../geometry/index.ts";
 import { CLOSURE_EVIDENCE, type Preview, type Ring, type UV } from "../model.ts";
-import { normalize, wallAxis } from "../geometry/axes.ts";
+import { degrees, normalize, wallAxis } from "../geometry/axes.ts";
 import { distance, EPS } from "../geometry/projection.ts";
 import { turn } from "../geometry/validation.ts";
-import { compareFit, degrees } from "./fitComparison.ts";
+import { compareFit } from "./fitComparison.ts";
 import { unfold } from "./viewport.ts";
 
 type Wall = { id: string; a: Point3; b: Point3 };

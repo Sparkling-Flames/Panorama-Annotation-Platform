@@ -1,12 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { basename, join } from "node:path";
-import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { readPackage } from "../src/media/index.ts";
 import {
   button as b,
   startApp,
+  clean,
+  createProject,
+  beginAllocation,
+  issueTasks,
+  importResults,
   drawPairs,
   visiblePhoto,
   beginTask,
@@ -14,7 +19,6 @@ import {
   exportResult,
 } from "./windows.mjs";
 
-const clean = (page) => page.locator(".veil.busy").waitFor({ state: "hidden", timeout: 90000 });
 const scenes = JSON.parse(
   readFileSync(process.env.PANO_SPACES || "samples/spaces.local.json", "utf8").replace(
     /^\uFEFF/,
@@ -22,15 +26,9 @@ const scenes = JSON.parse(
   ),
 );
 
-async function assign(owner, root, scene, mode, codes) {
+async function assign(owner, root, scene, mode, code) {
   const page = owner.page;
-  const modal = page.getByRole("dialog");
-  await owner.pick(scene.image);
-  await b(page, "导入全景").first().click();
-  await clean(page);
-  await page.getByText(basename(scene.image), { exact: true }).first().waitFor();
-  await b(page, "分配任务").click();
-  await modal.getByLabel("参与者代号").fill(codes);
+  const modal = await beginAllocation(owner, [scene.image], [code]);
   await b(modal, mode).click();
   for (const [i, { label, anchor }] of scene.targets.entries()) {
     if (i > 1) await b(modal, "增加候选范围").click();
@@ -42,13 +40,7 @@ async function assign(owner, root, scene, mode, codes) {
   }
   if (process.env.PANO_CAPTURE) await page.locator(".toast").waitFor({ state: "hidden" });
   await owner.capture(mode === "门洞分房" ? "define" : "candidates");
-  await owner.pick(root);
-  await b(modal, "生成个人任务包").click();
-  await clean(page);
-  await modal.waitFor({ state: "hidden" });
-  const packs = readdirSync(root)
-    .filter((n) => n.endsWith(".panotask"))
-    .map((n) => join(root, n));
+  const packs = await issueTasks(owner, root, [code]);
   const first = readPackage(packs[0]);
   assert.equal(first.images.size, 1);
   assert.deepEqual(
@@ -60,11 +52,7 @@ async function assign(owner, root, scene, mode, codes) {
 
 async function projectFor(root) {
   const owner = await startApp("PanoProject", root, 1440, 900);
-  await owner.pick(join(root, "实景演练.panoproj"));
-  await b(owner.page, "新建项目").click();
-  await owner.page.getByLabel("项目名称").fill("房间范围复核 · 脚本演练");
-  await b(owner.page, "创建并保存").click();
-  await clean(owner.page);
+  await createProject(owner, join(root, "实景演练.panoproj"), "房间范围复核 · 脚本演练");
   return owner;
 }
 
@@ -148,9 +136,7 @@ test("DR2–4 实景门槛先 B 后 A，两室联看、独立回件及项目复�
   assert.equal(both.items[0].revisions[0].ring.closure.evidence, "inferred");
   assert.notDeepEqual(both.items[0].revisions[0].ring, both.items[1].revisions[0].ring);
   const p = owner.page;
-  await owner.pick(out);
-  await b(p, "导入结果").click();
-  await clean(p);
+  await importResults(owner, out);
   assert.equal(await b(p, "查看答卷").count(), 2);
   await b(p, "查看答卷").first().click();
   await visiblePhoto(p);
@@ -211,9 +197,7 @@ test("DR1 同一实景三个候选，重叠范围逐圈作答，身份各异", {
     items.map((r) => r.revisions[0].ring.pairs.length),
     [s.a.length, s.b.length, s.c.length],
   );
-  await owner.pick(out);
-  await b(owner.page, "导入结果").click();
-  await clean(owner.page);
+  await importResults(owner, out);
   assert.equal(await b(owner.page, "查看答卷").count(), 3);
   await b(owner.page, "多人复核").click();
   await owner.page.getByText("仅对照个人答卷", { exact: true }).waitFor();

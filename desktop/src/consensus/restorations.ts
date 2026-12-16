@@ -4,7 +4,7 @@ import { isVirtual } from "../geometry/index.ts";
 
 // Only a single omitted turn bracketed by the same physical wall endpoints.
 export function restorations(c: Comparison) {
-  const options: { member: Member; after: number; label: string; ring: Ring }[] = [];
+  const options: { id: string; member: Member; after: number; label: string; ring: Ring }[] = [];
   const base = c.ring;
   if (!base) return options;
   const known = new Map<string, Map<number, string>>();
@@ -40,6 +40,7 @@ export function restorations(c: Comparison) {
         bottom: { ...pair.bottom, id: g.id + "-bottom" },
       });
       options.push({
+        id: g.id,
         member,
         after,
         label: "C" + (index + 1) + " · " + member.participantId,

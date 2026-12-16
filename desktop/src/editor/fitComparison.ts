@@ -1,15 +1,11 @@
 import type { Preview, Ring } from "../model.ts";
 import { hasEdge, isVirtual, project, protectedPair, type Point3 } from "../geometry/index.ts";
 import { cornerAngle } from "../geometry/displacement.ts";
-import { wallDeviation } from "../geometry/axes.ts";
+import { degrees, wallDeviation } from "../geometry/axes.ts";
 import { EPS, distance } from "../geometry/projection.ts";
 
 export function edgeName(ring: Ring, i: number) {
   return i + 1 + "–" + (((i + 1) % ring.pairs.length) + 1);
-}
-
-export function degrees(angle: number) {
-  return (angle * 180) / Math.PI;
 }
 
 // Directions repeat every quarter turn. Never re-estimate the axes from the output.

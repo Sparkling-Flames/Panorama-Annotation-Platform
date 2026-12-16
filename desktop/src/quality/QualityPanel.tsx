@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, FileDown, ScanSearch, X } from "lucide-react";
 import type { Row } from "../contracts.ts";
+import { algorithm } from "../consensus/index.ts";
 import type { Lang } from "../model.ts";
 import type { Project } from "../project/model.ts";
 import type { Text } from "../ui/common.tsx";
@@ -45,12 +46,14 @@ function useQuality(project: Project) {
 }
 
 const signals = {
+  unlinked: (g: QualityGroup) => g.unlinked > 0,
+  weak: (g: QualityGroup) => g.weak > 0,
   changed: (g: QualityGroup) => g.changed > 0,
   different: (g: QualityGroup) => g.counts.length > 1,
   split: (g: QualityGroup) => g.split > 0,
   ambiguous: (g: QualityGroup) => g.ambiguous > 0,
-  failed: (g: QualityGroup) => g.people.length >= 3 && !g.corners,
-  small: (g: QualityGroup) => g.people.length < 3,
+  failed: (g: QualityGroup) => g.people.length >= algorithm.minimumPeople && !g.corners,
+  small: (g: QualityGroup) => g.people.length < algorithm.minimumPeople,
 };
 type Signal = keyof typeof signals;
 const empty: QualityGroup[] = [];
@@ -71,6 +74,8 @@ export function QualityPanel({ project, rows, t, lang, inspect, study, download 
   const label = methodOptions(t);
   const purposeName = (x: string) => (x === "trial" ? t("试标", "Trial") : t("正式", "Formal"));
   const options: Record<Signal, string> = {
+    unlinked: t("有墙段无人直连", "No direct support"),
+    weak: t("直连不足全组一半", "Under half direct support"),
     changed: t("移除一人有变化", "Sensitive to one omission"),
     different: t("个人角数不同", "Corner counts differ"),
     split: t("墙段有中间角", "Intervening corners"),
@@ -295,18 +300,21 @@ export function QualityPanel({ project, rows, t, lang, inspect, study, download 
                     <span>
                       {g.corners
                         ? g.corners + t(" 角", " corners")
-                        : g.people.length < 3
+                        : signals.small(g)
                           ? t("人数不足", "Too few")
                           : t("未成环", "No ring")}
                     </span>
                     <span className={g.changed ? "qr-change" : ""}>
-                      {g.people.length < 4 ? "—" : g.changed + " / " + g.people.length}
+                      {g.people.length <= algorithm.minimumPeople
+                        ? "—"
+                        : g.changed + " / " + g.people.length}
                     </span>
                   </button>
                 ))}
               </div>
               <GroupDetail
                 key={current.taskId}
+                study={() => study(current.taskId)}
                 group={current}
                 name={name(current)}
                 highlight={person}

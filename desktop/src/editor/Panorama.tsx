@@ -554,7 +554,7 @@ export function Panorama(props: CanvasProps) {
 
 function Loupe(props: CanvasProps & { pointer: UV | null; snapped: Handle | null; width: number }) {
   const { add, half, selection, snapped, room, proposal } = props;
-  const layer = snapped ? proposal : room;
+  const layer = snapped || props.onCeiling ? proposal : room;
   const active = layer?.ring.pairs.find((p) => p.id === selection?.id);
   const point =
     (add ? (props.pointer ?? half) : active?.[selection?.part === "top" ? "top" : "bottom"]) ??
@@ -579,6 +579,8 @@ function Loupe(props: CanvasProps & { pointer: UV | null; snapped: Handle | null
         onClick={(e) => {
           if (!photo.ready || props.readOnly) return;
           const { x, y } = pointIn(e.currentTarget, e);
+          // The crosshair can sit between CSS pixels on a scaled display.
+          if (props.onCeiling && Math.abs(y - pos.y) < 1) return;
           const world = toWorld(frame, x, y);
           if (!world) return;
           if (add) props.onClickAt(world);

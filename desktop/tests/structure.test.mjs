@@ -7,6 +7,7 @@ import { scenes } from "../scripts/scenes.mjs";
 import {
   button as b,
   startApp,
+  clean,
   visiblePhoto,
   beginTask,
   cleanup,
@@ -15,6 +16,7 @@ import {
 } from "./windows.mjs";
 import { ProjectFile } from "../src/storage/project.ts";
 import { project } from "../src/geometry/index.ts";
+import { checkStructure } from "./oracle.mjs";
 
 const oblique = scenes.oblique.points;
 const alcove = scenes.alcove.points;
@@ -25,7 +27,6 @@ async function draw(page, points) {
   await b(page, "重新打开").waitFor();
 }
 const saved = (page) => page.getByText("本机已保存", { exact: true }).waitFor();
-const clean = (page) => page.locator(".veil.busy").waitFor({ state: "hidden", timeout: 90000 });
 async function finalize(page, note) {
   await b(page, "检查并定稿").click();
   const modal = page.getByRole("dialog");
@@ -209,6 +210,8 @@ test(
       assert.deepEqual(a.ring.pairs[index], preview.input.pairs[index]);
     }
     assert.equal(c.ring.pairs.length, alcove.length);
+    checkStructure(preview.input, a.ring);
+    checkStructure(c.previews[1].input, c.ring);
     assert.deepEqual(
       c.previews.map((p) => p.actions),
       [

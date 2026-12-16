@@ -1,4 +1,5 @@
 import { ArrowUpRight, Layers } from "lucide-react";
+import { algorithm } from "../consensus/index.ts";
 import type { Lang } from "../model.ts";
 import type { Text } from "../ui/common.tsx";
 import { thumbnail } from "../ui/bridge.ts";
@@ -12,11 +13,12 @@ type Props = {
   name: string;
   highlight: string;
   open: (recordId?: string) => void;
+  study: () => void;
   t: Text;
   lang: Lang;
 };
 
-export function GroupDetail({ group: g, name, highlight, open, t, lang }: Props) {
+export function GroupDetail({ group: g, name, highlight, open, study, t, lang }: Props) {
   const n = g.people.length;
   const people = highlight
     ? g.people.toSorted(
@@ -57,6 +59,17 @@ export function GroupDetail({ group: g, name, highlight, open, t, lang }: Props)
         </small>
       </div>
       {!!notes.length && <div className="qr-note">{notes.join(" · ")}</div>}
+      {!!g.corners && (!!g.weak || !!g.split) && (
+        <button className="link" onClick={study}>
+          {t("查看争议墙段", "Inspect disputed walls")}
+          {g.weak > 0 &&
+            t(
+              ` · ${g.weak} 段直连不足一半，其中 ${g.unlinked} 段无人直连`,
+              ` · ${g.weak} under half, ${g.unlinked} with none`,
+            )}
+          <ArrowUpRight size={14} />
+        </button>
+      )}
       <div className="qr-caption">
         <b>{t("与其余人对照", "Compared with peers")}</b>
         <small>
@@ -119,8 +132,8 @@ export function GroupDetail({ group: g, name, highlight, open, t, lang }: Props)
           </div>
           <p>
             {t(
-              "点击首稿查看对照。* 表示排除该人后，闭环状态或角数变化。少于 3 名同伴不计算 IoU。",
-              "Open a submission to compare. * Ring status or count changed. IoU requires at least 3 peers.",
+              `点击首稿查看对照。* 表示排除该人后，闭环状态或角数变化。少于 ${algorithm.minimumPeople} 名同伴不计算 IoU。`,
+              `Open a submission to compare. * Ring status or count changed. IoU requires at least ${algorithm.minimumPeople} peers.`,
             )}
           </p>
         </>

@@ -8,6 +8,7 @@ import { median } from "../core/statistics.ts";
 import type { Adjustment, Comparison, Corner, Filter, Member, Wall } from "./types.ts";
 
 export type * from "./types.ts";
+export { algorithm };
 
 function aggregate(id: string, members: Member[], N: number): Corner {
   const scores = members.map((m) => members.reduce((sum, p) => sum + distance(m, p, true), 0));
@@ -170,8 +171,8 @@ function assemble(team: Team, groups: Corner[], adjustments?: Adjustment[]): Com
       issue(
         "participants",
         [],
-        "有效人数不足三人，仅对照个人答卷。",
-        "Fewer than three eligible replies. Individual comparison only.",
+        `有效人数不足 ${algorithm.minimumPeople} 人，仅对照个人答卷。`,
+        `Fewer than ${algorithm.minimumPeople} eligible replies. Individual comparison only.`,
       ),
     );
     return c;

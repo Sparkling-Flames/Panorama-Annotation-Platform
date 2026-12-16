@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronRight, DraftingCompass, Eye, Layers, LocateFixed } from "lucide-react";
-import { largestShift } from "../geometry/index.ts";
+import { largestShift, project, unproject } from "../geometry/index.ts";
 import type { FitOptions, Preview } from "../model.ts";
-import { compareFit, degrees } from "./fitComparison.ts";
+import { compareFit } from "./fitComparison.ts";
+import { degrees } from "../geometry/axes.ts";
 import { labels, Tool, type Common } from "./shared.tsx";
 import "./fit.css";
-import { heightAt, medianHeight, topShifts } from "../geometry/level.ts";
+import { ceilingLimit, heightAt, medianHeight, topShifts } from "../geometry/level.ts";
 import { Pixel } from "./Pixel.tsx";
 
 type Props = Pick<Common, "lang" | "selection" | "onSelect"> & {
@@ -281,6 +282,7 @@ function PlanReview({ lang, selection, onSelect, width, preview, actions }: Prop
 
 function LevelReview({ lang, selection, onSelect, height, preview, actions }: Props) {
   const t = labels(lang);
+  const topForm = useId();
   const level = preview.options.level!;
   const moves = topShifts(preview.input, preview.output, height);
   const h = medianHeight(preview.input);
@@ -289,6 +291,9 @@ function LevelReview({ lang, selection, onSelect, height, preview, actions }: Pr
     preview.input.pairs.findIndex((p) => p.id === selection?.id),
   );
   const anchor = preview.input.pairs[i];
+  const limit = ceilingLimit(preview.input);
+  const { x, z } = project(anchor)!;
+  const minY = Math.max(0.01, unproject(x, z, limit).top.v * height);
   const useTop = (v: number) => {
     const height = heightAt(anchor, v);
     if (height) actions?.request({ level: { from: level.from, height } });
@@ -303,14 +308,21 @@ function LevelReview({ lang, selection, onSelect, height, preview, actions }: Pr
         {t("相机高度 = 1", "Camera = 1")}
       </div>
       {actions && (
-        <div className="pe-location">
+        <form
+          id={topForm}
+          className="pe-location"
+          onSubmit={(e) => {
+            e.preventDefault();
+            actions.adopt();
+          }}
+        >
           <span>{t("墙顶 ", "Top ") + (i + 1)} · Y</span>
           <Pixel
-            key={anchor.id}
+            key={level.height}
             label={t("墙顶 Y", "Top Y")}
             size={height}
             value={preview.output.pairs[i].top.v}
-            min={0.01}
+            min={minY}
             max={height / 2 - 0.01}
             commit={useTop}
           />
@@ -319,19 +331,19 @@ function LevelReview({ lang, selection, onSelect, height, preview, actions }: Pr
           <Tool
             label={t("以此墙顶为准", "Use this top")}
             hint={t("沿用该角规整后的墙顶高度", "Match the fitted top at this corner")}
-            disabled={anchor.top.v >= 0.5}
+            disabled={anchor.top.v >= 0.5 || anchor.top.v * height < minY}
             onClick={() => useTop(anchor.top.v)}
           >
             {t("以此墙顶为准", "Use this top")}
           </Tool>
-        </div>
+        </form>
       )}
       {actions && (
         <input
           type="range"
           aria-label={t("目标层高", "Target height")}
           min={Math.min(level.height, Math.max(1.001, Math.floor(h * 650) / 1000))}
-          max={Math.max(level.height, 1.2, h * 1.35)}
+          max={Math.min(limit, Math.max(level.height, 1.2, h * 1.35))}
           step="0.001"
           value={level.height}
           onChange={(e) => actions.request({ level: { ...level, height: e.target.valueAsNumber } })}
@@ -359,9 +371,9 @@ function LevelReview({ lang, selection, onSelect, height, preview, actions }: Pr
           <Tool label={t("放弃建议", "Discard")} onClick={actions.close}>
             {t("取消", "Cancel")}
           </Tool>
-          <Tool label={t("采用层高", "Apply height")} kind="pe-primary" onClick={actions.adopt}>
+          <button type="submit" form={topForm} className="pe-tool pe-primary">
             {t("采用层高", "Apply height")}
-          </Tool>
+          </button>
         </div>
       )}
     </div>

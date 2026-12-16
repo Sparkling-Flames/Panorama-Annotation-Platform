@@ -5,6 +5,7 @@ import type { Job } from "../contracts.ts";
 import type { Ring } from "../model.ts";
 import { addPair, closeRing } from "../editor/editing.ts";
 import { ReferenceEditor } from "./ReferenceEditor.tsx";
+import { measuredRoom } from "../../tests/editor.tsx";
 
 const job: Job = {
   id: "assignment",
@@ -24,6 +25,37 @@ const job: Job = {
 };
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 mockViewport();
+
+test("RV14 专家在纯手工组的共识副本规整、调高并独立撤销", () => {
+  const source = structuredClone(measuredRoom);
+  source.id = "consensus";
+  for (const pair of source.pairs) pair.top.source = pair.bottom.source = "consensus";
+  const original = structuredClone(source);
+  const apply = vi.fn();
+  render(
+    <ReferenceEditor
+      lang="zh"
+      job={{ ...job, space: undefined, assist: false }}
+      value={source}
+      allowFit
+      onChange={apply}
+      onCancel={vi.fn()}
+    />,
+  );
+  fireEvent.load(screen.getByTestId("panorama").querySelector("image")!);
+  const click = (name: string) => fireEvent.click(button(name));
+  click("整圈拉直预览");
+  expect(button("使用此轮廓").disabled).toBe(true);
+  click("采用建议");
+  click("统一层高");
+  click("采用层高");
+  click("撤销");
+  click("使用此轮廓");
+  const [ring, drawing] = apply.mock.calls[0];
+  expect(drawing.previews[1].actions.at(-1)).toBe("undone");
+  expect(ring).toEqual(drawing.previews[0].output);
+  expect(source).toEqual(original);
+});
 
 test("RV5: expert edits stay in a copy until a closed, confirmed outline with no half pair is used", () => {
   const original = closeRing(

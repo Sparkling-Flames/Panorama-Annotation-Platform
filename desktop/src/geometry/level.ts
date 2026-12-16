@@ -1,7 +1,7 @@
 import type { Pair, Preview, Ring } from "../model.ts";
 import { wallDeviation } from "./axes.ts";
 import { adjust } from "./fit.ts";
-import { project, unproject } from "./projection.ts";
+import { EPS, project, unproject } from "./projection.ts";
 import { validateRing } from "./validation.ts";
 import { median } from "../core/statistics.ts";
 
@@ -41,6 +41,12 @@ export function topShifts(input: Ring, output: Ring, imageHeight: number) {
 export function heightAt(pair: Pair, v: number) {
   if (v <= 0 || v >= 0.5) return;
   return project({ ...pair, top: { ...pair.top, v } })?.h;
+}
+
+// The nearest corner reaches the projection limit first when the ceiling rises.
+export function ceilingLimit(ring: Ring) {
+  const nearest = ring.pairs.reduce((a, b) => (a.bottom.v > b.bottom.v ? a : b));
+  return heightAt(nearest, EPS + Number.EPSILON)!;
 }
 
 // Always derive the ceiling from the same fitted floor, never from the last slider tick.

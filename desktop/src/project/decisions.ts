@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { adjust, compare, wall, type Comparison, type Filter } from "../consensus/index.ts";
 import { FORMAT, RELEASE, type Row } from "../contracts.ts";
-import { checkRing } from "../validation/drawing.ts";
+import { checkOrigins, checkPreviews, checkRing } from "../validation/drawing.ts";
 import {
   check,
   counter,
@@ -13,6 +13,7 @@ import {
 } from "../validation/fields.ts";
 import { atReview, frameAtSave, type Decision, type Project, type ReviewPlan } from "./model.ts";
 import { rows } from "./rows.ts";
+import { methodsByTask } from "./method.ts";
 import { teamChanges } from "../consensus/selection.ts";
 import { restorations } from "../consensus/restorations.ts";
 
@@ -57,9 +58,10 @@ function basisRing({ expert, algorithm, adjusted }: Decision) {
   return algorithm.inputs.find((i) => i.recordId === expert.basis)?.ring;
 }
 
-function checkExpert(decision: Decision) {
+function checkExpert(decision: Decision, mode: "save" | "replay") {
   const { expert, algorithm } = decision;
-  shape(expert, "reviewer reason basis reference state restored", "expert");
+  shape(expert, "reviewer reason basis reference state restored previews", "expert");
+  let inherited;
   if (expert.restored !== undefined) {
     const { recordId, pairId } = shape<NonNullable<ReviewPlan["restored"]>>(
       expert.restored,
@@ -72,19 +74,25 @@ function checkExpert(decision: Decision) {
         : expert.basis === "adjusted"
           ? decision.adjusted
           : undefined;
-    check(
-      expert.state !== "open" &&
-        c &&
-        restorations(c).some(
-          ({ member }) => member.recordId === recordId && member.pair.id === pairId,
-        ),
-      "restored",
-    );
+    const option =
+      c &&
+      restorations(c).find(
+        ({ member }) => member.recordId === recordId && member.pair.id === pairId,
+      );
+    check(expert.state !== "open" && option, "restored");
+    inherited = option.ring.pairs[option.after + 1];
+    // Older records may describe an insertion later undone. Keep them readable.
+    if (mode === "save")
+      check(
+        expert.reference?.pairs.some((p) => p.id === option.id),
+        "restored",
+        "恢复的角已移除，请重新选择来源 / Restored corner is absent",
+      );
   }
   check(participantCode(expert.reviewer), "reviewer", "请填写复核人代号 / Enter a reviewer code");
   check(text(expert.reason), "reason", "请说明复核依据 / Give a reason");
   if (expert.state === "open") {
-    check(!expert.basis && !expert.reference, "expert");
+    check(!expert.basis && !expert.reference && !expert.previews, "expert");
     return;
   }
   const basis = basisRing(decision);
@@ -96,6 +104,20 @@ function checkExpert(decision: Decision) {
     "请选取有效的参考来源 / Select a valid source",
   );
   checkRing(expert.reference, true, true, "reference", algorithm.space, true);
+  if (expert.previews !== undefined) {
+    check(expert.basis === "algorithm" || expert.basis === "adjusted", "expert.basis");
+    const { previews, reference: ring } = expert;
+    checkPreviews(
+      { ring, previews },
+      true,
+      "expert",
+      undefined,
+      algorithm.space,
+      !algorithm.space,
+      true,
+    );
+    checkOrigins(ring, previews, inherited);
+  }
 }
 
 function replayRows(project: Project, frame: Decision["frame"], assetId: string) {
@@ -129,10 +151,11 @@ export function decide(project: Project, request: ReviewPlan): Decision {
       basis,
       reference,
       restored: request.restored,
+      previews: request.previews,
       state: request.finalize === true ? "final" : basis ? "reference" : "open",
     },
   };
-  checkExpert(decision);
+  checkExpert(decision, "save");
   return decisionData(decision);
 }
 
@@ -178,7 +201,7 @@ export function checkDecisions(project: Project) {
     }
     for (const w of d.inspected)
       check(isDeepStrictEqual(wall(d.adjusted ?? base, w.a, w.b), w), "review.inspected");
-    checkExpert(d);
+    checkExpert(d, "replay");
   }
 }
 
@@ -193,6 +216,9 @@ export function exportFinal(project: Project, reviewId?: string) {
   const asset = project.assets.find((a) => a.id === c.assetId)!;
   const person = c.inputs.find((i) => i.recordId === expert.basis);
   const changes = teamChanges(c, rows(project));
+  const reviewed = replayRows(project, d.frame, c.assetId).filter(
+    (r) => r.task.taskId === c.taskId,
+  );
   return {
     format: "panorama-expert-final",
     version: 1,
@@ -204,6 +230,7 @@ export function exportFinal(project: Project, reviewId?: string) {
     reason: expert.reason,
     image: { id: asset.id, name: asset.name, width: asset.width, height: asset.height },
     taskId: c.taskId,
+    annotationMethod: methodsByTask(reviewed).get(c.taskId) ?? "unknown",
     space: c.space,
     policy: c.policy,
     source: {
@@ -213,6 +240,7 @@ export function exportFinal(project: Project, reviewId?: string) {
       revisionId: person?.revisionId,
       edited: !isDeepStrictEqual(expert.reference, basisRing(d)),
       restored: expert.restored,
+      expertPreviews: expert.previews,
     },
     inputsChanged: changes.people.length > 0,
     newRecords: changes.newRecords,

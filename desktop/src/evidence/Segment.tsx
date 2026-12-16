@@ -3,21 +3,37 @@ import { Bookmark, Check, Undo2 } from "lucide-react";
 import { wall, type Adjustment, type Comparison } from "../consensus/index.ts";
 import type { Lang } from "../model.ts";
 import type { Text } from "../ui/common.tsx";
+import { GeometryCheck } from "./GeometryCheck.tsx";
 
 type Props = {
   c: Comparison;
+  disputes: Comparison["walls"];
+  width: number;
   t: Text;
   lang: Lang;
   person: string;
   selection: string[];
   pins: [string, string][];
-  pick: (ids: string[]) => void;
+  pick: (ids: string[], member?: string) => void;
   show: (person: string) => void;
   edit?: (change?: Adjustment) => void;
   pin?: (pairs: [string, string][]) => void;
 };
 
-export function Segment({ c, t, lang, person, selection, pins, pick, show, edit, pin }: Props) {
+export function Segment({
+  c,
+  disputes,
+  width,
+  t,
+  lang,
+  person,
+  selection,
+  pins,
+  pick,
+  show,
+  edit,
+  pin,
+}: Props) {
   const [a, b] = selection;
   const label = (id: string) => "C" + (1 + c.groups.findIndex((g) => g.id === id));
   const left = c.groups.find((g) => g.id === a);
@@ -35,6 +51,7 @@ export function Segment({ c, t, lang, person, selection, pins, pick, show, edit,
     direct: t("实体直连", "Direct"),
   };
   const eligible = which ? new Set(link?.[which]) : null;
+  const selected = disputes.findIndex((w) => (w.a === a && w.b === b) || (w.b === a && w.a === b));
   const pinned = pins.some((pair) => pair.includes(a) && pair.includes(b));
   const kind = {
     direct: t("实体直连", "Direct"),
@@ -46,6 +63,17 @@ export function Segment({ c, t, lang, person, selection, pins, pick, show, edit,
   };
   return (
     <aside className="ev-detail">
+      {!person && c.ring && (
+        <GeometryCheck
+          c={c}
+          width={width}
+          t={t}
+          pick={(ids, member) => {
+            match(undefined);
+            pick(ids, member);
+          }}
+        />
+      )}
       <div className="ev-line">
         <h3>{t("墙段证据", "Wall evidence")}</h3>
         {edit && !!c.adjustments?.length && (
@@ -62,6 +90,37 @@ export function Segment({ c, t, lang, person, selection, pins, pick, show, edit,
       ))}
       {c.groups.length > 0 && (
         <>
+          {!!disputes.length && (
+            <label className="ev-disputes">
+              {t("争议实体墙", "Disputed walls")} · {disputes.length}
+              <select
+                className="field"
+                aria-label={t("定位争议墙段", "Locate disputed wall")}
+                value={selected}
+                onChange={(e) => {
+                  const w = disputes[Number(e.target.value)];
+                  match(undefined);
+                  show("");
+                  pick([w.a, w.b]);
+                }}
+              >
+                <option disabled value={-1}>
+                  {t("选择墙段", "Choose a wall")}
+                </option>
+                {disputes.map((w, i) => (
+                  <option key={w.a} value={i}>
+                    {label(w.a)}–{label(w.b)} ·{" "}
+                    {w.direct.length
+                      ? t(`直连 ${w.direct.length}/${c.N}`, `Direct ${w.direct.length}/${c.N}`)
+                      : t("无人直连", "No direct votes")}
+                    {" · "}
+                    {t("中间有角 ", "Extra turn ")}
+                    {w.people.filter((p) => p.kind === "intervening").length}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="ev-endpoints">
             {["A", "B"].map((slot, i) => (
               <label key={slot}>

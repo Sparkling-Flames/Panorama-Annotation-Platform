@@ -1,12 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { mockViewport } from "../../tests/viewport.ts";
 import { Perspective } from "./Perspective.tsx";
-import { surfaces } from "./projections.ts";
+import { drawingSurfaces, surfaces } from "./projections.ts";
+import { addPair } from "./editing.ts";
+import { spaceRows } from "../../tests/rows.ts";
 
-mockViewport(20);
+mockViewport(200);
 
-test("ED9 warns beside the surface reading only while depth is shown", () => {
+beforeEach(() => {
   vi.stubGlobal(
     "Image",
     class {
@@ -29,19 +31,43 @@ test("ED9 warns beside the surface reading only while depth is shown", () => {
     createImageData: () => ({ data: new Uint8ClampedArray(8) }),
     putImageData: vi.fn(),
   } as unknown as CanvasRenderingContext2D);
-  render(
-    <Perspective
-      lang="zh"
-      src="photo"
-      depth="depth"
-      room={surfaces({ id: "room", closed: false, pairs: [] })}
-      selection={null}
-      sameX={false}
-      onSelect={vi.fn()}
-      onDragging={vi.fn()}
-      field={vi.fn()}
-    />,
-  );
+});
+
+function controls() {
+  return {
+    lang: "zh" as const,
+    src: "photo",
+    selection: null,
+    sameX: false,
+    onSelect: vi.fn(),
+    onDragging: vi.fn(),
+    field: vi.fn(),
+  };
+}
+
+test("DR3 透视拖动门框端点时，未确认的门槛仍不连墙", () => {
+  const space = spaceRows("A", "doorway", [0.2, 0.4])[0].task.space!;
+  const first = addPair({ id: "a", closed: false, pairs: [] }, { u: 0.475, v: 0.45 }, 0.55);
+  const room = drawingSurfaces(addPair(first, { u: 0.525, v: 0.45 }, 0.55), space);
+  const move = vi.fn();
+  render(<Perspective {...controls()} room={room} anchors={[space]} move={move} />);
+  const svg = screen.getByLabelText("局部透视");
+  svg.setPointerCapture = vi.fn();
+  const point = svg.querySelector("circle")!;
+  const clientX = Number(point.getAttribute("cx")),
+    clientY = Number(point.getAttribute("cy"));
+  const drag = { isPrimary: true, pointerId: 1, button: 0, clientX, clientY };
+  fireEvent.pointerDown(svg, drag);
+  fireEvent.pointerMove(svg, { ...drag, clientX: clientX + 5 });
+  expect(point.getAttribute("cx")).not.toBe(String(clientX));
+  expect(svg.querySelector("path")!.getAttribute("d")!.match(/M/g)).toHaveLength(2);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(move).not.toHaveBeenCalled();
+});
+
+test("ED9 warns beside the surface reading only while depth is shown", () => {
+  const room = surfaces({ id: "room", closed: false, pairs: [] });
+  render(<Perspective {...controls()} room={room} depth="depth" />);
   const toggle = screen.getByLabelText("深度参考");
   const output = screen.getByRole("status");
   expect(output.textContent).not.toContain("门洞");

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, Diamond, Layers2, Minus, Plus } from "lucide-react";
 import type { Comparison, Corner, Input } from "../consensus/types.ts";
 import type { Lang, Pair, UV } from "../model.ts";
@@ -11,6 +11,7 @@ import { media } from "../ui/bridge.ts";
 
 type Props = {
   comparison: Comparison;
+  focus?: { member?: string };
   a?: string;
   b?: string;
   person?: string;
@@ -353,6 +354,19 @@ function Scene(props: Props) {
   const marker = group
     ? marks.find((m) => m.group?.id === group.id)
     : (marks[individualIndex] ?? marks[0]);
+  const target = marker?.pair;
+  useEffect(() => {
+    if (!target) return;
+    if (props.focus?.member) {
+      setOriginal(false);
+      setLevel(1);
+    }
+    setView((old) =>
+      old.zoom > 1
+        ? { zoom: old.zoom, u: target.top.u, v: (target.top.v + target.bottom.v) / 2 }
+        : old,
+    );
+  }, [target, props.focus]);
   const samples: Sample[] = marker
     ? input
       ? [{ participantId: input.participantId, pair: marker.pair }]
@@ -362,18 +376,13 @@ function Scene(props: Props) {
   const contributors = overlay.length
     ? overlay
     : samples.map((p) => outlines.get(p.participantId)!);
-  const active = samples.some((m) => m.participantId === hovered) ? hovered : "";
+  const highlightMember = hovered || (!input && !original && props.focus?.member);
+  const active = samples.find((m) => m.participantId === highlightMember)?.participantId ?? "";
   const choose = (m: Mark) => {
     if (m.group) {
       setInspect("");
       onCorner(m.group.id);
     } else setIndex(m.index ?? 0);
-    if (view.zoom > 1)
-      setView({
-        zoom: view.zoom,
-        u: m.pair.top.u,
-        v: (m.pair.top.v + m.pair.bottom.v) / 2,
-      });
   };
   const title = input
     ? input.participantId

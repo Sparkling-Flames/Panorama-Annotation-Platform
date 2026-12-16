@@ -1,6 +1,6 @@
 {
   "name": "panorama-layout-offline",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -13,9 +13,13 @@
     "release": "npm run package && npm run example && npm run example:spaces",
     "guide": "node scripts/guide.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --test-concurrency=3 \"src/**/*.test.ts\" tests/packaging.test.mjs && vitest run --pool=threads",
+    "test": "node tests/run.mjs",
+    "test:win": "node tests/run.mjs --windows",
     "test:portable": "node --test tests/portable.test.mjs",
-    "test:release": "node --test --test-concurrency=1 tests/portable.test.mjs tests/readonly.test.mjs tests/manual.test.mjs tests/flow.test.mjs tests/structure.test.mjs tests/closing.test.mjs tests/preview.test.mjs tests/spaces.test.mjs tests/group.test.mjs"
+    "test:e2e": "node tests/run.mjs --windows review",
+    "test:report": "node tests/run.mjs --report",
+    "test:history": "node --test tests/history.test.mjs",
+    "test:release": "node tests/run.mjs --windows"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "7.0.0",

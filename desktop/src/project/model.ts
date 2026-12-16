@@ -1,6 +1,6 @@
 import type { Adjustment, Comparison, Filter, Wall } from "../consensus/types.ts";
 import type { Asset, Manifest, Receipt, ResponseItem } from "../contracts.ts";
-import type { Ring } from "../model.ts";
+import type { Preview, Ring } from "../model.ts";
 
 export type GroundTruth = {
   source: string;
@@ -57,6 +57,7 @@ export type ReviewPlan = {
   finalize?: boolean;
   restored?: { recordId: string; pairId: string };
   reference?: Ring;
+  previews?: Preview[];
 };
 
 export type Decision = {
@@ -67,7 +68,10 @@ export type Decision = {
   algorithm: Comparison;
   adjusted?: Comparison;
   inspected: Wall[];
-  expert: Pick<ReviewPlan, "reviewer" | "reason" | "basis" | "reference" | "restored"> & {
+  expert: Pick<
+    ReviewPlan,
+    "reviewer" | "reason" | "basis" | "reference" | "restored" | "previews"
+  > & {
     state: "open" | "reference" | "final";
   };
 };

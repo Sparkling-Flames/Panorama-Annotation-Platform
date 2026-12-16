@@ -6,18 +6,26 @@ import path from "node:path";
 import { _electron as electron } from "playwright";
 import { PNG } from "pngjs";
 import { ProjectFile } from "../src/storage/project.ts";
-import { button, cleanup, startApp } from "./windows.mjs";
+import { appDir, button, cleanup, startApp, checkRuntime } from "./windows.mjs";
 
 test("EX2 多行素材卡片可滚动到末图，缩略图和名称不被压扁", async (t) => {
   const root = mkdtempSync(path.join(tmpdir(), "PanoGrid-"));
   let owner;
   t.after(() => cleanup(root, owner));
   const file = path.join(root, "gallery.panoproj");
-  const image = path.join(root, "room.png");
-  writeFileSync(image, PNG.sync.write(new PNG({ width: 256, height: 128 })));
+  // The expected image is keyed by its file name, independent of card order.
+  const swatches = new Map();
+  for (let i = 0; i < 36; i++) {
+    const rgb = [32 + 36 * (i % 6), 32 + 36 * Math.floor(i / 6), 164];
+    const image = new PNG({ width: 256, height: 128 });
+    for (let k = 0; k < image.data.length; k += 4) image.data.set([...rgb, 255], k);
+    const name = "room-" + String(i).padStart(2, "0") + ".png";
+    writeFileSync(path.join(root, name), PNG.sync.write(image));
+    swatches.set(name, rgb);
+  }
   const project = ProjectFile.create(file, "Gallery");
   try {
-    project.addImages(Array(36).fill(image));
+    project.addImages([...swatches.keys()].map((name) => path.join(root, name)));
   } finally {
     project.close();
   }
@@ -26,8 +34,26 @@ test("EX2 多行素材卡片可滚动到末图，缩略图和名称不被压扁"
   await button(owner.page, "打开项目").click();
   const cards = owner.page.locator(".pano-card");
   await cards.nth(35).waitFor();
-  for (const card of [cards.first(), cards.last()]) {
+  assert.deepEqual((await cards.locator(".asset-caption b").allTextContents()).sort(), [
+    ...swatches.keys(),
+  ]);
+  for (const card of [cards.first(), cards.nth(17), cards.last()]) {
     await card.scrollIntoViewIfNeeded();
+    const caption = card.locator(".asset-caption b");
+    const name = await caption.textContent();
+    assert.ok(
+      await caption.evaluate((el) => el.clientHeight > 0 && el.scrollWidth <= el.clientWidth),
+      name + " 标题不可读",
+    );
+    const img = card.locator(".preview-media img");
+    await img.evaluate((el) => el.decode());
+    const { width, height, data } = PNG.sync.read(await img.screenshot());
+    assert.ok(height > 30 && Math.abs(width / height - 2) < 0.05, name + " 缩略图比例异常");
+    const center = 4 * (Math.floor(height / 2) * width + Math.floor(width / 2));
+    assert.ok(
+      swatches.get(name).every((v, i) => Math.abs(data[center + i] - v) < 12),
+      name + " 缩略图与素材不符",
+    );
     assert.ok(
       await card.evaluate((el) => el.clientHeight >= el.scrollHeight),
       "素材卡片内容被裁切",
@@ -42,11 +68,7 @@ for (const [name, role, heading] of [
   ["PanoLabel", "worker", "打开任务包"],
 ]) {
   test("EX1 独立发行包首次离线启动 " + name, { timeout: 60000 }, async (t) => {
-    const executable = path.resolve(
-      process.env.PANO_APP_DIR || "dist/windows",
-      name,
-      name + ".exe",
-    );
+    const executable = path.resolve(appDir, name, name + ".exe");
     assert.ok(existsSync(executable), name + " 免安装程序尚未生成");
     const root = mkdtempSync(path.join(tmpdir(), "pano-smoke-"));
     let app;
@@ -70,6 +92,7 @@ for (const [name, role, heading] of [
     const page = await app.firstWindow();
     await page.waitForURL("pano://studio/index.html");
     await page.waitForLoadState("load");
+    await checkRuntime(app, name);
     const remote = [];
     page.on("request", (req) => {
       if (/^(https?|wss?):/.test(req.url())) remote.push(req.url());

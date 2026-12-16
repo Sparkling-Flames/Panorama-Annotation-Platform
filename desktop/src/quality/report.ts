@@ -1,5 +1,6 @@
 import type { Revision, Row } from "../contracts.ts";
 import { compare, type Comparison, type Input } from "../consensus/index.ts";
+import { disputedWalls, hasTurn } from "../consensus/disputes.ts";
 import { floorIoU } from "../geometry/floor.ts";
 import { project } from "../geometry/projection.ts";
 import type { Ring } from "../model.ts";
@@ -41,6 +42,7 @@ export function assessImage(image: Row[], reviews?: Project["reviews"]) {
     const { taskId, method, purpose, filter } = job;
     const issued = image.filter((r) => r.task.taskId === taskId);
     const group = compare(image, taskId, filter);
+    const disputes = disputedWalls(group);
     const people = group.inputs.map((input) => {
       const { participantId, assignmentId, recordId, revisionId, shown, accepted } = input;
       const row = byAssignment.get(assignmentId)!;
@@ -71,9 +73,9 @@ export function assessImage(image: Row[], reviews?: Project["reviews"]) {
       corners: group.ring?.pairs.length,
       issue: group.issues[0],
       ambiguous: group.groups.filter((g) => g.ambiguous).length,
-      split: group.walls.filter(
-        (w) => !w.virtual.length && w.people.some((p) => p.kind === "intervening"),
-      ).length,
+      unlinked: disputes.filter((w) => !w.direct.length).length,
+      weak: disputes.filter((w) => w.direct.length * 2 < group.N).length,
+      split: group.walls.filter((w) => !w.virtual.length && hasTurn(w)).length,
       changed: people.filter((p) => p.changed).length,
       counts: Array.from(
         Map.groupBy(people, (p) => p.corners),

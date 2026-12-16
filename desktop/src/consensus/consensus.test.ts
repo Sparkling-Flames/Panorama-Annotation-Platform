@@ -5,6 +5,7 @@ import { unproject, validateRing } from "../geometry/index.ts";
 import type { Row } from "../project/rows.ts";
 import { adjust, compare, wall, type Comparison } from "./index.ts";
 import { teamChanges } from "./selection.ts";
+import { disputedWalls } from "./disputes.ts";
 
 test("RV7 旧模型稿不与手工混投，历史 OOS 不能按手工计票", () => {
   const team = ["A", "B", "C"].map((person) => row(person));
@@ -277,6 +278,11 @@ test("RV4 even adjacent collective corners can have no direct segment in any rep
   assert.deepEqual(edge.direct, []);
   assert.ok(edge.people.every((p) => p.kind === "intervening"));
   assert.ok(c.walls.some((w) => !w.direct.length && w.both.length === 3));
+  const disputed = c.walls.find((w) => !w.direct.length)!;
+  const weak = { ...c.walls[1], direct: ["A"] };
+  const closure = { ...disputed, virtual: ["B"] };
+  assert.deepEqual(disputedWalls({ ...c, walls: [weak, closure, disputed] }), [disputed, weak]);
+  assert.deepEqual(disputedWalls({ ...c, ring: undefined }), []);
 });
 
 test("RV5 an independent edit splits and restores a group and cannot double-vote", () => {

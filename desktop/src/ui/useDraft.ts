@@ -23,7 +23,6 @@ export function useDraft(
       }, setState),
     [],
   );
-  const active = useRef(editing);
 
   function persist(change: Partial<Draft>) {
     if (!latest.current || !clock) return;
@@ -37,8 +36,7 @@ export function useDraft(
     persist(change);
   }
   function pause() {
-    if (!clock || !latest.current) return;
-    if (!clock.snapshot().sessions.at(-1)?.interrupted || !clock.running()) return;
+    if (!clock?.running()) return;
     clock.pause();
     persist({});
   }
@@ -46,14 +44,10 @@ export function useDraft(
     window.pano.dirty(halfPair || state.kind !== "saved");
   }, [state, halfPair]);
   useEffect(() => {
-    active.current = editing;
-    if (!editing) pause();
-  }, [editing]);
-  useEffect(() => {
     if (!clock) return;
+    if (!editing) return pause();
     function interactive(e: Event) {
       if (
-        active.current &&
         document.hasFocus() &&
         document.visibilityState === "visible" &&
         e.target instanceof Element &&
@@ -70,14 +64,13 @@ export function useDraft(
     window.addEventListener("blur", pause);
     document.addEventListener("visibilitychange", hidden);
     const timer = setInterval(() => {
-      if (!clock.running() || !active.current) return;
+      if (!clock.running()) return;
       if (!document.hasFocus() || document.hidden) {
         pause();
         return;
       }
       const was = latest.current?.effort.sessions.at(-1)?.activeMs;
-      clock.tick();
-      if (was !== clock.snapshot().sessions.at(-1)?.activeMs) persist({});
+      if (was !== clock.tick()) persist({});
     }, 5000);
     return () => {
       clearInterval(timer);
@@ -85,7 +78,7 @@ export function useDraft(
       window.removeEventListener("blur", pause);
       document.removeEventListener("visibilitychange", hidden);
     };
-  }, [clock]);
+  }, [clock, editing]);
   async function flush() {
     pause();
     await queue.flush();

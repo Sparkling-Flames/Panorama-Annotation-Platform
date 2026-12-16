@@ -55,8 +55,8 @@ function getJob(work: Work, id = work.selected) {
   if (!job) throw Error("没有这项分配 / Unknown assignment");
   return job;
 }
-function replace(work: Work, update: Partial<WorkItem>, id = work.selected): Work {
-  return { ...work, items: { ...work.items, [id]: { ...work.items[id], ...update } } };
+function replace(work: Work, update: Partial<WorkItem>): Work {
+  return { ...work, items: { ...work.items, [work.selected]: { ...current(work), ...update } } };
 }
 export function consent(work: Work): Work {
   if (work.consent) return work;
@@ -107,6 +107,9 @@ export function cancelRevision(work: Work) {
   if (!current(work).draft?.parentId) throw Error("不能丢弃初稿 / Cannot discard a first draft");
   return replace(work, { draft: null, skipped: false });
 }
+export function withSavedDraft(work: Work, draft: Draft): Work {
+  return replace(work, { draft, skipped: false });
+}
 export function saveDraft(work: Work, id: string, value: unknown): Work {
   const job = getJob(work, id);
   const draft = validateDraft(value, job, work.manifest.tasks);
@@ -120,7 +123,7 @@ export function saveDraft(work: Work, id: string, value: unknown): Work {
     draft.drawing.sequence < stored.drawing.sequence
   )
     throw Error("草稿已过期 / Stale edit");
-  return replace(work, { draft, skipped: false });
+  return withSavedDraft(work, draft);
 }
 export function finish(work: Work, special?: ReportInput) {
   const job = getJob(work);

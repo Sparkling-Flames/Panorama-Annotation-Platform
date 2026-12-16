@@ -5,7 +5,7 @@ import { ArrowLeft, FilePenLine } from "lucide-react";
 import type { Comparison } from "../consensus/types.ts";
 import type { Job } from "../contracts.ts";
 import { Editor } from "../editor/Editor.tsx";
-import type { Lang, Ring } from "../model.ts";
+import type { Drawing, Lang } from "../model.ts";
 import type { Decision, ReviewPlan } from "../project/model.ts";
 import { media } from "../ui/bridge.ts";
 import { Modal, type Text } from "../ui/common.tsx";
@@ -34,7 +34,7 @@ export function DecisionSheet({
   const [reviewer, setReviewer] = useState("");
   const [reason, setReason] = useState("");
   const [basis, choose] = useState(start?.basis ?? "");
-  const [copy, update] = useState<Ring>();
+  const [copy, update] = useState<Drawing>();
   const [restore, selectRestore] = useState("");
   const comparison = basis === "algorithm" ? original : basis === "adjusted" ? adjusted : undefined;
   const choices = useMemo(() => (comparison ? restorations(comparison) : []), [comparison]);
@@ -54,9 +54,13 @@ export function DecisionSheet({
     })),
   ].filter((v) => v.ring);
   const source = options.find((o) => o.id === basis);
-  const reference = copy ?? restored?.ring ?? source?.ring;
+  const reference = copy?.ring ?? restored?.ring ?? source?.ring;
   const issue = reference && validateRing(reference)[0];
   const blocked = !!issue || !reviewer.trim() || !reason.trim();
+  function resetCopy() {
+    selectRestore("");
+    update(undefined);
+  }
   function save(finalize: boolean) {
     submit({
       taskId: job.taskId,
@@ -66,6 +70,7 @@ export function DecisionSheet({
       adjustments: adjusted?.adjustments ?? [],
       inspected,
       ...(basis && { basis, reference }),
+      ...(copy?.previews.length && { previews: copy.previews }),
       ...(finalize && { finalize: true }),
       ...(restored && {
         restored: { recordId: restored.member.recordId, pairId: restored.member.pair.id },
@@ -80,8 +85,12 @@ export function DecisionSheet({
           value={reference}
           lang={lang}
           onCancel={() => edit(false)}
-          onChange={(ring) => {
-            if (JSON.stringify(ring) !== JSON.stringify(reference)) update(ring);
+          draft={copy}
+          allowFit={!!comparison}
+          onChange={(ring, drawing) => {
+            if (restored && !ring.pairs.some((p) => p.id === restored.id)) selectRestore("");
+            if (drawing.previews.length || JSON.stringify(ring) !== JSON.stringify(reference))
+              update(drawing);
             edit(false);
           }}
         />
@@ -116,10 +125,14 @@ export function DecisionSheet({
       <div className={reference ? "ev-decision" : ""}>
         {reference && source?.ring && (
           <FinalPreview
-            key={basis}
+            key={basis + ":" + restore}
+            restored={
+              restored && comparison?.inputs.find((i) => i.recordId === restored.member.recordId)
+            }
             job={job}
             t={t}
             original={original}
+            comparison={comparison}
             source={source.ring}
             label={source.label}
             value={reference}
@@ -154,8 +167,7 @@ export function DecisionSheet({
               disabled={!!copy}
               onChange={(e) => {
                 choose(e.target.value);
-                selectRestore("");
-                update(undefined);
+                resetCopy();
               }}
             >
               <option value="">{t("暂时未决 · 仅留证据", "Unresolved · Keep evidence")}</option>
@@ -200,7 +212,7 @@ export function DecisionSheet({
             </button>
           )}
           {copy && (
-            <button className="link" onClick={() => update(undefined)}>
+            <button className="link" onClick={resetCopy}>
               {t("放弃副本修改，恢复来源", "Discard edits and restore source")}
             </button>
           )}

@@ -226,14 +226,15 @@ export function TeamList({
   options?: () => void;
 }) {
   const condition = c.filter.assist;
+  const groupView = c.N >= c.algorithm.minimumPeople;
   const [mode, groupBy] = useState("structure");
   const grouped = useMemo(() => {
-    if (c.N < 3 || mode === "person") return [{ people: c.inputs, uncertain: false }];
+    if (!groupView || mode === "person") return [{ people: c.inputs, uncertain: false }];
     if (mode === "structure") return structures(c);
     return [...Map.groupBy(c.inputs, (p) => p.ring.pairs.length).values()]
       .sort((a, b) => a[0].ring.pairs.length - b[0].ring.pairs.length)
       .map((people) => ({ people, uncertain: false }));
-  }, [c, mode]);
+  }, [c, groupView, mode]);
   const counted = new Set(c.inputs.map((i) => i.participantId));
   const outside = new Set(c.excluded.map((i) => i.participantId).filter((id) => !counted.has(id)));
   return (
@@ -268,7 +269,7 @@ export function TeamList({
                   : t("采用过", "Accepted"))}
         </span>
         {c.filter.reason && <p>{c.filter.reason}</p>}
-        {c.N >= 3 && (
+        {groupView && (
           <select
             className="field ev-group-by"
             aria-label={t("首稿分组", "Group submissions")}
@@ -282,7 +283,7 @@ export function TeamList({
         )}
       </div>
       <div className="ev-people">
-        {c.N >= 3 && (
+        {groupView && (
           <button className="ev-team-all" aria-pressed={!person} onClick={() => onPerson("")}>
             {t("汇总视图", "Group view")} · {c.groups.filter((g) => g.selected).length}{" "}
             {t("角入选", "selected")}
@@ -290,7 +291,7 @@ export function TeamList({
         )}
         {grouped.map(({ people, uncertain }, i) => (
           <div key={i}>
-            {c.N >= 3 && mode !== "person" && (
+            {groupView && mode !== "person" && (
               <div className="ev-pattern">
                 {mode === "structure" && (
                   <div title={t("示例首稿", "Sample submission") + " · " + people[0].participantId}>
@@ -348,7 +349,7 @@ export function TeamList({
             ))}
           </div>
         ))}
-        <details open={c.N < 3 && !!c.excluded.length}>
+        <details open={!groupView && !!c.excluded.length}>
           <summary>
             {t("未纳入", "Excluded")} · {outside.size} {t("人", "people")} / {c.excluded.length}{" "}
             {t("项", "items")}

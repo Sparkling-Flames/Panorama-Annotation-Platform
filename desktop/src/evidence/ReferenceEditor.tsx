@@ -3,6 +3,7 @@ import { Check, Copy, X } from "lucide-react";
 import type { Job } from "../contracts.ts";
 import type { Drawing, Lang, Ring } from "../model.ts";
 import { Editor } from "../editor/Editor.tsx";
+import { pending } from "../core/history.ts";
 import { labels } from "../editor/shared.tsx";
 import { validateRing } from "../geometry/index.ts";
 import { missingClosure, targetLabel } from "../spaces.ts";
@@ -13,27 +14,42 @@ type Props = {
   job: Job;
   lang: Lang;
   value: Ring;
+  draft?: Drawing;
+  allowFit?: boolean;
   onCancel: () => void;
-  onChange: (next: Ring) => void;
+  onChange: (next: Ring, drawing: Drawing) => void;
 };
 
-export function ReferenceEditor({ job, lang, value, onCancel, onChange }: Props) {
+export function ReferenceEditor({
+  job,
+  lang,
+  value,
+  draft,
+  allowFit = false,
+  onCancel,
+  onChange,
+}: Props) {
   const t = labels(lang);
   const [busy, setBusy] = useState(false);
-  const [drawing, setDrawing] = useState<Drawing>(() => ({
-    ring: structuredClone(value),
-    sequence: 0,
-    past: [],
-    future: [],
-    previews: [],
-  }));
+  const [drawing, setDrawing] = useState<Drawing>(
+    () =>
+      draft ?? {
+        ring: structuredClone(value),
+        sequence: 0,
+        past: [],
+        future: [],
+        previews: [],
+      },
+  );
   const { ring } = drawing;
   const problem = useMemo(() => validateRing(ring)[0], [ring]);
   const warning = busy
     ? t("请先完成或取消当前操作。", "Finish or cancel the current edit first.")
-    : missingClosure(ring, job.space)
-      ? t("请先标明封口和依据。", "Confirm the opening and its evidence first.")
-      : problem?.[lang];
+    : pending(drawing)
+      ? t("请先采用或放弃建议。", "Apply or dismiss the preview first.")
+      : missingClosure(ring, job.space)
+        ? t("请先标明封口和依据。", "Confirm the opening and its evidence first.")
+        : problem?.[lang];
   const target = targetLabel(job);
   return (
     <section className="reference-editor" aria-label={t("专家副本", "Expert copy")}>
@@ -61,7 +77,7 @@ export function ReferenceEditor({ job, lang, value, onCancel, onChange }: Props)
             type="button"
             className="btn primary"
             disabled={!!warning}
-            onClick={() => onChange(ring)}
+            onClick={() => onChange(ring, drawing)}
           >
             <Check />
             {t("使用此轮廓", "Use this outline")}
@@ -74,7 +90,8 @@ export function ReferenceEditor({ job, lang, value, onCancel, onChange }: Props)
         height={job.media.height}
         lang={lang}
         space={job.space}
-        assist={false}
+        assist={allowFit}
+        level={allowFit && !job.space}
         value={drawing}
         onBusy={setBusy}
         onChange={setDrawing}

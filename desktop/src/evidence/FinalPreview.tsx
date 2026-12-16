@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Comparison } from "../consensus/types.ts";
+import { expertGaps } from "./geometry.ts";
 import type { Job } from "../contracts.ts";
 import { FULL } from "../editor/viewport.ts";
 import type { Ring } from "../model.ts";
@@ -11,6 +12,8 @@ export function FinalPreview({
   job,
   t,
   original,
+  comparison,
+  restored,
   source,
   label,
   value,
@@ -19,6 +22,8 @@ export function FinalPreview({
   job: Job;
   t: Text;
   original: Comparison;
+  comparison?: Comparison;
+  restored?: Comparison["inputs"][number];
   source: Ring;
   label: string;
   value: Ring;
@@ -27,7 +32,8 @@ export function FinalPreview({
   const [view, setView] = useState(FULL);
   const [before, setBefore] = useState(false);
   const [solo, setSolo] = useState(false);
-  const base = before ? source : original.ring;
+  const [showMember, toggleMember] = useState(false);
+  const base = showMember && restored ? restored.ring : before ? source : original.ring;
   const layers = useMemo(
     () => [
       ...(base && !solo ? [{ ...outline(base), layer: "consensus" }] : []),
@@ -35,6 +41,21 @@ export function FinalPreview({
     ],
     [base, value, solo],
   );
+  const gaps = useMemo(
+    () => comparison && expertGaps(original, comparison, value, job.media.width),
+    [original, comparison, value, job.media.width],
+  );
+  const describe = (g: NonNullable<typeof gaps>["submitted"]) =>
+    g
+      ? [
+          g.px.toFixed(1) + " px",
+          t("角 ", "Corner ") + g.corner,
+          g.part === "top" ? t("上端", "top") : t("下端", "bottom"),
+          g.person,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "—";
   const individual = original.inputs.find((i) => i.recordId === record);
   const extra = original.groups.filter(
     (g) => !g.selected && g.members.some((m) => m.recordId === record),
@@ -60,14 +81,29 @@ export function FinalPreview({
         {base && (
           <label className="check">
             <input type="checkbox" checked={!solo} onChange={() => setSolo(!solo)} />
-            {before
-              ? t("蓝色 · 修改前", "Blue · Before")
-              : t("蓝色 · 算法共识", "Blue · Consensus")}{" "}
+            {showMember && restored
+              ? t("蓝色 · 首稿 ", "Blue · Submission ") + restored.participantId
+              : before
+                ? t("蓝色 · 修改前", "Blue · Before")
+                : t("蓝色 · 算法共识", "Blue · Consensus")}{" "}
             {base.pairs.length} {t("角", "corners")}
           </label>
         )}
       </div>
-      {source !== value && (
+      {restored && (
+        <button
+          className="link"
+          onClick={() => {
+            toggleMember(!showMember);
+            setSolo(false);
+          }}
+        >
+          {showMember
+            ? t("返回轮廓对比", "Back to comparison")
+            : t("对照落选角原稿 · ", "Compare restored source · ") + restored.participantId}
+        </button>
+      )}
+      {source !== value && !showMember && (
         <button
           className="link"
           onClick={() => {
@@ -81,6 +117,19 @@ export function FinalPreview({
         </button>
       )}
       {!original.ring && <p>{t("本组无有效算法轮廓。", "No valid algorithm outline.")}</p>}
+      {gaps && (
+        <div className="tip">
+          {t("距原共识最大位移", "Max shift from consensus")}　{describe(gaps.consensus)}
+          <br />
+          {t("距首稿最大点差", "Max gap to submissions")}　{describe(gaps.submitted)}
+          {gaps.matched < value.pairs.length && (
+            <div>
+              {t("首稿仅比较明确对应的角", "Unambiguous matches only")} · {gaps.matched}/
+              {value.pairs.length}
+            </div>
+          )}
+        </div>
+      )}
       {individual && (
         <div className="tip warn">
           {t(

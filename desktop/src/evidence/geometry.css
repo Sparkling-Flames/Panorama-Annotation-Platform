@@ -1,0 +1,49 @@
+.ev-geo {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.ev-geo .ev-line {
+  width: 100%;
+  min-height: 30px;
+  padding: 0 4px;
+  gap: 4px;
+}
+.ev-geo button,
+.ev-geo summary {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  border-radius: 5px;
+  padding: 5px 4px;
+  color: var(--accent);
+}
+.ev-geo button.ev-line {
+  color: var(--ink);
+}
+.ev-geo button span {
+  color: var(--accent);
+}
+.ev-geo button:hover,
+.ev-geo summary:hover {
+  background: var(--tint);
+}
+.ev-geo small {
+  display: block;
+  text-align: right;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ev-geo details small {
+  text-align: left;
+  padding: 4px;
+}
+.ev-geo-row {
+  display: grid;
+  grid-template-columns: 0.85fr 1fr 1.2fr 1fr;
+  align-items: center;
+  text-align: center;
+  border-top: 1px solid var(--border);
+  min-height: 28px;
+}

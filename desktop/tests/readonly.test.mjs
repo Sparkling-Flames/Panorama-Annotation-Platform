@@ -13,7 +13,15 @@ import {
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import { scenes } from "../scripts/scenes.mjs";
-import { button, startApp, drawPairs, unpackExample, beginTask, exportResult } from "./windows.mjs";
+import {
+  appDir,
+  button,
+  startApp,
+  drawPairs,
+  unpackExample,
+  beginTask,
+  exportResult,
+} from "./windows.mjs";
 
 function powershell(script, env = {}) {
   return execFileSync(
@@ -81,7 +89,7 @@ test(
     $user.User.Value
   `);
     assert.match(sid, /^S-1-[0-9-]+$/);
-    const install = resolve(process.env.PANO_APP_DIR || "dist/windows");
+    const install = resolve(appDir);
     const root = mkdtempSync(join(tmpdir(), "PanoReadOnly-"));
     const source = join(root, "distribution");
     let locked = false;

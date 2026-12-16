@@ -238,7 +238,16 @@ export class ProjectFile {
   }
 
   snapshot(path: string) {
+    this.verifyMedia();
     this.store.snapshot(path);
+  }
+
+  // Before rotating a backup, validate any immutable blobs not yet read this session.
+  verifyMedia() {
+    for (const asset of this.state.assets) {
+      if (!this.verified.has(asset.id)) this.bytes(asset);
+      if (asset.depth && !this.verified.has(asset.depth.id)) this.bytes(asset.depth);
+    }
   }
 
   private bytes(media: Media) {

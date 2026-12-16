@@ -6,6 +6,7 @@ import type {
   Endpoint,
   FitHistory,
   FitOptions,
+  Pair,
   Preview,
   Ring,
   Snapshot,
@@ -218,6 +219,7 @@ export function checkPreviews(
   sequence?: number,
   space?: Space,
   levelEnabled = false,
+  derived = false,
 ) {
   check(blockedFits === undefined || (assist && counter(blockedFits)), parent + ".blockedFits");
   const path = parent + ".previews";
@@ -240,8 +242,8 @@ export function checkPreviews(
     );
     previous = p.sequence;
     check(Number.isFinite(p.angle), at + ".angle");
-    checkRing(p.input, assist, true, at + ".input", space);
-    checkRing(p.output, assist, true, at + ".output", space);
+    checkRing(p.input, assist, true, at + ".input", space, derived);
+    checkRing(p.output, assist, true, at + ".output", space, derived);
     check(p.input.id === ring.id, at + ".input.id");
     for (const q of p.input.pairs) {
       const prior = origins.get(q.id);
@@ -338,8 +340,13 @@ export function checkPreviews(
 
 // Only current endpoints still labelled "assist" need a matching accepted
 // observation. A later manual move may change one endpoint independently.
-export function checkOrigins(ring: Ring, previews: Preview[]) {
+export function checkOrigins(ring: Ring, previews: Preview[], inherited?: Pair) {
   const accepted = new Map<string, Endpoint>();
+  // A restored turn may already contain points fitted by its original author.
+  if (inherited) {
+    for (const point of [inherited.top, inherited.bottom])
+      if (point.source === "assist") accepted.set(point.id, point);
+  }
   for (const p of previews) {
     const action = p.actions.at(-1);
     if (action !== "accepted" && action !== "redone") continue;

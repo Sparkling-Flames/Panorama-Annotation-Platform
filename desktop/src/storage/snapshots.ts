@@ -65,7 +65,12 @@ export type Usage = ReturnType<typeof storage>;
 export function restoreCopy(source: string, dest: string) {
   copyFileSync(source, dest, constants.COPYFILE_EXCL);
   try {
-    ProjectFile.open(dest).close();
+    const copy = ProjectFile.open(dest);
+    try {
+      copy.verifyMedia();
+    } finally {
+      copy.close();
+    }
   } catch (error) {
     rmSync(dest, { force: true });
     throw error;

@@ -328,9 +328,13 @@ export function PreviewPane({
           />
         )}
         {openedModel && (
-          <div className="pe-three-slot" hidden={tab !== "model"}>
-            <ModelPane {...common} {...replay} readOnly={readOnly} previewId={previewId} />
-          </div>
+          <ModelPane
+            {...common}
+            {...replay}
+            visible={tab === "model"}
+            readOnly={readOnly}
+            previewId={previewId}
+          />
         )}
       </div>
       <div className="pe-assumption">

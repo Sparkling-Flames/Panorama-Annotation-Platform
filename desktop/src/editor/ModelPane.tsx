@@ -20,8 +20,9 @@ export function ModelPane({
   companion,
   selection,
   readOnly,
+  visible,
   previewId,
-}: Common & { readOnly: boolean; previewId?: string }) {
+}: Common & { readOnly: boolean; visible: boolean; previewId?: string }) {
   const t = labels(lang);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<ReturnType<typeof createScene> | null>(null);
@@ -59,16 +60,17 @@ export function ModelPane({
     }
   }, [src, retry]);
   useLayoutEffect(() => {
+    if (!visible) return;
     try {
       scene.current?.update({ room, proposal, companion, selection, mode, comparison });
     } catch {
       setProblem("webgl");
     }
-  }, [room, proposal, companion, mode, selection, comparison, retry, src]);
+  }, [visible, room, proposal, companion, mode, selection, comparison, retry, src]);
   const unavailable = problem && problem !== "texture";
   const texturedError = problem === "texture" && mode === "texture";
   return (
-    <div className="pe-model">
+    <div className="pe-model" hidden={!visible}>
       <canvas key={retry} ref={canvas} aria-label={t("房间三维模型", "3D room")} />
       {unavailable ? (
         <div className="pe-failure">

@@ -2,6 +2,7 @@ import type { Ring } from "../model.ts";
 import { EPS, distance, isVirtual, project, wrap, type Plan } from "./projection.ts";
 
 const quarter = Math.PI / 2;
+export const degrees = (angle: number) => (angle * 180) / Math.PI;
 export const normalize = (angle: number) => (wrap(angle / quarter + 0.5) - 0.5) * quarter;
 
 // Unsigned distance in radians to the nearer of the two perpendicular axes.

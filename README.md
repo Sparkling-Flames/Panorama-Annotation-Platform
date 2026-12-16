@@ -2,7 +2,7 @@
 
 PanoLayout 是一款 Windows 离线工具，用于在 360° 室内全景图上绘制房间轮廓、比较多人标注并保存专家定稿。无需账号或服务器，任务和结果通过文件传递。
 
-在照片上从墙顶拖到墙脚，就能标出一个墙角。画完后，可以在俯视图和三维视图里检查轮廓。如果有人画出了柜边的一段短墙，有人把它连成了直线，复核者可以点选这段墙，逐份查看原始落点和支持人数。
+柜边的一段短墙，有人会画出两个转角，有人会直接连成直线。为了让每个人先按照片做判断，新任务从空白全景开始。标注者从墙顶拖到墙脚，逐角画出轮廓，再决定是否采用几何建议。复核者可以点选有分歧的墙段，逐份查看原始落点和支持人数。
 
 ## 下载
 
@@ -13,7 +13,7 @@ PanoLayout 是一款 Windows 离线工具，用于在 360° 室内全景图上�
 | <img src="desktop/src/ui/icons/PanoLabel.svg" width="36" alt=""> [下载标注端](https://github.com/jw-Zhang04/Panorama-Annotation-Platform/releases/download/v1.0.0/PanoLabel-v1.0.0-win-x64.zip) | 领取个人任务，绘制墙角，交回结果 | [标注端说明](desktop/help/worker.txt) |
 | <img src="desktop/src/ui/icons/PanoProject.svg" width="36" alt=""> [下载管理端](https://github.com/jw-Zhang04/Panorama-Annotation-Platform/releases/download/v1.0.0/PanoProject-v1.0.0-win-x64.zip) | 分发任务，对照原图、个人稿与共识，复核定稿 | [管理端说明](desktop/help/project.txt) |
 
-程序未签名。请从发布页下载，全部解压后保留完整目录。自己体验全流程请下载两端。升级前备份项目和进度，两端使用同一版本。
+程序未签名。请从发布页下载，全部解压后保留完整目录。升级前备份项目和进度，两端使用同一版本。表中手册随源码更新，下载版的操作说明见各自目录中的 `README.txt`。
 
 ## 第一次使用
 
@@ -47,6 +47,13 @@ PanoLayout 是一款 Windows 离线工具，用于在 360° 室内全景图上�
 
 用管理端打开最初发包的项目，点「导入结果」，选择收到的 `.panoresult`。在素材卡片点「按图对照」，可切换个人稿、共识与自行导入的原始参考布局（GT）。GT 只作对照，既不随任务包下发，也不参与共识计算。
 
+| 文件 | 谁来保管 |
+| --- | --- |
+| `.panoproj` 项目 | 负责人保管，用同一项目收回结果 |
+| `.panotask` 任务包 | 负责人按人发放，标注者保留原包以便恢复 |
+| `.panoresult` 结果 | 标注者导出，交回负责人 |
+| `.panobackup` 进度副本 | 标注者自留，换机时配合原任务包恢复 |
+
 ## 关键功能
 
 ### 先画墙角，再决定是否规整
@@ -67,6 +74,12 @@ PanoLayout 是一款 Windows 离线工具，用于在 360° 室内全景图上�
 
 复核者可按角数或结构比较不同画法，选个人稿或共识作为起点。可以直接采纳，也可以修改副本。填写复核人和依据后，点「保存为专家定稿」，再从「复核版本」中点「导出本版定稿」保存 JSON。原答、共识和 GT 都会保留。
 
+### 核对无人直连的墙段
+
+在「质量复核」筛选「有墙段无人直连」，点击「查看争议墙段」。如果大家都在两端之间画了转角，就逐份查看这些转折，再决定是否恢复落选角。选择恢复点对后可叠加对应的个人首稿。
+
+点「编辑共识」可以在专家副本上预览规整，切到 3D 比较前后效果。单室整圈规整采用后可独立调整层高。点「使用此轮廓」，核对相对原共识与首稿的最大端点差，再保存定稿。专家操作单独记录。
+
 ## 常见问题
 
 **为什么没有规整或调高按钮？** 先看任务说明。纯手工任务不提供规整，旧包沿用发包时的权限。统一层高仅适用于开启该功能的单室任务。只预览未采用、局部调整、有锁定角或采用后又手改了点位，都不能直接调高。
@@ -75,8 +88,12 @@ PanoLayout 是一款 Windows 离线工具，用于在 360° 室内全景图上�
 
 ## 开发与许可
 
+自动化测试按画角、几何辅助、标注端、项目管理、多空间、多人复核和系统功能分组。在 `desktop/` 运行 `npm.cmd test -- review` 即可检查复核逻辑与界面组件。构建 Windows 双端后，可用 `node tests/run.mjs --ci` 在合成图上演练六人独立标注、逆序回收与共识追溯，无需下载实景数据。实图全流程与离线报告见[验证指南](desktop/README.md#选择验证范围)。
+
 [本地构建与测试](desktop/README.md) · [离线版设计](openspec/changes/rebuild-offline-panorama-platform/design.md) · [任务包格式](openspec/changes/rebuild-offline-panorama-platform/specs/offline-task-exchange/spec.md) · [复核规则](openspec/changes/rebuild-offline-panorama-platform/specs/structural-review/spec.md)
 
-桌面端源码位于 [desktop](desktop/)，可单独构建标注端和管理端。
+桌面端源码位于 [desktop](desktop/)。如需使用带深度的全景图，见[深度参考与数据兼容性](desktop/DEPTH.md)。
 
 自有代码和配套软件文档采用 [MIT](LICENSE) 许可，版权归 Jiawei Zhang。全景照片、标注结果及其他外部素材不在授权范围内。[第三方组件](THIRD_PARTY_NOTICES.md)沿用各自许可。
+
+分发时请保留程序目录中的 `PanoLayout-LICENSE.txt`、Electron 的 `LICENSE`、`LICENSES.chromium.html` 和 `THIRD-PARTY.txt`。

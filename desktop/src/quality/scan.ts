@@ -1,5 +1,5 @@
 import { RELEASE, type Row } from "../contracts.ts";
-import { algorithm } from "../consensus/matching.ts";
+import { algorithm } from "../consensus/index.ts";
 import type { Project } from "../project/model.ts";
 import { rows } from "../project/rows.ts";
 import { assessImage, summarizePeople, type QualityGroup } from "./report.ts";

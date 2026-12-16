@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PanoLayout · 自动化测试</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fb;color:#142442;font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+main,header>div{width:min(1060px,92vw);margin:auto}
+header{background:#122342;color:white;border-bottom:3px solid #3769ed}
+header>div,nav,section,.row{display:flex;align-items:center;gap:12px}
+header>div{height:66px;font-size:20px;font-weight:650}
+header small{font-size:13px;color:#c4d3ef;margin-left:auto;font-weight:400}
+main{padding:32px 0}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:-.5px}
+p{margin:0 0 16px;color:#576885}
+section{margin:24px 0;display:grid;grid-template-columns:repeat(4,1fr)}
+article,#list{background:white;border:1px solid #dce4f1;border-radius:12px;overflow:hidden}
+article{padding:16px 22px;color:#405476}
+strong{font-size:30px;display:block;color:#1b4fd1;font-variant-numeric:tabular-nums}
+nav{flex-wrap:wrap;margin:16px 0}
+button,input,select{font:inherit;padding:7px 12px;color:#304668;border-radius:7px;border:1px solid #d4deee;background:white}
+button,select{cursor:pointer}
+[aria-pressed=true]{background:#204eca;color:white;border-color:#204eca}
+input{flex:1;min-width:130px}
+.row{padding:13px 18px;border-bottom:1px solid #e5ebf5}
+.row:last-child{border:0}
+.row span{flex:1;overflow-wrap:anywhere}
+.row small{width:75px;color:#516583;font-variant-numeric:tabular-nums}
+.row small:last-child{text-align:right}
+b{font-size:13px;padding:3px 10px;border-radius:6px;background:#eff2f8;color:#526683}
+.passed{background:#deF6ef;color:#12644f}
+.failed{background:#ffebe5;color:#ab321a}
+footer{font-size:13px;margin:16px 0;color:#576885}
+@media(max-width:670px){section{grid-template-columns:1fr 1fr}article{padding:10px}nav{gap:5px}button{padding:5px 9px}.row{padding:10px;gap:6px}.row small{width:auto}.row{flex-wrap:wrap}.row span{min-width:65%;order:-1;flex-basis:100%}}
+</style>
+<header><div><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#3365ef" rx="8"/><path d="M5 10 16 5 27 10 16 16 5 10V22L16 28 27 22V10 M16 16V28" fill="none" stroke="white" stroke-width="1.7"/></svg>PanoLayout<small id="build"></small></div></header>
+<main>
+<h1>自动化测试</h1>
+<p id="scope"></p>
+<section id="totals"></section>
+<nav id="filters" aria-label="测试筛选">
+<select aria-label="测试结果"><option value="">全部结果</option><option>通过</option><option>失败</option><option>跳过</option></select>
+<input type="search" placeholder="搜索用例或需求编号" aria-label="搜索用例">
+</nav>
+<div id="list" aria-live="polite"></div>
+<footer id="note"></footer>
+</main>
+<script>
+const {rows,version,time,groups,selected,programs}=/*RESULTS*/;
+const el=(tag,text,cls="")=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
+const get=id=>document.getElementById(id);
+get("build").textContent="源码 v"+version+" · "+new Date(time).toLocaleString("zh-CN",{hour12:false})+" · "+programs.map(p=>p.name+" EXE "+p.version+" / 资源 "+p.resource).join(" · ");
+get("scope").textContent="本次范围　"+selected.join(" · ");
+const statuses={passed:"通过",failed:"失败"};
+const label=r=>statuses[r.status]||"跳过";
+for (const name of ["用例总数","通过","失败","跳过"]){
+  const count=name==="用例总数"?rows.length:rows.filter(r=>label(r)===name).length;
+  const card=el("article",name);
+  card.append(el("strong",count));
+  get("totals").append(card);
+}
+const untested=groups.filter(g=>!selected.includes(g));
+get("note").textContent=(untested.length?"本次未运行　"+untested.join(" · ")+"。":"已选择全部功能组。")+(rows.some(r=>r.suite==="历史回放")?"":"未运行历史回放。")+" Windows 演练使用脚本作答。失败详情见运行终端。";
+let active="全部";
+const search=document.querySelector("input"),statusFilter=document.querySelector("select");
+function show(){
+  const list=get("list");
+  list.replaceChildren();
+  for (const button of document.querySelectorAll("button"))button.setAttribute("aria-pressed",button.value===active);
+  for(const row of rows){
+    if(active!=="全部"&&active!==row.suite)continue;
+    if(statusFilter.value&&statusFilter.value!==label(row))continue;
+    if(!row.name.toLowerCase().includes(search.value.trim().toLowerCase()))continue;
+    const line=el("div","","row");
+    line.append(el("b",label(row),row.status),el("small",row.suite),el("span",row.name),
+      el("small",row.ms==null?"—":row.ms<1000?Math.round(row.ms)+" ms":(row.ms/1000).toFixed(1)+" s"));
+    list.append(line);
+  }
+  if(!list.children.length)list.append(el("div","没有匹配的用例","row"));
+}
+for(const name of ["全部",...new Set(rows.map(r=>r.suite))]){
+  const button=el("button",name);
+  button.value=name;
+  button.onclick=()=>{active=name;show()};
+  get("filters").insertBefore(button,statusFilter);
+}
+search.oninput=statusFilter.onchange=show;
+show();
+</script>
+</html>

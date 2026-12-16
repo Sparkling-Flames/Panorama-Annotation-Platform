@@ -1,12 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { scenes } from "../scripts/scenes.mjs";
+import { checkRoom } from "./oracle.mjs";
+import { readImage } from "../src/media/images.ts";
+import { PNG } from "pngjs";
 import {
   button as b,
   startApp,
+  clean,
+  beginAllocation,
+  issueTasks,
+  importResults,
   visiblePhoto,
   drawPairs,
   imageClicks,
@@ -15,8 +22,46 @@ import {
   exportResult,
 } from "./windows.mjs";
 
-const clean = (page) => page.locator(".veil.busy").waitFor({ state: "hidden", timeout: 90000 });
 const show = (page, text) => page.getByText(text, { exact: true }).first().waitFor();
+
+// Only compare pixels on room surfaces. The toolbar also changes with mode.
+async function checkTexture(page) {
+  const canvas = page.locator(".pe-model canvas");
+  const frame = async () => PNG.sync.read(await canvas.screenshot());
+  await b(page, "白模").waitFor();
+  const solid = await frame();
+  await b(page, "线框").click();
+  const wire = await frame();
+  const { width, height } = solid;
+  const different = (a, b, k) =>
+    Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 42;
+  const surface = [];
+  for (let y = 60; y < height - 30; y += 2)
+    for (let x = 10; x < width - 10; x += 2) {
+      const k = 4 * (y * width + x);
+      if (different(solid.data, wire.data, k)) surface.push(k);
+    }
+  assert.ok(surface.length > (width * height) / 400, "白模和线框没有可辨别的房间表面");
+  await b(page, "纹理").click();
+  const deadline = Date.now() + 12000;
+  do {
+    const texture = await frame();
+    assert.deepEqual([texture.width, texture.height], [width, height]);
+    const changed = surface.filter(
+      (k) => different(solid.data, texture.data, k) && different(wire.data, texture.data, k),
+    );
+    const shades = new Set(
+      changed.map(
+        (k) =>
+          (texture.data[k] >> 4) * 256 +
+          (texture.data[k + 1] >> 4) * 16 +
+          (texture.data[k + 2] >> 4),
+      ),
+    );
+    if (changed.length > surface.length * 0.15 && shades.size >= 16) return;
+  } while (Date.now() < deadline);
+  assert.fail("纹理模式未在墙面或地面产生可见变化");
+}
 test(
   "EX1–5/ED/WR/MA/RV1 Windows 两份独立程序实图制包、作答、核对与返工",
   { timeout: 300000 },
@@ -51,20 +96,12 @@ test(
     await title.fill("试标 · 客厅");
     await b(modal, "创建并保存").click();
     await clean(p);
-    await owner.pick(sample);
-    await b(p, "导入全景").first().click();
-    await clean(p);
-    await show(p, basename(sample));
-    await b(p, "分配任务").click();
-    await modal.getByLabel("参与者代号").fill("A01");
-    await owner.pick(root);
-    await b(modal, "生成个人任务包").click();
-    await clean(p);
-    const task = readdirSync(root).find((n) => n.endsWith(".panotask"));
-    assert.ok(task);
+    const codes = ["A01"];
+    await beginAllocation(owner, [sample], codes);
+    const [task] = await issueTasks(owner, root, codes);
     annotator = await startApp("PanoLabel", root);
     const w = annotator.page;
-    await beginTask(annotator, join(root, task));
+    await beginTask(annotator, task);
     const { position } = await imageClicks(w);
     const [x0, top0, bottom0] = corners[0];
     await w.mouse.move(...position(x0 / 1024, top0 / 512));
@@ -76,18 +113,28 @@ test(
     await b(w, "闭合轮廓").click();
     await show(w, "本机已保存");
     await b(w, "三维").click();
-    await b(w, "线框").click();
-    await b(w, "纹理").click();
-    await w.waitForTimeout(1650);
+    await checkTexture(w);
     assert.equal(await w.getByText(/纹理不可用|WebGL 不可用/).count(), 0);
     await annotator.capture("texture");
     await b(w, "俯视图").click();
-    await b(w, "曼哈顿规整").click();
-    await b(w, "查看建议").click();
+    await b(w, "整圈拉直预览").click();
     await b(w, "采用建议").waitFor();
     await annotator.capture("fit");
     await b(w, "采用建议").click();
     await b(w, "撤销").click();
+    await b(w, "重做").click();
+    await b(w, "统一层高").click();
+    await b(w, "定位墙顶 1").click();
+    const y = w.getByLabel("墙顶 Y", { exact: true });
+    const target = (Number(await y.inputValue()) + 2.53).toFixed(2);
+    await y.fill(target);
+    await y.press("Enter");
+    await b(w, "局部放大").click();
+    await w.locator('svg.pe-loupe[aria-disabled="false"]').click();
+    assert.equal(Number(await y.inputValue()), Number(target));
+    await b(w, "采用层高").click();
+    await b(w, "撤销").click();
+    await b(w, "统一层高").waitFor();
     await b(w, "重做").click();
     await b(w, "检查并定稿").click();
     await w.getByRole("dialog").locator("textarea").fill("实景操作验收，点位仅作演示。");
@@ -113,11 +160,24 @@ test(
         );
       }
     }
-    assert.deepEqual(revision.previews[0].actions, ["shown", "accepted", "undone", "redone"]);
+    const [fit, level] = revision.previews;
+    checkRoom(fit, level, revision.ring);
+    assert.ok(
+      Math.abs(revision.ring.pairs[0].top.v * readImage(sample).height - Number(target)) < 0.01,
+      "导出的第一角必须落在手动指定的墙顶像素上",
+    );
+    assert.equal(fit.options.method, "straighten");
+    assert.deepEqual(fit.actions, ["shown", "accepted", "undone", "redone"]);
+    assert.deepEqual(level.actions, fit.actions);
+    assert.equal(level.options.level.from, fit.id);
+    assert.deepEqual(level.input, fit.output);
+    assert.deepEqual(revision.ring, level.output);
+    assert.deepEqual(
+      revision.ring.pairs.map((p) => p.bottom),
+      fit.output.pairs.map((p) => p.bottom),
+    );
     assert.equal(JSON.stringify(answer).includes(sample), false);
-    await owner.pick(returned);
-    await b(p, "导入结果").click();
-    await clean(p);
+    await importResults(owner, returned);
     await b(p, "查看答卷").first().click();
     await visiblePhoto(p);
     await b(p, "规整前").click();
@@ -133,7 +193,7 @@ test(
     await owner.pick(root);
     await b(modal, "生成返工包").click();
     await clean(p);
-    const retry = readdirSync(root).find((n) => n.endsWith(".panotask") && n !== task);
+    const retry = readdirSync(root).find((n) => n.endsWith(".panotask") && join(root, n) !== task);
     assert.ok(retry, "单独生成返工包");
     await b(w, "知道了").click();
     await b(w, "任务包选项").click();
@@ -149,9 +209,7 @@ test(
     assert.ok(reworked.feedbackOpenedAt);
     assert.equal(reworked.revisions[0].sourceRevisionId, revision.id);
     assert.deepEqual(reworked.revisions[0].ring, revision.ring);
-    await owner.pick(returned, second);
-    await b(p, "导入结果").click();
-    await clean(p);
+    await importResults(owner, returned, second);
     await p.getByLabel("筛选人员").selectOption("A01");
     await b(p, "查看答卷").last().click();
     await p.getByLabel("对照图层").selectOption("source");

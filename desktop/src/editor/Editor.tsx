@@ -59,7 +59,14 @@ import {
   type FitProblems,
 } from "./Assistance.tsx";
 import { Boundary } from "./Boundary.tsx";
-import { ceiling, heightAt, medianHeight, topShifts, whole } from "../geometry/level.ts";
+import {
+  ceiling,
+  ceilingLimit,
+  heightAt,
+  medianHeight,
+  topShifts,
+  whole,
+} from "../geometry/level.ts";
 import "./editor.css";
 
 type EditorProps = {
@@ -148,7 +155,7 @@ export function Editor({
   const planFit = readOnly ? readOnlyFit : (preview ?? applied);
   const estimate = useMemo(() => {
     if (!levelBase || preview) return;
-    const h = Math.max(1.001, medianHeight(ring));
+    const h = Math.min(ceilingLimit(ring), Math.max(1.001, medianHeight(ring)));
     return { h, shift: topShifts(ring, ceiling(ring, h), height)[0].px };
   }, [levelBase, preview, ring, height]);
   const comparison = readOnly ? overlay : preview?.output;
@@ -305,9 +312,13 @@ export function Editor({
   }
   function updateCeiling(height: number, commit: boolean) {
     if (!saved?.options.level || !levelBase) return;
+    if (!(height > 1 && height <= ceilingLimit(ring))) {
+      setTrial(undefined);
+      return;
+    }
     const options = { level: { from: levelBase.id, height } };
     const next = { ...saved, options, output: ceiling(ring, height) };
-    if (commit) onChange({ ...value, previews: [...value.previews.slice(0, -1), next] });
+    if (commit) onChange({ ...value, previews: value.previews.with(-1, next) });
     else setTrial(next);
   }
   function dragCeiling(id: string, v: number, commit = false) {

@@ -18,7 +18,7 @@ import type { ReportInput, Work } from "../contracts.ts";
 import { SpecialCases } from "../ui/SpecialCases.tsx";
 import type { Drawing } from "../model.ts";
 import { companionOf, DOOR_AXIS, targetLabel } from "../spaces.ts";
-import { current } from "../core/work.ts";
+import { current, withSavedDraft } from "../core/work.ts";
 import { Editor } from "../editor/Editor.tsx";
 import { Frame, Modal, type Shell, useShell } from "../ui/common.tsx";
 import { Notice, WorkerHome } from "../ui/WorkerHome.tsx";
@@ -75,12 +75,7 @@ function Session({
     paired,
     (saved) => {
       // saveDraft clears the skip flag. Reflect that commit without restarting the editor.
-      setProgress((prev) => {
-        const entry = current(prev);
-        if (!entry.skipped) return prev;
-        const updated = { ...entry, draft: saved, skipped: false };
-        return { ...prev, items: { ...prev.items, [prev.selected]: updated } };
-      });
+      setProgress((prev) => (current(prev).skipped ? withSavedDraft(prev, saved) : prev));
     },
   );
   const version = item.revisions.at(-1);

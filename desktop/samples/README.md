@@ -78,6 +78,24 @@ Remove-Item Env:PANO_CAPTURE
 
 项目和个人包各自带图，解压后可离开源图目录使用。每次制包都会创建新项目，旧结果请交回同次制包的项目。
 
-`test:release` 默认启动 `dist/windows/` 内的程序。验收已交付文件时，可把 `PANO_APP_DIR` 设为两个程序 ZIP 解压后的共同父目录，将 `PANO_EXAMPLE_ZIP` 设为配套基础练习 ZIP 的完整路径。多空间验收从项目界面重新制包，独立检验目标命名和定位。多人复核用三个测试代号在同一张图上分别演练，不能当作真实多人回件。截图保存在 `tmp/flows/`。核对内容后再生成 `dist/release/先看这里.html`，图解内嵌截图，仅供本机查看。
+`test:release` 按 `PANO_APP_DIR`、`dist/windows/`、`dist/windows-<版本>/` 的顺序查找程序。验收已交付文件时，可把 `PANO_APP_DIR` 设为两个程序 ZIP 解压后的共同父目录，将 `PANO_EXAMPLE_ZIP` 设为配套基础练习 ZIP 的完整路径。多空间验收从项目界面重新制包，独立检验目标命名和定位。截图保存在 `tmp/flows/`。核对内容后再生成 `dist/release/先看这里.html`，图解内嵌截图，仅供本机查看。
+
+[多人复核演练](../README.md#选择验证范围)中的两条三人流程使用普通实图，六人混合流程自行生成校准图。没有本机素材时，构建后运行 `node tests/run.mjs --ci` 即可检查双端启动、素材库与六人流程。历史回放单独读取本机项目，无需将项目放进练习包。
 
 设置 `PANO_CAPTURE` 后，还会从独立的测试目录中取出已关闭的脚本演练项目及一组任务和恢复副本。`guide` 将它们放在 `dist/preview/<版本>/`，保留已有同名工作文件。练习截图只在当前构建所用图片和点位下有效，更换素材后应使用新的空目录生成整组演示。详见[演练说明](../help/walkthrough.txt)。标注程序、项目程序和两份空白练习包均不读取此目录。
+
+<a id="view-lab"></a>
+
+## 本机透视与层高试用（可选）
+
+在 `desktop/` 运行。此页仅用于对照试画，日常标注和自动化测试均无需生成。第一项参数为含脚本指定三份手工稿的历史回放项目，第二项可省略。若提供 Stanford 2D-3D-S 全景 RGB，需有同一视点的相邻 `depth/` 文件。样本清单见[生成脚本](../experiments/view-lab/build.mjs)。
+
+```powershell
+node --test experiments/view-lab/view.test.mjs
+node experiments/view-lab/build.mjs "路径\历史复核与原始GT.panoproj" "路径\pano\rgb\同一视点_frame_equirectangular_domain_rgb.png"
+Invoke-Item -LiteralPath .\dist\preview\view-lab\index.html
+```
+
+点击全景或选角转向，滚轮缩放，点击透视图读原图坐标。前两张依次点“预览规整”“采用到试画”，勾选“预览水平顶面”后拖动滑块。取消勾选恢复逐角高度，撤销规整后重新锁定。第三张用于观察受阻。可选第四张单独查看距离与着色。
+
+生成时以只读方式打开项目。输出 HTML 内嵌照片和匿名代号对应的点位，仅供本机使用，勿提交或随程序分发。刷新或切图清除试画，删除生成的 HTML 即可清理副本。

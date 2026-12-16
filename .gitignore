@@ -33,6 +33,7 @@ Thumbs.db
 
 # Local-only overrides
 *.local
+/docs/project-overview.md
 
 # Personal packages and local records must not be committed.
 *.panotask

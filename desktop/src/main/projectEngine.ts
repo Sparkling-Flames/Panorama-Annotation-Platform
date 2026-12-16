@@ -1,4 +1,3 @@
-import { copyFileSync, constants } from "node:fs";
 import type { FeedbackPlan, IssuePlan } from "../contracts.ts";
 import { compare } from "../consensus/index.ts";
 import { rows } from "../project/rows.ts";
@@ -85,8 +84,7 @@ export function handleProject({ action, data, paths = [], folder, backupRoot }: 
       active.close();
       active = undefined;
       try {
-        copyFileSync(path, paths[0], constants.COPYFILE_EXCL);
-        ProjectFile.open(paths[0]).close();
+        restoreCopy(path, paths[0]);
         report = paths[0];
       } finally {
         active = ProjectFile.open(path);

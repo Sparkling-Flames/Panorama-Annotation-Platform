@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Download, NotebookPen, Users } from "lucide-react";
 import { adjust, type Adjustment } from "../consensus/index.ts";
 import { teamChanges } from "../consensus/selection.ts";
+import { disputedWalls } from "../consensus/disputes.ts";
 import type { Row } from "../contracts.ts";
 import type { Lang } from "../model.ts";
 import { atReview, type Project, type ReviewPlan } from "../project/model.ts";
@@ -54,7 +55,10 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
   const [start, setStart] = useState<{ basis: string; edit: boolean }>();
   const [edits, change] = useState<Adjustment[]>([]);
   const [marked, mark] = useState<Edge[]>([]);
-  const [picked, pick] = useState<string[]>();
+  const [picked, setPicked] = useState<{ ids: string[]; member?: string }>();
+  function pick(ids?: string[], member?: string) {
+    setPicked(ids && { ids, member });
+  }
   const [person, show] = useState("");
   const [raw, showRaw] = useState(false);
   const [touched, touch] = useState(false);
@@ -92,10 +96,14 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
       </div>
     );
   const c = raw ? original : (revised ?? original);
-  const first = c.walls.find((w) => !w.virtual.length && w.direct.length < c.N) ?? c.walls[0];
-  const selection = picked ?? (first ? [first.a, first.b] : c.groups.slice(0, 2).map((g) => g.id));
+  const disputes = disputedWalls(c);
+  const first =
+    disputes[0] ?? c.walls.find((w) => !w.virtual.length && w.direct.length < c.N) ?? c.walls[0];
+  const selection =
+    picked?.ids ?? (first ? [first.a, first.b] : c.groups.slice(0, 2).map((g) => g.id));
   const [a, b] = selection;
-  const viewer = person || (c.N < 3 ? c.inputs[0]?.participantId : "") || "";
+  const individualOnly = c.N < c.algorithm.minimumPeople;
+  const viewer = person || (individualOnly ? c.inputs[0]?.participantId : "") || "";
   const selected = c.inputs.find((p) => p.participantId === viewer);
   const basis = selected?.recordId ?? (c.ring ? c.source : undefined);
   function decide(edit: boolean) {
@@ -250,7 +258,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
       </div>
       <div className="ev-state">
         <strong>
-          {c.N < 3
+          {individualOnly
             ? t("仅对照个人答卷", "Individual comparison only")
             : c.ring
               ? c.source === "algorithm"
@@ -355,6 +363,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
         <EvidenceMap
           key={taskId}
           comparison={c}
+          focus={picked}
           a={a}
           b={b}
           person={viewer}
@@ -365,6 +374,8 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
         />
         <Segment
           c={c}
+          disputes={disputes}
+          width={job.media.width}
           selection={selection}
           t={t}
           lang={lang}

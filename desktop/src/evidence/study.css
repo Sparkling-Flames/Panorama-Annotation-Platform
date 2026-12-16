@@ -241,6 +241,19 @@
   border-radius: 7px;
   padding: 10px;
 }
+.ev-disputes {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  color: #894400;
+  font-weight: 600;
+}
+.ev-disputes .field {
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  background: #fff8ea;
+}
 .ev-endpoints label {
   flex: 1;
   min-width: 0;

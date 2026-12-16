@@ -7,6 +7,8 @@ import { scenes } from "../scripts/scenes.mjs";
 import {
   button as b,
   startApp,
+  clean,
+  importResults,
   visiblePhoto,
   drawPairs,
   cleanup,
@@ -110,9 +112,8 @@ test(
     const p = active.page;
     await active.pick(path);
     await b(p, "打开项目").click();
-    await p.locator(".veil.busy").waitFor({ state: "hidden" });
-    await active.pick(file);
-    await b(p, "导入结果").click();
+    await clean(p);
+    await importResults(active, file);
     await b(p, "查看答卷").first().click();
     await visiblePhoto(p);
     await p.locator('[data-part="top"]').first().waitFor();
@@ -120,8 +121,7 @@ test(
     await p.getByText("手工断点恢复验收", { exact: true }).first().waitFor();
     await p.keyboard.press("Escape");
     await b(p, "返回项目").first().click();
-    await active.pick(all);
-    await b(p, "导入结果").click();
+    await importResults(active, all);
     await b(p, "查看答卷").first().click();
     assert.equal(await p.getByLabel("答卷版本").locator("option").count(), 2);
   },

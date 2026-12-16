@@ -28,7 +28,8 @@ jobs:
             node node_modules/electron/install.js
           }
           npm run package
-      - run: npm run test:portable
+      - name: Verify both builds, portable launch, gallery and six-worker review
+        run: node tests/run.mjs --ci
 
   python-quality:
     runs-on: ubuntu-latest

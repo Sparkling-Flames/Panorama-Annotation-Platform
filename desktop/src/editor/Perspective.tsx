@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEven
 import { wrap } from "../geometry/index.ts";
 import type { UV } from "../model.ts";
 import { labels, useMeasure, type Common } from "./shared.tsx";
-import { sampleWall, surfaces, type Room } from "./projections.ts";
+import { drawingSurfaces, sampleWall, type Room } from "./projections.ts";
 import { reposition, type End } from "./editing.ts";
 import { unfold } from "./viewport.ts";
 import { dragEndpoint, lens, paint, type Lens } from "./lens.ts";
@@ -83,6 +83,7 @@ function meters(data: Uint8ClampedArray, i: number) {
 }
 export function Perspective({
   room,
+  anchors,
   proposal,
   src,
   selection,
@@ -123,7 +124,9 @@ export function Perspective({
   const [target, setTarget] = useState<UV>();
   const hit = drag?.hit;
   const displayed =
-    hit && target ? surfaces(reposition(room.ring, hit.id, hit.part, target, sameX)) : room;
+    hit && target
+      ? drawingSurfaces(reposition(room.ring, hit.id, hit.part, target, sameX), anchors?.[0])
+      : room;
   useEffect(() => {
     if (!drag) return;
     const cancel = () => {

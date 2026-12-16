@@ -126,8 +126,11 @@ export function ImageCompare({
         ? t("计算中…", "Computing…")
         : displayed.ring
           ? t(displayed.N + " 人纳入", displayed.N + " included")
-          : displayed.N < 3
-            ? t("不足 3 人", "Fewer than 3")
+          : displayed.N < displayed.algorithm.minimumPeople
+            ? t(
+                `不足 ${displayed.algorithm.minimumPeople} 人`,
+                `Fewer than ${displayed.algorithm.minimumPeople}`,
+              )
             : displayed.issues[0]?.[lang] || t("未成环", "No valid ring"));
   return (
     <Overlay title={t("按图对照", "Compare layouts")} onClose={close}>
@@ -243,7 +246,10 @@ export function ImageCompare({
                             "Peer comparison · full group " + c.N,
                           )
                         : member && !eligible && withoutMe
-                          ? t("同伴不足 3 人 · 仅看全组", "Fewer than 3 peers · full group only")
+                          ? t(
+                              `同伴不足 ${c.algorithm.minimumPeople} 人 · 仅看全组`,
+                              `Fewer than ${c.algorithm.minimumPeople} peers · full group only`,
+                            )
                           : participation(c, current.row, record, t)}
                     </span>
                   )}

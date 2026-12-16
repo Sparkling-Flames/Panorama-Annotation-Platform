@@ -3,7 +3,7 @@ import type { Input, Exclusion } from "../consensus/types.ts";
 import type { Decision } from "../project/model.ts";
 import type { Job } from "../contracts.ts";
 import { targetLabel } from "../spaces.ts";
-import { reasonLabel } from "../review/labels.ts";
+import { actionName, reasonLabel } from "../review/labels.ts";
 import { Modal, type Text } from "../ui/common.tsx";
 
 type Props = {
@@ -56,6 +56,13 @@ export function VersionSheet({ decision, byTask, t, updates, close }: Props) {
           {expert.reviewer} · {t("参考来源", "Source")} · {basis}
         </strong>
         <p>{expert.reason}</p>
+        {expert.previews?.map((p) => (
+          <div key={p.id}>
+            {p.options.level ? t("专家统一层高", "Expert ceiling") : t("专家规整", "Expert fit")}
+            {" · "}
+            {p.actions.map((a) => actionName(a, t)).join(" → ")}
+          </div>
+        ))}
         <p className="tip">
           {t("同一条件下，有效人数", "Eligible under the same criteria")} {c.N} → {updates.currentN}
           {" · "}

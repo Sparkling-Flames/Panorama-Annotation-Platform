@@ -97,7 +97,6 @@
 .pe-inspector,
 .pe-panorama,
 .pe-model,
-.pe-three-slot,
 .pe-plan {
   min-width: 0;
   min-height: 0;
@@ -247,7 +246,6 @@
 .pe-loupe,
 .pe-model canvas,
 .pe-model,
-.pe-three-slot,
 .pe-plan {
   height: 100%;
   width: 100%;
@@ -903,7 +901,9 @@
   color: inherit;
   border-radius: 5px;
   padding: 4px;
-  font: 12px Consolas, monospace;
+  font:
+    12px Consolas,
+    monospace;
   appearance: textfield;
 }
 .pe-pixel::-webkit-inner-spin-button {

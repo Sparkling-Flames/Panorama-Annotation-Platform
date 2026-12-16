@@ -73,6 +73,11 @@ test("RV3/4 seam magnification distinguishes initial points, submitted endpoints
   expect(button("查看 C 的下点").getAttribute("data-active")).toBe("true");
   fireEvent.click(button("初始点位"));
   expect(x("上点")).toBeLessThan(submitted);
+  for (let i = 0; i < 3; i++) fireEvent.click(button("放大细节"));
+  ui.rerender(<EvidenceMap {...props} focus={{ member: "C" }} />);
+  expect(x("上点")).toBe(submitted);
+  expect(x("上点")).toBeGreaterThan(0);
+  expect(x("下点")).toBeLessThan(600);
   fireEvent.click(button("放大全景"));
   expect(pano().querySelector("image")!.getAttribute("width")).not.toBe("600");
   ui.rerender(<EvidenceMap {...props} person="B" />);

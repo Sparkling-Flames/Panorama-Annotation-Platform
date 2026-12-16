@@ -13,6 +13,7 @@ import { basename, isAbsolute, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test, { type TestContext } from "node:test";
 import { ProjectFile } from "./project.ts";
+import { restoreCopy, snapshot, storage } from "./snapshots.ts";
 import { PNG } from "pngjs";
 import jpeg from "jpeg-js";
 import type { IssuePlan } from "../contracts.ts";
@@ -446,9 +447,10 @@ test("WR4 a damaged backup with a cross-file revision cycle is rejected on openi
 });
 
 test("EX3–4 a corrupt second image aborts the whole issue and removes earlier files", (t) => {
-  const { project, outgoing, a, b } = fixture(t);
+  const { dir, project, outgoing, a, b } = fixture(t);
   const db = ProjectFile.create(project, "图片不完整");
   const [first, second] = db.addImages([a, b]).added;
+  snapshot(db, dir);
   db.close();
   const sql = new DatabaseSync(project);
   sql.prepare("UPDATE media SET data=zeroblob(length(data)) WHERE id=?").run(second.id);
@@ -460,9 +462,14 @@ test("EX3–4 a corrupt second image aborts the whole issue and removes earlier 
     assert.throws(() => reopened.issue(batch, outgoing), /JPEG|PNG/);
     assert.deepEqual(readdirSync(outgoing), []);
     assert.deepEqual(reopened.state.packages, []);
+    assert.throws(() => snapshot(reopened, dir), /JPEG|PNG/);
+    assert.equal(storage(reopened, dir).snapshots.length, 1);
   } finally {
     reopened.close();
   }
+  const dest = join(dir, "坏副本.panoproj");
+  assert.throws(() => restoreCopy(project, dest), /JPEG|PNG/);
+  assert.ok(!readdirSync(dir).includes(basename(dest)));
 });
 
 test("RV5 保存未决和参考副本，历史分母、同号异稿及墙证据在重开后可复算", (t) => {
@@ -497,6 +504,23 @@ test("RV5 保存未决和参考副本，历史分母、同号异稿及墙证据�
     inspected: [[left, right]],
   });
   const chosen = current.inputs[0];
+  const result = fit(reference, { method: "straighten" });
+  assert.ok(result.ok);
+  const draft = recordPreview(
+    { ring: reference, past: [], future: [], sequence: 0, previews: [] },
+    { method: "straighten" },
+    result,
+    ENGINE_VERSION,
+    true,
+  );
+  const applied = accept(draft, draft.previews[0].id, true);
+  const assisted = db.saveReview({
+    ...request,
+    basis: "algorithm",
+    reference: applied.ring,
+    previews: applied.previews,
+    finalize: true,
+  });
   const final = db.saveReview({
     ...request,
     basis: chosen.recordId,
@@ -515,6 +539,13 @@ test("RV5 保存未决和参考副本，历史分母、同号异稿及墙证据�
   const reopened = ProjectFile.open(project);
   try {
     const dest = join(dir, "review.json");
+    const expertPath = join(dir, "expert.json");
+    reopened.export(expertPath, "final", assisted);
+    const expert = JSON.parse(readFileSync(expertPath, "utf-8"));
+    assert.deepEqual(expert.source.expertPreviews, JSON.parse(JSON.stringify(applied.previews)));
+    const bad = structuredClone(reopened.state);
+    bad.reviews!.find((r) => r.id === assisted)!.expert.previews![0].output.pairs[0].top.v += 0.01;
+    assert.throws(() => checkDecisions(bad), /output/);
     reopened.export(dest, "reviews");
     const data = JSON.parse(readFileSync(dest, "utf-8"));
     const [first, second] = data.reviews;
@@ -532,6 +563,7 @@ test("RV5 保存未决和参考副本，历史分母、同号异稿及墙证据�
     assert.equal(exported.reviewId, final);
     assert.equal(exported.source.recordId, chosen.recordId);
     assert.equal(exported.source.edited, false);
+    assert.equal(exported.annotationMethod, "tools");
     assert.equal(exported.inputsChanged, true);
     assert.deepEqual(exported.ring, chosen.ring);
     const previousWording = structuredClone(reopened.state);

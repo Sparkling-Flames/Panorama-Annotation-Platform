@@ -29,6 +29,7 @@ export class Timer {
   }
   tick(mono = performance.now(), wall = Date.now()) {
     this.advance(mono, wall);
+    return this.effort.sessions.at(-1)?.activeMs;
   }
   pause(mono = performance.now(), wall = Date.now()) {
     if (!this.previous) return;
