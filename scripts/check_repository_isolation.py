@@ -13,27 +13,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SELF = Path(__file__).resolve()
-EXECUTABLE_ROOTS = {
-    ".github",
-    "backend",
-    "deploy",
-    "deployment",
-    "desktop",
-    "e2e",
-    "frontend",
-    "infra",
-    "scripts",
-}
-ROOT_EXECUTION_FILES = {
-    "Dockerfile",
-    "Makefile",
-    "Procfile",
-    "compose.yml",
-    "docker-compose.yml",
-    "eslint.config.mjs",
-    "package-lock.json",
-    "pyproject.toml",
-}
+EXECUTABLE_ROOTS = {".github", "desktop", "scripts"}
 EXECUTABLE_SUFFIXES = {
     ".cjs",
     ".js",
@@ -97,10 +77,8 @@ def is_execution_surface(path: Path) -> bool:
         return True
     if relative_path.name == ".gitmodules":
         return True
-    if len(relative_path.parts) == 1 and relative_path.name in ROOT_EXECUTION_FILES:
-        return True
     return (
-        relative_path.parts[0] in EXECUTABLE_ROOTS
+        (len(relative_path.parts) == 1 or relative_path.parts[0] in EXECUTABLE_ROOTS)
         and relative_path.suffix.lower() in EXECUTABLE_SUFFIXES
     )
 
@@ -119,7 +97,7 @@ def findings_for(path: Path) -> list[int]:
 
 
 def package_manifest_findings() -> list[str]:
-    manifest_path = PROJECT_ROOT / "package.json"
+    manifest_path = PROJECT_ROOT / "desktop" / "package.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     checked_values = [
         *manifest.get("scripts", {}).values(),
@@ -165,7 +143,7 @@ def main() -> int:
         for value in package_manifest_findings():
             violation_count += 1
             print(
-                "package.json: old-experiment-runtime: "
+                "desktop/package.json: old-experiment-runtime: "
                 f"isolated runtime script or dependency rejected ({value})"
             )
 

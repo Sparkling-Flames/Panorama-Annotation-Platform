@@ -2,7 +2,7 @@
 
 ## 当前阶段
 
-- Windows 离线版 OpenSpec change `rebuild-offline-panorama-platform` 已获用户确认，阶段 1–2 已交付，用户已授权自主修订本变更并按 TDD 推进阶段 3–4。设备交叉试标、真实多人复核与整体验收状态见该变更的 `tasks.md`。旧 `build-panorama-annotation-platform-v1` 和 `annotation-workspace-informational-3d` 暂停，保留已有代码与测试记录，均未验收、sync 或 archive。
+- Windows 离线版 OpenSpec change `rebuild-offline-panorama-platform` 已获用户确认。当前只维护 `desktop/` 的管理端和标注端。实施进度与验收状态见该变更的 `tasks.md`。
 - 本仓库与 `D:\Work\HOHONET` 独立。除非用户通过已确认的 OpenSpec change 明确授权，不得修改 HOHONET，也不得通过复制运行时数据、子模块或软链接形成隐式耦合。
 - 默认使用简体中文沟通和编写规范；代码标识及必要技术术语可使用英文。
 

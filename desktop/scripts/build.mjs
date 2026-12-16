@@ -45,7 +45,7 @@ for (const [role, name] of Object.entries(apps)) {
   const files = [...Object.keys(main.metafile.inputs), ...Object.keys(ui.metafile.inputs)];
   const leak = files.find(
     (f) =>
-      f.startsWith("../frontend/") ||
+      f.startsWith("../") ||
       (role === "worker" &&
         /^(?:src\/(?:main|app|ui)\/project|src\/(?:project|evidence|consensus|review|allocation)\/)/.test(
           f,

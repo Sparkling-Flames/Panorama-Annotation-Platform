@@ -29,7 +29,7 @@
     └───── 本人返工包 ───────→ 看到反馈后另交一版
 ```
 
-首版在 `desktop/` 中独立构建，共用 TypeScript 核心与 React 组件，生成 `PanoProject` 和 `PanoLabel` 两个 Windows x64 压缩包。解压后双击程序即可，交给参与者的只有标注端。采用 [Electron 自带运行时的目录分发](https://www.electronjs.org/docs/latest/tutorial/application-distribution)，便于沿用 Three.js 并固定渲染环境。代价是程序包较大，每轮只传变化的任务包。单 HTML 不便持续管理本地项目与崩溃恢复，内嵌 Django 会保留无用的服务生命周期。
+首版在 `desktop/` 中独立构建，共用 TypeScript 核心与 React 组件，生成 `PanoProject` 和 `PanoLabel` 两个 Windows x64 压缩包。解压后双击程序即可，交给参与者的只有标注端。采用 [Electron 自带运行时的目录分发](https://www.electronjs.org/docs/latest/tutorial/application-distribution)，便于沿用 Three.js 并固定渲染环境。代价是程序包较大，每轮只传变化的任务包。单 HTML 不便持续管理本地项目与崩溃恢复。
 
 | 边界 | 职责 | 不允许的依赖 |
 | --- | --- | --- |
@@ -72,18 +72,9 @@
 
 从编号或热区边缘拖动时以按下时的端点为基准，加上指针位移。直接抓住实心圆点时沿用跟随指针的精修方式。跨缝回绕，垂直方向限幅。局部查看与画布使用同一锁列提示，实际点击单独保存。线框只允许点选可见几何。俯视图为密集编号寻找附近空位，文字偏移不参与几何计算。临时看原图只改变全景显示，不重建几何或改变工具状态。
 
-### 2. 有选择地重写旧实现
+### 2. 桌面端模块边界
 
-| 当前代码或规范 | 桌面版处理 | 验证依据 |
-| --- | --- | --- |
-| `frontend/src/annotation/panoramaView.ts`、`annotationEditing.ts` | 以现有测试为基准提取周期坐标、像素微调、稳定 ID 和撤销语义，改用轮廓级引用 | ED1–ED4 |
-| `AnnotationEditor.tsx`、`PanoramaCanvas.tsx`、`annotationState.ts` | 重写连续输入、半对、选边、开放与闭合状态，去掉重复顺序表示，分离视图与答卷 | ED1–ED5、DR2–DR3 |
-| `reconstruction.ts`、`ThreePreview.tsx` | 复用已验证的射线、材质、拾取与资源释放思路。拆开几何更新和渲染器生命周期，替换自动闭合与单环假设 | ED3、ED5、MA2、DR3 |
-| `WorkerWorkspaceGate`、`useAssignmentDraft`、`recoveryStore`、`api.ts` | 桌面入口不引用登录、租约、服务端草稿和断网重放队列。重建本地提交与文件收发 | EX1–EX5、WR1–WR6 |
-| `backend/work/assist.py`、`consensus_aggregation.py` | 借鉴过期候选规则。旧算法要求等点数并选一份代表答卷，逐角复核独立实现 | MA4、RV2–RV5 |
-| `backend/`、`worker/`、`deploy/` 及旧管理界面 | 排除在新产品的构建和运行路径外，保留旧分支行为与有效回归样例 | EX1、EX3、WR4 |
-
-先用一个真正可运行的收发流程验证边界，再扩大覆盖。旧组件只有在无服务器依赖且通过对应行为测试后才提取。避免整目录搬迁、同时维护两套编辑状态或为保留旧接口引入伪服务。
+两个入口共用编辑、投影和几何模块。标注端不引入项目管理、分配、共识与复核模块。构建时检查依赖路径，两个入口的运行时代码都从 desktop 目录内打包。
 
 ### 3. 一份任务包，一份结果文件（EX2–EX5、WR1–WR5）
 
@@ -275,17 +266,7 @@ v_b′ = 0.5 + atan(1/r′)/π        v_t′ = 0.5 − atan((h−1)/r′)/π
 
 ## Migration Plan
 
-两个旧变更仍在 `openspec/changes/`，均未验收或同步。当前暂停旧路线。下表是本提案确认后对桌面产品的完整替代关系，旧任务勾选只代表旧范围。
-
-| 旧变更与能力 | 新处理 |
-| --- | --- |
-| V1 的 identity-access、media-ingestion-delivery、task-batch-assignment、platform-boundaries | EX1–EX5 接管离线分发、身份与本地边界，取消云端上线要求 |
-| V1 的 activity-offline、draft-revision-review、admin-audit-export | WR1–WR6、EX5、RV1、RV5 接管本地工作、导出与复核 |
-| V1 的 annotation-contract、preview-validation、prediction-assist | ED1–ED5、MA1–MA4、DR1–DR4 接管轮廓、预览、辅助和目标。旧任务的 Manual/Semi 含义不改 |
-| V1 的 adaptive-consensus-routing | RV2–RV5 接管逐角分析。在线画像、动态路由和自动收工不迁入 |
-| annotation-workspace-informational-3d 的 annotation-workspace、local-tool-validation | ED1–ED5 重新验收交互，EX1、WR1–WR4 用断网实机收发替代本地 PostgreSQL 和真实服务验收 |
-
-按[任务清单](tasks.md)从独立桌面入口开始。桌面测试数据和项目目录与旧系统分开，不做旧库原地迁移。升级需要转换存储时先保存可恢复的原本，转换失败保留旧程序、原任务包与兼容工作区。不能解释的记录只读或拒绝。不删除历史工件，不把旧版未完成任务改成已完成。整体验收后只同步本变更已确认的规范，旧变更不得直接同步覆盖，另行决定退出方式。
+按[任务清单](tasks.md)验证桌面端。需要转换存储格式时先保留原本，转换失败时保留原程序、任务包与兼容工作区。无法解释的记录只读或拒绝打开。保留历史任务的 Manual/Semi 含义。
 
 ## Open Questions
 

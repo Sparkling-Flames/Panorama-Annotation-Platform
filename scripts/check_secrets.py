@@ -12,7 +12,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_EXCLUDED_PREFIXES = (Path("backend/tests/fixtures/security"),)
 
 
 @dataclass(frozen=True)
@@ -69,14 +68,7 @@ def repository_files() -> list[Path]:
     relative_paths = (
         Path(raw_path.decode("utf-8")) for raw_path in result.stdout.split(b"\0") if raw_path
     )
-    return [
-        PROJECT_ROOT / relative_path
-        for relative_path in relative_paths
-        if not any(
-            relative_path == prefix or prefix in relative_path.parents
-            for prefix in DEFAULT_EXCLUDED_PREFIXES
-        )
-    ]
+    return [PROJECT_ROOT / relative_path for relative_path in relative_paths]
 
 
 def expanded_files(targets: Iterable[Path]) -> list[Path]:

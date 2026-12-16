@@ -4,7 +4,7 @@
 
 ## 本机启动
 
-在 Windows x64 普通用户会话中使用 Node.js 24、npm 和系统 `tar.exe`。在仓库根目录进入 `desktop/`。这里有独立的依赖锁，仓库根目录的 npm 工作区只覆盖旧 Web 前端和端到端测试。
+在 Windows x64 普通用户会话中使用 Node.js 24、npm 和系统 `tar.exe`。在仓库根目录进入 `desktop/`。依赖安装、测试和打包均使用该目录的 package-lock.json。
 
 ```powershell
 Set-Location desktop
@@ -59,7 +59,7 @@ npm.cmd run test:portable
 1. 先查[数据契约](src/contracts.ts)和对应的 [OpenSpec 规范](../openspec/changes/rebuild-offline-panorama-platform/specs/)。新增持久化字段时，核对读写校验、旧文件恢复及导出范围。
 2. 界面从 [app](src/app/) 组装。通用窗口控件与[调用入口](src/ui/bridge.ts)在 `ui/`。功能组件不导入应用入口或 SQLite 模块。
 3. 涉及文件时，从 [main](src/main/) 的角色入口追到相应的 `*Engine.ts`。[storage](src/storage/) 管项目和工作文件，[media](src/media/) 管图片与交换包。几何、版本选择和共识计算不需要 Electron。
-4. [构建脚本](scripts/build.mjs)检查标注端有无误引项目端或旧 Web 模块。若移动入口，保留这项检查。
+4. [构建脚本](scripts/build.mjs)检查双端是否引入目录外的模块，以及标注端是否误引项目端模块。若移动入口，保留这项检查。
 
 ## 选择验证范围
 
