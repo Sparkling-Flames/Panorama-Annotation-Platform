@@ -43,15 +43,15 @@ function ProjectApp() {
   const [sheet, setSheet] = useState<Dialog>(null);
   const [issues, setIssues] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
-  const [reviewId, setReviewId] = useState("");
-  const [evidence, setEvidence] = useState<{ row: Row; record?: string }>();
+  const [review, setReview] = useState<{ id: string; record?: string; evidence?: Row }>();
   const [study, setStudy] = useState<{ fromImage?: string }>();
   const [filters, setFilters] = useState(emptyFilters);
   const project = session?.project;
   const records = useMemo(() => (project ? rows(project) : []), [project]);
   const stats = countAssignments(records);
-  const here = evidence?.row ?? records.find((r) => r.task.id === reviewId);
-  const inspect = (row: Row, record?: string) => setEvidence({ row, record });
+  const here = review?.evidence ?? (review && records.find((r) => r.task.id === review.id));
+  const inspect = (row: Row, record?: string) =>
+    setReview({ id: row.task.id, record, evidence: row });
   const companion = here && companionOf(here.manifest, here.task);
   const sibling = companion && records.find((r) => r.task.id === companion.id);
   const close = () => setSheet(null);
@@ -64,6 +64,7 @@ function ProjectApp() {
   const storage = sheet === "storage" && (
     <Storage shell={shell} path={session?.path} close={close} />
   );
+  const saved = (path: string) => info(t("已保存至 ", "Saved to ") + path);
   function exec<T = string>(
     label: string,
     action: string,
@@ -71,13 +72,13 @@ function ProjectApp() {
     completed?: (report: T, project: Project) => void,
   ) {
     void run(label, async () => {
-      const value = await request<(Session & { report: T; warning?: string }) | undefined>(
-        action,
-        data,
-      );
+      const value = await request<
+        (Session & { report: T; warning?: string }) | { saved: string } | undefined
+      >(action, data);
       if (!value) return;
-      setSession({ path: value.path, project: value.project });
       close();
+      if ("saved" in value) return saved(value.saved);
+      setSession({ path: value.path, project: value.project });
       setIssues([]);
       completed?.(value.report, value.project);
       if (value.warning) shell.report(value.warning);
@@ -173,12 +174,11 @@ function ProjectApp() {
       },
     );
   }
-  const saved = (path: string) => info(t("已保存至 ", "Saved to ") + path);
   const leave = () =>
     void run(t("正在关闭项目", "Closing project"), async () => {
       await request("close");
       setSession(undefined);
-      setReviewId("");
+      setReview(undefined);
       setFilters(emptyFilters);
       setChosen([]);
       setIssues([]);
@@ -191,7 +191,7 @@ function ProjectApp() {
       { recordId, feedback },
       (path) => {
         saved(path);
-        setReviewId("");
+        setReview(undefined);
         setPanel("assignments");
       },
     );
@@ -200,7 +200,7 @@ function ProjectApp() {
     exec(
       t("正在记录选用依据", "Recording your decision"),
       "resolve",
-      { recordId, reason, assignmentId: reviewId },
+      { recordId, reason, assignmentId: review?.id },
       () => {
         done();
         info(t("已记录选用版本和理由。", "Version choice recorded."));
@@ -222,7 +222,7 @@ function ProjectApp() {
             {storageButton}
             <button
               className="btn quiet"
-              onClick={() => exec(t("正在备份项目", "Backing up"), "backup", undefined, saved)}
+              onClick={() => exec(t("正在备份项目", "Backing up"), "backup")}
             >
               <Archive />
               {t("备份项目", "Back up")}
@@ -258,7 +258,7 @@ function ProjectApp() {
             exit={() => setStudy(undefined)}
             open={inspect}
             download={(id) =>
-              exec(t("正在导出复核版本", "Exporting reviews"), id ? "final" : "reviews", id, saved)
+              exec(t("正在导出复核版本", "Exporting reviews"), id ? "final" : "reviews", id)
             }
             save={(plan, done) =>
               exec<string>(t("正在保存复核", "Saving review"), "saveReview", plan, (id) => {
@@ -274,13 +274,13 @@ function ProjectApp() {
           <Review
             key={here.task.id}
             row={here}
-            initialRecordId={evidence?.record}
-            openedFrom={evidence && (study ? "study" : "image")}
+            initialRecordId={review?.record}
+            openedFrom={review?.evidence && (study ? "study" : "image")}
             companionSpace={study ? undefined : companion?.space}
             companion={study ? undefined : sibling?.selected?.revision.ring}
             lang={lang}
             assetName={project.assets.find((a) => a.id === here.task.media.id)?.name ?? ""}
-            onBack={() => (evidence ? setEvidence(undefined) : setReviewId(""))}
+            onBack={() => setReview(undefined)}
             onFeedback={sendFeedback}
             onResolve={resolve}
           />
@@ -395,14 +395,7 @@ function ProjectApp() {
                 lang={lang}
                 inspect={inspect}
                 study={(id) => setStudy({ fromImage: id })}
-                download={() =>
-                  exec(
-                    t("正在导出质量复核", "Exporting quality review"),
-                    "quality",
-                    undefined,
-                    saved,
-                  )
-                }
+                download={() => exec(t("正在导出质量复核", "Exporting quality review"), "quality")}
               />
             ) : (
               <Assignments
@@ -411,8 +404,8 @@ function ProjectApp() {
                 filters={filters}
                 onFilter={setFilters}
                 t={t}
-                review={setReviewId}
-                resend={(id) => exec(t("重新导出原包", "Recreating package"), "resend", id, saved)}
+                review={(id, record) => setReview({ id, record })}
+                resend={(id) => exec(t("重新导出原包", "Recreating package"), "resend", id)}
                 toggle={(assignmentId, disabled) =>
                   exec(t("更新分配状态", "Updating status"), "disable", {
                     assignmentId,
@@ -440,7 +433,7 @@ function ProjectApp() {
           project={project}
           t={t}
           onClose={close}
-          onSubmit={(format, batch) => exec(t("正在导出数据", "Exporting"), format, batch, saved)}
+          onSubmit={(format, batch) => exec(t("正在导出数据", "Exporting"), format, batch)}
         />
       )}
     </Frame>

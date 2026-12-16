@@ -24,6 +24,9 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
+      - name: Validate all OpenSpec requirements and changes
+        working-directory: .
+        run: npx --yes --package=@fission-ai/openspec@1.6.0 openspec validate --all --strict --json
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -34,5 +37,11 @@ jobs:
             node node_modules/electron/install.js
           }
           npm run package
-      - name: Verify both builds, portable launch, gallery and six-worker review
-        run: node tests/run.mjs --ci
+      - name: Verify portable launch, gallery and six-worker review from both release ZIPs
+        run: |
+          $version = (Get-Content -Raw -LiteralPath package.json | ConvertFrom-Json).version
+          $env:PANO_APP_DIR = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "pano-ci")).FullName
+          foreach ($name in "PanoProject", "PanoLabel") {
+            Expand-Archive -LiteralPath "dist/release/$name-$version-win-x64.zip" -DestinationPath $env:PANO_APP_DIR
+          }
+          node tests/run.mjs --ci

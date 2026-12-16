@@ -19,21 +19,7 @@ export type PerspectiveControls = {
 };
 type Props = Common & PerspectiveControls;
 const ends = ["top", "bottom"] as const;
-function outline(room: Room, frame: Lens) {
-  function path(points: UV[]) {
-    let cmd = "M",
-      d = "";
-    for (const p of points) {
-      const q = frame.screen(p);
-      if (!q) {
-        cmd = "M";
-        continue;
-      }
-      d += cmd + q.x + " " + q.y;
-      cmd = "L";
-    }
-    return d;
-  }
+function outline(room: Room, { path }: Lens) {
   return (
     room.walls
       .map((w) => {

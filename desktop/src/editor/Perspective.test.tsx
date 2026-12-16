@@ -45,6 +45,21 @@ function controls() {
   };
 }
 
+test("ED8 聚焦墙脚时保留可见竖线，隐藏视野后方的墙顶", () => {
+  const room = surfaces(addPair({ id: "r", closed: false, pairs: [] }, { u: 0.5, v: 0.25 }, 0.75));
+  const selection = { id: room.ring.pairs[0].id, part: "bottom" } as const;
+  render(<Perspective {...controls()} room={room} selection={selection} />);
+  const svg = screen.getByLabelText("局部透视");
+  expect(svg.querySelectorAll("circle")).toHaveLength(1);
+  const d = svg.querySelector("path")!.getAttribute("d")!;
+  expect(d).toContain("L");
+  const [x1, y1, x2, y2] = d.slice(1).split(/[L ]/).map(Number);
+  expect(x1).toBeCloseTo(100);
+  expect(x2).toBeCloseTo(100);
+  expect(y1).toBeLessThanOrEqual(0);
+  expect(y2).toBeCloseTo(50);
+});
+
 test("DR3 透视拖动门框端点时，未确认的门槛仍不连墙", () => {
   const space = spaceRows("A", "doorway", [0.2, 0.4])[0].task.space!;
   const first = addPair({ id: "a", closed: false, pairs: [] }, { u: 0.475, v: 0.45 }, 0.55);

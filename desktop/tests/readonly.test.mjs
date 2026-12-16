@@ -17,6 +17,7 @@ import {
   appDir,
   button,
   startApp,
+  closeAfterTest,
   drawPairs,
   unpackExample,
   beginTask,
@@ -96,7 +97,7 @@ test(
     let active;
     t.after(async () => {
       try {
-        if (active && !active.page.isClosed()) await active.close();
+        await closeAfterTest(active);
       } finally {
         if (locked)
           execFileSync("icacls.exe", [source, "/remove:d", "*" + sid], { windowsHide: true });

@@ -21,12 +21,14 @@ export function DecisionSheet({
   lang,
   close,
   original,
+  current,
   adjusted,
   inspected,
   submit,
 }: Props & {
   start?: { basis: string; edit: boolean };
   original: Comparison;
+  current: Comparison;
   adjusted?: Comparison;
   inspected: [string, string][];
   submit: (v: ReviewPlan) => void;
@@ -38,7 +40,7 @@ export function DecisionSheet({
   const [restore, selectRestore] = useState("");
   const comparison = basis === "algorithm" ? original : basis === "adjusted" ? adjusted : undefined;
   const choices = useMemo(() => (comparison ? restorations(comparison) : []), [comparison]);
-  const restored = choices[Number.parseInt(restore, 10)];
+  const option = choices[Number.parseInt(restore, 10)];
   const [editing, edit] = useState(start?.edit ?? false);
   const options = [
     { id: "algorithm", ring: original.ring, label: t("算法轮廓", "Algorithm") },
@@ -54,7 +56,9 @@ export function DecisionSheet({
     })),
   ].filter((v) => v.ring);
   const source = options.find((o) => o.id === basis);
-  const reference = copy?.ring ?? restored?.ring ?? source?.ring;
+  const reference = copy?.ring ?? option?.ring ?? source?.ring;
+  // A continued edit can undo deletion of the restored corner.
+  const restored = option && reference?.pairs.some((p) => p.id === option.id) ? option : undefined;
   const issue = reference && validateRing(reference)[0];
   const blocked = !!issue || !reviewer.trim() || !reason.trim();
   function resetCopy() {
@@ -88,7 +92,6 @@ export function DecisionSheet({
           draft={copy}
           allowFit={!!comparison}
           onChange={(ring, drawing) => {
-            if (restored && !ring.pairs.some((p) => p.id === restored.id)) selectRestore("");
             if (drawing.previews.length || JSON.stringify(ring) !== JSON.stringify(reference))
               update(drawing);
             edit(false);
@@ -132,7 +135,7 @@ export function DecisionSheet({
             job={job}
             t={t}
             original={original}
-            comparison={comparison}
+            comparison={comparison ?? current}
             source={source.ring}
             label={source.label}
             value={reference}
@@ -183,7 +186,7 @@ export function DecisionSheet({
               {t("恢复落选角（可选）", "Restore omitted corner (optional)")}
               <select
                 className="field"
-                value={restore}
+                value={restored ? restore : ""}
                 disabled={!!copy}
                 onChange={(e) => selectRestore(e.target.value)}
               >

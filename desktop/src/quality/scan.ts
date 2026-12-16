@@ -2,9 +2,14 @@ import { RELEASE, type Row } from "../contracts.ts";
 import { algorithm } from "../consensus/index.ts";
 import type { Project } from "../project/model.ts";
 import { rows } from "../project/rows.ts";
-import { assessImage, summarizePeople, type QualityGroup } from "./report.ts";
+import { assessImageSteps, summarizePeople, type QualityGroup } from "./report.ts";
 
-type Scan = { images: Row[][]; done: number; groups: QualityGroup[] };
+type Scan = {
+  images: Row[][];
+  done: number;
+  groups: QualityGroup[];
+  current?: ReturnType<typeof assessImageSteps>;
+};
 // Each project edit creates a fresh snapshot. A scan never survives that change.
 const scans = new WeakMap<Project, Scan>();
 
@@ -19,8 +24,13 @@ export function qualityStep(project: Project) {
   const total = scan.images.length;
   const start = performance.now();
   while (scan.done < total) {
-    scan.groups.push(...assessImage(scan.images[scan.done], project.reviews));
-    scan.done++;
+    scan.current ??= assessImageSteps(scan.images[scan.done], project.reviews);
+    const step = scan.current.next();
+    if (step.done) {
+      scan.groups.push(...step.value);
+      scan.current = undefined;
+      scan.done++;
+    }
     if (performance.now() - start > 120) break;
   }
   return { done: scan.done, total, groups: scan.done === total ? scan.groups : undefined };

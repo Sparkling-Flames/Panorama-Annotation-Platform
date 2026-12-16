@@ -134,21 +134,21 @@ export async function exportResult(app, path) {
 }
 
 // On an assertion failure the editor may still contain a half pair.
+export async function closeAfterTest(instance) {
+  if (!instance || instance.page.isClosed()) return;
+  if (process.env.PANO_CAPTURE === "debug") await instance.capture("last").catch(() => {});
+  await instance.app
+    .evaluate(({ dialog }) => {
+      dialog.showMessageBoxSync = () => 1;
+    })
+    .catch(() => {});
+  await instance.close();
+}
+
 export async function cleanup(root, ...running) {
-  try {
-    for (const instance of running) {
-      if (!instance || instance.page.isClosed()) continue;
-      if (process.env.PANO_CAPTURE === "debug") await instance.capture("last").catch(() => {});
-      await instance.app
-        .evaluate(({ dialog }) => {
-          dialog.showMessageBoxSync = () => 1;
-        })
-        .catch(() => {});
-      await instance.close();
-    }
-  } finally {
-    rmSync(root, { recursive: true, force: true, maxRetries: 5 });
-  }
+  const closed = await Promise.allSettled(running.map(closeAfterTest));
+  rmSync(root, { recursive: true, force: true, maxRetries: 5 });
+  for (const result of closed) if (result.status === "rejected") throw result.reason;
 }
 
 export async function startApp(name, root, width = 1366, height = 768, installDir = appDir) {
@@ -160,37 +160,38 @@ export async function startApp(name, root, width = 1366, height = 768, installDi
     executablePath: resolve(installDir, name, name + ".exe"),
     cwd: folder,
     env,
+    offline: true,
     args: ["--user-data-dir=" + join(folder, "独立工作区")],
     timeout: 45000,
   });
-  const page = await app.firstWindow();
+  let page;
   const errors = [],
     remote = [];
-  page.setDefaultTimeout(20000);
-  page.on("pageerror", (error) => {
-    errors.push(error.message);
-    console.warn(error.message);
-  });
-  page.on("request", (req) => {
-    if (/^https?:|^wss?:/.test(req.url())) remote.push(req.url());
-  });
-  await page.waitForURL("pano://studio/index.html");
   try {
+    page = await app.firstWindow({ timeout: 20000 });
+    page.setDefaultTimeout(20000);
+    page.on("pageerror", (error) => {
+      errors.push(error.message);
+      console.warn(error.message);
+    });
+    page.on("request", (req) => {
+      if (/^https?:|^wss?:/.test(req.url())) remote.push(req.url());
+    });
+    await page.waitForURL("pano://studio/index.html");
     await checkRuntime(app, name);
+    await app.evaluate(
+      ({ BrowserWindow }, size) => {
+        const w = BrowserWindow.getAllWindows()[0];
+        w.setContentSize(...size);
+      },
+      [width, height],
+    );
+    await page.locator("[data-role]").waitFor();
+    if (process.env.PANO_CAPTURE) mkdirSync(resolve("tmp/flows"), { recursive: true });
   } catch (error) {
-    await app.close();
+    await app.close().catch(() => {});
     throw error;
   }
-  await app.context().setOffline(true);
-  await app.evaluate(
-    ({ BrowserWindow }, size) => {
-      const w = BrowserWindow.getAllWindows()[0];
-      w.setContentSize(...size);
-    },
-    [width, height],
-  );
-  await page.locator("[data-role]").waitFor();
-  if (process.env.PANO_CAPTURE) mkdirSync(resolve("tmp/flows"), { recursive: true });
   return {
     app,
     page,

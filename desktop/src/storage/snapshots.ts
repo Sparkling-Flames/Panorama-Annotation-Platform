@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import {
+  closeSync,
   constants,
   copyFileSync,
   existsSync,
   mkdirSync,
+  openSync,
   readdirSync,
   renameSync,
   rmSync,
@@ -53,7 +55,7 @@ export function storage(project: ProjectFile, root: string) {
     snapshots,
     folder: dir,
     total: statSync(project.path).size,
-    images: p.assets.reduce((sum, a) => sum + a.bytes, 0),
+    images: p.assets.reduce((sum, a) => sum + a.bytes + (a.depth?.bytes ?? 0), 0),
     responses: Buffer.byteLength(JSON.stringify(p.received)),
     history: Buffer.byteLength(
       JSON.stringify([p.packages, p.reviews, p.choices, p.reported, p.disabled]),
@@ -62,9 +64,11 @@ export function storage(project: ProjectFile, root: string) {
 }
 export type Usage = ReturnType<typeof storage>;
 
-export function restoreCopy(source: string, dest: string) {
-  copyFileSync(source, dest, constants.COPYFILE_EXCL);
+export function restoreCopy(source: string | ProjectFile, dest: string) {
+  if (typeof source === "string") copyFileSync(source, dest, constants.COPYFILE_EXCL);
+  else closeSync(openSync(dest, "wx"));
   try {
+    if (typeof source !== "string") source.snapshot(dest);
     const copy = ProjectFile.open(dest);
     try {
       copy.verifyMedia();

@@ -1,11 +1,24 @@
 import type { UV } from "../model.ts";
 import { wrap } from "../geometry/index.ts";
 const pi = Math.PI;
+const near = 1e-6;
+type Ray = { x: number; y: number; z: number };
 export function lens(w: number, h: number, u: number, v: number, fov: number) {
   const f = w / (2 * Math.tan((fov * pi) / 360));
   const pitch = (0.5 - v) * pi,
     c = Math.cos(pitch),
     s = Math.sin(pitch);
+  function ray(p: UV): Ray {
+    const a = (p.u - u) * 2 * pi,
+      b = (0.5 - p.v) * pi;
+    const right = Math.cos(b) * Math.sin(a),
+      front = Math.cos(b) * Math.cos(a),
+      up = Math.sin(b);
+    return { x: right, y: front * s - up * c, z: front * c + up * s };
+  }
+  function pixel({ x, y, z }: Ray) {
+    return { x: w / 2 + (f * x) / z, y: h / 2 + (f * y) / z };
+  }
   return {
     uv(x: number, y: number) {
       const right = (x - w / 2) / f,
@@ -17,15 +30,28 @@ export function lens(w: number, h: number, u: number, v: number, fov: number) {
       };
     },
     screen(p: UV) {
-      const a = (p.u - u) * 2 * pi,
-        b = (0.5 - p.v) * pi;
-      const right = Math.cos(b) * Math.sin(a),
-        front = Math.cos(b) * Math.cos(a),
-        up = Math.sin(b);
-      const z = front * c + up * s;
-      return z > 1e-6
-        ? { x: w / 2 + (f * right) / z, y: h / 2 - (f * (up * c - front * s)) / z }
-        : null;
+      const q = ray(p);
+      return q.z > near ? pixel(q) : null;
+    },
+    path(points: UV[]) {
+      let d = "";
+      let a: Ray | undefined;
+      function append(q: Ray, start: boolean) {
+        const { x, y } = pixel(q);
+        d += (start ? "M" : "L") + x + " " + y;
+      }
+      for (const p of points) {
+        const b = ray(p);
+        const visible = b.z > near;
+        // Clip before dividing by z. A hidden endpoint can still have a visible edge.
+        if (a && (a.z > near) !== visible) {
+          const t = (near - a.z) / (b.z - a.z);
+          append({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), z: near }, visible);
+        }
+        if (visible) append(b, !a);
+        a = b;
+      }
+      return d;
     },
   };
 }

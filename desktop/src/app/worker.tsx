@@ -111,7 +111,7 @@ function Session({
         if (!backup) await flush();
         const path = await request<string | undefined>(
           backup ? "backup" : "export",
-          backup ? latest.current : undefined,
+          backup && state.kind !== "saved" ? latest.current : undefined,
         );
         if (!path) return;
         if (backup) {

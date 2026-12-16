@@ -92,6 +92,15 @@ test("EX6 autosaves keep five independent copies, restore without overwriting an
     assert.ok(result && "warning" in result && result.warning);
     assert.equal(result.project.assets.length, 7);
     assert.throws(() => send("restoreCopy", [project], "../bad"));
+    send("qualityStep");
+    assert.throws(() => send("backup", [restored]));
+    const report = join(dir, "质量.json");
+    assert.deepEqual(send("quality", [report]), { saved: report });
+    const manual = join(dir, "手工备份.panoproj");
+    assert.deepEqual(send("backup", [manual]), { saved: manual });
+    const backup = ProjectFile.open(manual);
+    assert.equal(backup.state.assets.length, 7);
+    backup.close();
     send("close");
     send("open", [restored]);
     const other = send("storage");
@@ -413,7 +422,7 @@ test("EX4–5 malformed project snapshots and missing image blobs cannot replace
   }
   const healthy = handleProject({ action: "open", paths: [project] });
   try {
-    assert.ok(healthy && "project" in healthy);
+    assert.ok(healthy && "project" in healthy && healthy.project);
     assert.equal(healthy.project.packages.length, 2);
     const assignmentId = healthy.project.packages[0].tasks[0].id;
     handleProject({ action: "disable", data: { assignmentId, disabled: true } });

@@ -109,7 +109,7 @@ export type Draft = Submission & {
 };
 export type ResponseItem = {
   space?: Space;
-  policy?: Policy;
+  policy?: Policy & { level?: true; depthId?: string };
   source?: Pick<Source, "assignmentId" | "revisionId" | "recordId">;
   assignmentId: string;
   taskId: string;

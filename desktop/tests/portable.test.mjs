@@ -73,14 +73,18 @@ for (const [name, role, heading] of [
     const root = mkdtempSync(path.join(tmpdir(), "pano-smoke-"));
     let app;
     t.after(async () => {
-      await app?.close();
-      rmSync(root, { recursive: true, force: true, maxRetries: 4 });
+      try {
+        await app?.close();
+      } finally {
+        rmSync(root, { recursive: true, force: true, maxRetries: 4 });
+      }
     });
     const env = { ...process.env, PATH: process.env.SystemRoot + "\\System32", NODE_PATH: "" };
     delete env.ELECTRON_RUN_AS_NODE;
     app = await electron.launch({
       executablePath: executable,
       cwd: root,
+      offline: true,
       timeout: 20000,
       args: [
         "--user-data-dir=" + path.join(root, "本地数据"),
@@ -89,15 +93,14 @@ for (const [name, role, heading] of [
       ],
       env,
     });
-    const page = await app.firstWindow();
+    const remote = [];
+    app.context().on("request", (req) => {
+      if (/^(https?|wss?):/.test(req.url())) remote.push(req.url());
+    });
+    const page = await app.firstWindow({ timeout: 20000 });
     await page.waitForURL("pano://studio/index.html");
     await page.waitForLoadState("load");
     await checkRuntime(app, name);
-    const remote = [];
-    page.on("request", (req) => {
-      if (/^(https?|wss?):/.test(req.url())) remote.push(req.url());
-    });
-    await app.context().setOffline(true);
     await page.reload();
     await page
       .getByRole("button", { name: heading, exact: true })

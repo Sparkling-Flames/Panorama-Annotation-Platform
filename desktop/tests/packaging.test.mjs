@@ -1,14 +1,44 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { unzipSync } from "fflate";
 import { PNG } from "pngjs";
+import { _electron as electron } from "playwright";
 import { archivePortable } from "../scripts/distribution.mjs";
 import { RELEASE } from "../src/contracts.ts";
 import { readPackage } from "../src/media/index.ts";
 import { ProjectFile } from "../src/storage/project.ts";
+import { cleanup, startApp } from "./windows.mjs";
+
+test("演练首窗超时会关闭已启动的程序", async (t) => {
+  const root = mkdtempSync(join(process.cwd(), "pano-launch-"));
+  t.after(() => cleanup(root));
+  const close = t.mock.fn(async () => {});
+  const launch = t.mock.method(electron, "launch", async () => ({
+    firstWindow: () => Promise.reject(Error("window timeout")),
+    close,
+  }));
+  await assert.rejects(startApp("PanoLabel", root), /window timeout/);
+  assert.equal(launch.mock.calls[0].arguments[0].offline, true);
+  assert.equal(close.mock.callCount(), 1);
+});
+
+test("一端关闭检查失败仍清理另一端及工作区", async (t) => {
+  const root = mkdtempSync(join(process.cwd(), "pano-cleanup-"));
+  t.after(() => cleanup(root));
+  const next = {
+    page: { isClosed: () => false },
+    app: { evaluate: async () => {} },
+    capture: async () => {},
+    close: t.mock.fn(async () => {}),
+  };
+  const failed = { ...next, close: () => Promise.reject(Error("page error")) };
+  await assert.rejects(cleanup(root, failed, next), /page error/);
+  assert.equal(next.close.mock.callCount(), 1);
+  assert.equal(existsSync(root), false);
+});
 
 test("repacking the Windows program keeps local data on disk and out of the ZIP", (t) => {
   const root = mkdtempSync(join(process.cwd(), "pano-pack-"));

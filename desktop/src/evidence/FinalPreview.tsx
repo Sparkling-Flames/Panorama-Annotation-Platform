@@ -22,7 +22,7 @@ export function FinalPreview({
   job: Job;
   t: Text;
   original: Comparison;
-  comparison?: Comparison;
+  comparison: Comparison;
   restored?: Comparison["inputs"][number];
   source: Ring;
   label: string;
@@ -41,9 +41,10 @@ export function FinalPreview({
     ],
     [base, value, solo],
   );
+  const individual = original.inputs.some((i) => i.recordId === record);
   const gaps = useMemo(
-    () => comparison && expertGaps(original, comparison, value, job.media.width),
-    [original, comparison, value, job.media.width],
+    () => (individual ? undefined : expertGaps(original, comparison, value, job.media.width)),
+    [individual, original, comparison, value, job.media.width],
   );
   const describe = (g: NonNullable<typeof gaps>["submitted"]) =>
     g
@@ -56,15 +57,15 @@ export function FinalPreview({
           .filter(Boolean)
           .join(" · ")
       : "—";
-  const individual = original.inputs.find((i) => i.recordId === record);
-  const extra = original.groups.filter(
-    (g) => !g.selected && g.members.some((m) => m.recordId === record),
-  );
-  const missing = original.groups.filter(
-    (g) => g.selected && !g.members.some((m) => m.recordId === record),
-  );
-  const labels = (groups: Comparison["groups"]) =>
-    groups.map((g) => "C" + (original.groups.indexOf(g) + 1)).join("、");
+  const extra: string[] = [];
+  const missing: string[] = [];
+  if (individual) {
+    for (const [i, group] of comparison.groups.entries()) {
+      const matched = group.members.some((m) => m.recordId === record);
+      if (matched && !group.selected) extra.push("C" + (i + 1));
+      if (!matched && group.selected) missing.push("C" + (i + 1));
+    }
+  }
   return (
     <section className="ev-final">
       <b>
@@ -85,7 +86,7 @@ export function FinalPreview({
               ? t("蓝色 · 首稿 ", "Blue · Submission ") + restored.participantId
               : before
                 ? t("蓝色 · 修改前", "Blue · Before")
-                : t("蓝色 · 算法共识", "Blue · Consensus")}{" "}
+                : t("蓝色 · 原始算法共识", "Blue · Original consensus")}{" "}
             {base.pairs.length} {t("角", "corners")}
           </label>
         )}
@@ -136,14 +137,17 @@ export function FinalPreview({
             "来源为个人首稿，采纳前请确认目标范围和短墙。",
             "Individual submission. Check room scope and short walls before adopting.",
           )}
-          {original.groups.length > 0 && (
+          {comparison.groups.length > 0 && (
             <div>
+              {comparison.source === "adjusted"
+                ? t("调整后分组", "Adjusted groups")
+                : t("原始分组", "Original groups")} ·{" "}
               {t("原首稿含落选角组 ", "Minority groups present ")}
               {extra.length}
-              {extra.length > 0 && " (" + labels(extra) + ")"}
+              {extra.length > 0 && " (" + extra.join("、") + ")"}
               {t("，未匹配入选角组 ", " · Selected groups unmatched ")}
               {missing.length}
-              {missing.length > 0 && " (" + labels(missing) + ")"}
+              {missing.length > 0 && " (" + missing.join("、") + ")"}
             </div>
           )}
         </div>

@@ -3,15 +3,14 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import shutil
-
-# Only a fixed git ls-files command is executed; no caller input reaches the command.
-import subprocess  # nosec B404
 import sys
-from collections.abc import Iterable
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if __package__:
+    from .scan_files import PROJECT_ROOT, expanded_files, repository_files
+else:
+    from scan_files import PROJECT_ROOT, expanded_files, repository_files
+
 SELF = Path(__file__).resolve()
 EXECUTABLE_ROOTS = {".github", "desktop", "scripts"}
 EXECUTABLE_SUFFIXES = {
@@ -33,35 +32,6 @@ OLD_RUNTIME_PATTERN = re.compile(
     r"\b(?:hohonet|label(?:[-_\s]+)studio|export_label|active_logs)\b",
     flags=re.IGNORECASE,
 )
-
-
-def repository_files() -> list[Path]:
-    git_executable = shutil.which("git")
-    if git_executable is None:
-        raise RuntimeError("git executable is required for the default repository scan")
-
-    result = subprocess.run(  # nosec B603
-        [git_executable, "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
-        cwd=PROJECT_ROOT,
-        capture_output=True,
-        check=True,
-    )
-    return [
-        PROJECT_ROOT / raw_path.decode("utf-8")
-        for raw_path in result.stdout.split(b"\0")
-        if raw_path
-    ]
-
-
-def expanded_files(targets: Iterable[Path]) -> list[Path]:
-    files: list[Path] = []
-    for target in targets:
-        resolved = target if target.is_absolute() else PROJECT_ROOT / target
-        if resolved.is_dir():
-            files.extend(path for path in resolved.rglob("*") if path.is_file())
-        else:
-            files.append(resolved)
-    return files
 
 
 def is_execution_surface(path: Path) -> bool:

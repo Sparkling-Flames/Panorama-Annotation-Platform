@@ -153,6 +153,7 @@ test("EX4 WR1 MA4 同号冲突与恢复副本不应中断原稿预览，重开�
   png.data.fill(199);
   pack(manifest, inspectImage(PNG.sync.write(png)).bytes);
   assert.throws(() => WorkFile.import(home, file).close(), /image conflict/i);
+  assert.throws(() => WorkFile.import(home, file, backup).close(), /image conflict/i);
   assert.ok(before.equals(readFileSync(db.path)));
   pack(manifest);
   const broken = join(dir, "broken.panobackup");
@@ -173,7 +174,7 @@ test("EX4 WR1 MA4 同号冲突与恢复副本不应中断原稿预览，重开�
   }
 });
 
-test("EX4 WR1 新电脑首份恢复副本可从改名的原包继续作答", (t) => {
+test("EX4 WR1 主文件损坏时提示切换空目录，恢复后可从改名的原包继续作答", (t) => {
   const { home, file, dir, manifest, pack } = fixture(t);
   const old = WorkFile.import(home, file);
   const backup = join(dir, "换机.panobackup");
@@ -211,6 +212,12 @@ test("EX4 WR1 新电脑首份恢复副本可从改名的原包继续作答", (t)
   } finally {
     old.close();
   }
+  writeFileSync(old.path, "damaged");
+  assert.throws(
+    () => WorkFile.import(home, file, backup).close(),
+    /切换目录.*空目录.*Change folder.*empty folder/i,
+  );
+  assert.equal(readFileSync(old.path, "utf8"), "damaged");
   const fresh = join(dir, "新工作目录");
   const restored = WorkFile.import(fresh, file, backup);
   restored.close();

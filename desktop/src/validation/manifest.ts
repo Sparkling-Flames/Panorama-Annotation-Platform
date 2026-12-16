@@ -54,26 +54,43 @@ export function validPolicy({ purpose, assist, target, instruction }: Policy) {
   );
 }
 
-export function requirements(tasks: Job[], shareAxis = true) {
+const policyCapability = "policy-1";
+
+export function requirements(tasks: Job[], issued?: string[]) {
   const required = ["single-room"];
   if (tasks.some((t) => t.assist)) required.push("manhattan");
   if (tasks.some((t) => t.level)) required.push("level-1");
   if (tasks.some((t) => t.depth)) required.push("depth-1");
   if (tasks.some((t) => t.source)) required.push("feedback");
   if (tasks.some((t) => t.space)) required.push("spaces-1");
-  if (shareAxis && tasks.length === 2 && tasks[0].assist && tasks[0].space?.kind === "doorway")
+  else if (!issued || issued.includes(policyCapability)) required.push(policyCapability);
+  if (
+    tasks.length === 2 &&
+    tasks[0].assist &&
+    tasks[0].space?.kind === "doorway" &&
+    (!issued || issued.includes(DOOR_AXIS))
+  )
     required.push(DOOR_AXIS);
   return required;
 }
 
-// Only spaces-1 carries these additional fields. Do not return another copy
-// of the source geometry or the feedback text.
-export function spaceContext(job: Job): Pick<ResponseItem, "space" | "policy" | "source"> {
-  const { space, purpose, assist, target, instruction, source } = job;
-  if (!space) return {};
+// Use the capabilities issued with this pack, including on a later resend.
+export function responseContext(
+  job: Job,
+  manifest: Manifest,
+): Pick<ResponseItem, "space" | "policy" | "source"> {
+  const { space, purpose, assist, target, instruction, source, level, depth } = job;
+  if (!space && !manifest.requires.includes(policyCapability)) return {};
   return {
-    space,
-    policy: { purpose, assist, target, instruction },
+    ...(space && { space }),
+    policy: {
+      purpose,
+      assist,
+      target,
+      instruction,
+      ...(level && { level }),
+      ...(depth && { depthId: depth.id }),
+    },
     ...(source
       ? {
           source: {
@@ -167,7 +184,7 @@ export function validateManifest(value: unknown): Manifest {
   checkGroup(m.tasks);
   // A pre-existing pack keeps exactly the capabilities it was issued with.
   check(Array.isArray(m.requires), "requires", incompatible);
-  const needed = requirements(m.tasks, m.requires.includes(DOOR_AXIS));
+  const needed = requirements(m.tasks, m.requires);
   check(
     m.requires.length === needed.length && needed.every((x) => m.requires.includes(x)),
     "requires",

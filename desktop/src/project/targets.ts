@@ -30,6 +30,25 @@ export function imageTargets(image: Row[], reviews: Project["reviews"]) {
     .sort((a, b) => b.n - a.n);
 }
 
+// Compute eligibility before filtering the progress table by batch or participant.
+export function pendingReviews(rows: Row[], reviews: Project["reviews"]) {
+  const pending = new Map<string, string>();
+  const saved = Map.groupBy(reviews ?? [], (r) => r.algorithm.taskId);
+  for (const image of Map.groupBy(rows, (r) => r.task.media.id).values()) {
+    for (const { taskId, filter } of initialTargets(image, reviews)) {
+      const reviewed = new Set(
+        saved.get(taskId)?.flatMap(({ expert, algorithm }) =>
+          expert.state === "open" ? [] : algorithm.inputs.map((i) => i.recordId),
+        ),
+      );
+      for (const input of selectTeam(image, taskId, filter).inputs) {
+        if (!reviewed.has(input.recordId)) pending.set(input.assignmentId, input.recordId);
+      }
+    }
+  }
+  return pending;
+}
+
 // Removing one voter must not promote an excluded version or another assignment.
 export function peerFilter(group: Comparison, recordId: string): Filter {
   return {

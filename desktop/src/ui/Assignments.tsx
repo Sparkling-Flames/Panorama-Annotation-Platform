@@ -1,9 +1,10 @@
-import { useState, type ChangeEvent } from "react";
+import { useMemo, useState, type ChangeEvent } from "react";
 import { Eye, PackageOpen, SlidersHorizontal } from "lucide-react";
 import { targetLabel } from "../spaces.ts";
 import type { Project } from "../project/model.ts";
 import type { Row } from "../project/index.ts";
 import { isReplay, methodOf } from "../project/method.ts";
+import { pendingReviews } from "../project/targets.ts";
 import { methodOptions } from "../review/labels.ts";
 import { reportLabel } from "./report.ts";
 import { completionLabel, Modal, Thumbnail, type Text } from "./common.tsx";
@@ -30,7 +31,7 @@ type Props = {
   filters: typeof emptyFilters;
   onFilter: (filters: typeof emptyFilters) => void;
   t: Text;
-  review: (id: string) => void;
+  review: (id: string, record?: string) => void;
   resend: (packageId: string) => void;
   toggle: (id: string, disabled: boolean) => void;
 };
@@ -38,6 +39,7 @@ export function Assignments(props: Props) {
   const { project, rows, filters, onFilter, t, review, resend, toggle } = props;
   const { person, batch, asset, method, status } = filters;
   const methods = methodOptions(t);
+  const pending = useMemo(() => pendingReviews(rows, project.reviews), [rows, project.reviews]);
   const [detail, setDetail] = useState<Row>();
   const replay = detail && isReplay(detail.manifest);
   const opts = {
@@ -48,6 +50,7 @@ export function Assignments(props: Props) {
     received: t("已收到", "Received"),
     feedback: t("返工分配", "Feedback rounds"),
     review: t("有回件，可查看", "Available for review"),
+    unreviewed: t("待复核首稿", "First submissions to review"),
   };
   const batches = new Map<string, number>();
   const people = new Set<string>();
@@ -68,7 +71,8 @@ export function Assignments(props: Props) {
       !status ||
       r.status === status ||
       (status === "feedback" && r.task.source) ||
-      (status === "review" && forReview(r)),
+      (status === "review" && forReview(r)) ||
+      (status === "unreviewed" && pending.has(r.task.id)),
   );
   const totals = countAssignments(filtered);
 
@@ -146,6 +150,7 @@ export function Assignments(props: Props) {
             {shown.map((row) => {
               const m = row.manifest,
                 j = row.task;
+              const first = status === "unreviewed" ? pending.get(j.id) : undefined;
               return (
                 <tr key={j.id}>
                   <td>
@@ -177,7 +182,8 @@ export function Assignments(props: Props) {
                     <span className={"receipt-tag " + row.status} title={row.reason}>
                       {opts[row.status]}
                     </span>
-                    {row.selected && (
+                    {first && <small>{opts.unreviewed}</small>}
+                    {!first && row.selected && (
                       <small>
                         {row.selected.revision.report
                           ? reportLabel(row.selected.revision.report, t)
@@ -192,7 +198,7 @@ export function Assignments(props: Props) {
                   <td>
                     <div className="inline">
                       {!!row.receipts.length && (
-                        <button className="link" onClick={() => review(j.id)}>
+                        <button className="link" onClick={() => review(j.id, first)}>
                           <Eye />
                           {t("查看答卷", "Review")}
                         </button>
@@ -224,13 +230,16 @@ export function Assignments(props: Props) {
           {opts.review} {totals.review}
         </span>
         <span>
+          {opts.unreviewed} {filtered.filter((r) => pending.has(r.task.id)).length}
+        </span>
+        <span>
           {t("返工", "Feedback")} {totals.returned}
         </span>
       </div>
       <p className="hint">
         {t(
-          "已收按有效分配统计。可查看项包括返工和待处理回件，不含停用分配，不区分是否已复核。",
-          "Available returns include feedback and conflicts but exclude disabled assignments. Review completion is not tracked.",
+          "可查看含返工和冲突，不含停用。待复核仅计当前合格、尚未纳入该目标专家参考或定稿的首稿。",
+          "Available returns include feedback and conflicts, excluding disabled assignments. Pending first submissions are eligible but not yet included in an expert reference or final for this target.",
         )}
       </p>
       {detail && (

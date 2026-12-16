@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type MouseEvent } from "react";
 import { protectedPair, type Point3 } from "../geometry/index.ts";
 import type { Room, Threshold } from "./projections.ts";
 import { labels, useMeasure, type Common } from "./shared.tsx";
@@ -36,13 +36,31 @@ export function Plan({
   const x = (p: Point3) => cx + scale * across(p);
   const y = (p: Point3) => cy + scale * down(p);
   const camera = `translate(${cx} ${cy}) rotate(${(-bearing * 180) / Math.PI})`;
+  const corners = room.points.map((p) => p && { x: x(p), y: y(p) });
   const labelsAt = planLabels(
-    room.points.map((p) => p && { x: x(p), y: y(p) }),
+    corners,
     w,
     h,
     { x: cx, y: cy },
     companion?.points.flatMap((p) => (p ? [{ x: x(p), y: y(p) }] : [])),
   );
+  function pickCorner(e: MouseEvent<SVGGElement>, index: number) {
+    // Short walls have overlapping hit circles. Labels always own their clicks.
+    if ((e.target as Element).tagName === "circle") {
+      const { left, top } = ref.current!.getBoundingClientRect();
+      let nearest = Infinity;
+      corners.forEach((p, i) => {
+        if (!p) return;
+        const distance = Math.hypot(p.x + left - e.clientX, p.y + top - e.clientY);
+        if (distance < nearest) {
+          nearest = distance;
+          index = i;
+        }
+      });
+    }
+    const { id } = room.ring.pairs[index];
+    onSelect({ id, part: selection?.id === id && selection.part === "top" ? "top" : "bottom" });
+  }
   function shape(r: Room, layer: "primary" | "ghost" | "companion") {
     const active = layer === "primary";
     const edges = r.closure ? [...r.walls, r.closure] : r.walls;
@@ -79,12 +97,7 @@ export function Plan({
               key={id}
               className={"pe-plan-point " + (picked ? "pe-picked" : "")}
               transform={"translate(" + x(p) + " " + y(p) + ")"}
-              onClick={
-                active
-                  ? () =>
-                      onSelect({ id, part: picked && selection?.part === "top" ? "top" : "bottom" })
-                  : undefined
-              }
+              onClick={active ? (e) => pickCorner(e, i) : undefined}
             >
               {active && labelsAt[i].leader && (
                 <line className="pe-leader" x2={labelsAt[i].x} y2={labelsAt[i].y - 4} />

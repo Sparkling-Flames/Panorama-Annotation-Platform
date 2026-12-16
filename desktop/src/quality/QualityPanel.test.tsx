@@ -1,11 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { row } from "../../tests/rows.ts";
+import { imageProject, row } from "../../tests/rows.ts";
 import { mockViewport } from "../../tests/viewport.ts";
 import { compare, type Filter } from "../consensus/index.ts";
 import { labels } from "../editor/shared.tsx";
 import { rows } from "../project/rows.ts";
-import type { Project } from "../project/model.ts";
 import { qualityStep, qualityExport } from "./scan.ts";
 import { QualityPanel } from "./QualityPanel.tsx";
 
@@ -13,16 +12,7 @@ mockViewport(900);
 
 test("RV9–10 从按人复核追到本份首稿，与排除自己的三人环对照，返回保留筛选", async () => {
   const answers = ["A", "B", "C", "D"].map((s) => row(s));
-  const project: Project = {
-    id: "project",
-    name: "Trial",
-    assets: [{ ...answers[0].task.media, name: "A.jpg" }],
-    received: answers.flatMap((r) => r.receipts),
-    packages: answers.map((r) => r.manifest),
-    reported: {},
-    choices: [],
-    disabled: [],
-  };
+  const project = imageProject(answers);
   const list = rows(project);
   const inspect = vi.fn();
   const request = vi.fn(async (action: string, data: { taskId: string; filter: Filter }) => ({

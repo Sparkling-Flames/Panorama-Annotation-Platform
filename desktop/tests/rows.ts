@@ -1,6 +1,20 @@
 import { CLOCK, INTERACTION, type Job, type Receipt } from "../src/contracts.ts";
 import type { Pair, Ring } from "../src/model.ts";
 import type { Row } from "../src/project/rows.ts";
+import type { Project } from "../src/project/model.ts";
+
+export function imageProject(answers: Row[]): Project {
+  return {
+    id: answers[0].manifest.projectId,
+    name: "Trial",
+    assets: [{ ...answers[0].task.media, name: "A.jpg" }],
+    received: answers.flatMap((r) => r.receipts),
+    packages: [...new Set(answers.map((r) => r.manifest))],
+    reported: {},
+    choices: [],
+    disabled: [],
+  };
+}
 
 export const basic = [0, 0.25, 0.5, 0.75];
 export function corner(i: number, u: number, top = 0.25, bottom = 0.75): Pair {

@@ -151,7 +151,7 @@ export function Storage({
           <>
             <div className="storage-breakdown">
               <span>
-                {t("原图", "Images")}
+                {t("原图和深度图", "Images and depth maps")}
                 <b>{size(usage.images)}</b>
               </span>
               <span>

@@ -4,6 +4,7 @@ import { addPair, closeRing, toggleGap } from "./editing.ts";
 import { sampleWall, surfaces, thresholdDifference, type Room } from "./projections.ts";
 import type { Ring } from "../model.ts";
 import { ENGINE_VERSION, fit, unproject } from "../geometry/index.ts";
+import { ceiling } from "../geometry/level.ts";
 import { recordPreview } from "../core/history.ts";
 import {
   Box3,
@@ -13,14 +14,26 @@ import {
   Mesh,
   PerspectiveCamera,
   Raycaster,
+  Texture,
   Vector3,
 } from "three";
-import { buildModel, modelDistance, pickModel } from "./scene.ts";
+import { buildModel, modelBounds, modelDistance, pickModel } from "./scene.ts";
 
 const room = [0.125, 0.375, 0.625, 0.875].reduce<Ring>(
   (r, u) => addPair(r, { u, v: 0.25 }, { u, v: 0.75 }),
   { id: "r", pairs: [], closed: false },
 );
+
+test("MA9 三维对照共用能容纳两稿墙顶的取景范围", () => {
+  const original = surfaces(closeRing(room));
+  const raised = surfaces(ceiling(original.ring, 4));
+  for (const comparison of ["before", "after", "overlay"] as const) {
+    const state = { comparison, mode: "white" as const, selection: null };
+    const bounds = modelBounds({ ...state, room: original, proposal: raised });
+    assert.ok(Math.abs(bounds.max.y - 4) < 1e-8);
+    assert.ok(bounds.equals(modelBounds({ ...state, room: raised, proposal: original })));
+  }
+});
 
 test("DR2/ED5: both rooms fit the portrait 3D pane and remain in frame when expanded or rotated", () => {
   // Two adjoining rooms with an offset kitchen, in camera heights.
@@ -153,7 +166,7 @@ test("DR2/DR3: the joint 3D scene keeps both dashed openings, with pickable wall
     10,
   );
   assert.deepEqual(
-    picks.filter((m) => m.userData.pick.part === "wall").map((m) => m.userData.pick.id),
+    picks.filter((m) => m.userData.pick?.part === "wall").map((m) => m.userData.pick.id),
     side.walls.map((w) => w.id),
   );
 });
@@ -175,6 +188,18 @@ test("ED7 a visible rear corner can be picked through a wireframe, not a solid w
       middle.ray.direction.set(-1, -1 / (4 * Math.abs(x)), 0).normalize();
       assert.equal(pickModel(middle, objects, 0.005)?.part, "wall");
     }
+  }
+});
+
+test("ED7 从下方点击不透明地板不能选中后面的墙", () => {
+  const shape = surfaces(closeRing(room));
+  const eye = new Vector3(0, -3, 0);
+  const ray = new Raycaster(eye, new Vector3(shape.points[2]!.x, 1, 0).sub(eye).normalize());
+  for (const mode of ["white", "texture"] as const) {
+    const group = new Group();
+    const picks = buildModel(group, { room: shape, mode, selection: null }, new Texture(), 3);
+    group.updateMatrixWorld();
+    assert.equal(pickModel(ray, picks, 0.005), undefined);
   }
 });
 
@@ -280,12 +305,12 @@ test("MA2/DR3 only the moved corner and both incident walls get 3D fit dashes", 
     );
     const expected = surfaces(comparison === "after" ? result.ring : input);
     const foot = picks.find(
-      (m) => m.userData.pick.id === a.id && m.userData.pick.part === "bottom",
+      (m) => m.userData.pick?.id === a.id && m.userData.pick.part === "bottom",
     )!;
     assert.equal(foot.position.x, expected.points[0]!.x);
     assert.equal(foot.position.z, expected.points[0]!.z);
     assert.deepEqual(
-      picks.filter((m) => m.userData.pick.part === "wall").map((m) => m.userData.pick.id),
+      picks.filter((m) => m.userData.pick?.part === "wall").map((m) => m.userData.pick.id),
       [a.id, c.id, d.id],
     );
     assert.equal(solid.children.filter((m) => m instanceof Mesh && !m.userData.pick).length, 2);

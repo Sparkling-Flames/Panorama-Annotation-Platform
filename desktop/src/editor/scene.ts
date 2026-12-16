@@ -22,6 +22,17 @@ const highlight = 0xffb74d;
 const companionColor = 0xbf9aff;
 const defaultView = new T.Vector3(0.86, 0.9, 1.03).normalize();
 
+export function modelBounds({ room, proposal, companion }: SceneData) {
+  const bounds = new T.Box3();
+  // Before, after and overlay share one frame, including any raised ceiling.
+  for (const layer of [room, proposal, companion]) {
+    for (const p of layer?.points ?? []) {
+      if (p) bounds.expandByPoint(at(p, true)).expandByPoint(at(p, false));
+    }
+  }
+  return bounds;
+}
+
 export function modelDistance(camera: T.PerspectiveCamera, extent: number) {
   // The bounding sphere covers every orbit. Allow for enlarged corner markers
   // and a margin, then fit to the narrower of the horizontal and vertical views.
@@ -112,10 +123,16 @@ export function buildModel(
     if (wall) selectable(l, wall, "wall");
     else group.add(l);
   }
-  function face(points: T.Vector3[], material: T.Material) {
+  function face(points: T.Vector3[], material: T.Material, wall?: string) {
     const g = new T.BufferGeometry().setFromPoints(points);
     g.computeVertexNormals();
-    return new T.Mesh(g, material);
+    const mesh = new T.Mesh(g, material);
+    if (wall) selectable(mesh, wall, "wall");
+    else {
+      group.add(mesh);
+      // An opaque floor or companion surface stops the ray without selecting a wall.
+      if (!material.transparent) picks.push(mesh);
+    }
   }
   function diagram(r: Room, layer: "active" | "companion" | "proposal") {
     const other = layer === "companion";
@@ -126,11 +143,9 @@ export function buildModel(
       : new T.LineBasicMaterial({ color: other ? companionColor : accent });
     if (!ghost && r.faces.length && mode !== "wire") {
       for (const top of [false, true])
-        group.add(
-          face(
-            r.faces.flatMap((indices) => indices.map((i) => at(r.points[i]!, top))),
-            top ? surface(true, other) : normal,
-          ),
+        face(
+          r.faces.flatMap((indices) => indices.map((i) => at(r.points[i]!, top))),
+          top ? surface(true, other) : normal,
         );
     }
     if (r.closure) {
@@ -153,11 +168,7 @@ export function buildModel(
       const wire = layer === "active" && mode === "wire" ? id : undefined;
       line([p, q], picked ? outlines : stroke, wire);
       line([u, v], picked ? outlines : stroke, wire);
-      if (!ghost && mode !== "wire") {
-        const wall = face([p, q, u, u, q, v], normal);
-        if (other) group.add(wall);
-        else selectable(wall, id, "wall");
-      }
+      if (!ghost && mode !== "wire") face([p, q, u, u, q, v], normal, other ? undefined : id);
     }
     r.points.forEach((p, i) => {
       if (!p) return;
@@ -187,7 +198,7 @@ export function buildModel(
     });
   }
   // The overlay contains only changed edges. Rebuild the complete shell from
-  // its ring for the after view, leaving camera framing based on the original.
+  // its ring for the after view.
   diagram(proposal && comparison === "after" ? surfaces(proposal.ring) : room, "active");
   if (companion) diagram(companion, "companion");
   if (proposal && comparison === "overlay") diagram(proposal, "proposal");
@@ -254,10 +265,7 @@ export function createScene(
     const changedRooms = !!state.companion !== !!current?.companion;
     current = state;
     if (!active || !available) return;
-    const bounds = new T.Box3();
-    for (const p of [...state.room.points, ...(state.companion?.points ?? [])]) {
-      if (p) bounds.expandByPoint(at(p, true)).expandByPoint(at(p, false));
-    }
+    const bounds = modelBounds(state);
     bounds.getCenter(center);
     extent = Math.max(0.01, bounds.getSize(new T.Vector3()).length());
     camera.near = extent * 0.0001;

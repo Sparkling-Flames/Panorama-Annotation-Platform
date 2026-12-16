@@ -125,7 +125,7 @@ export function receive(project: Project, result: Result) {
 
     // A report belongs to the tip of its own chain. A delayed prefix or a
     // different branch cannot describe work on the chosen revision.
-    const tip = reportTarget(row);
+    const tip = reportTarget(next, row);
     if (!tip) {
       delete reported[id];
       continue;

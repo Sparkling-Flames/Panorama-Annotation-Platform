@@ -8,8 +8,9 @@ import { consent, createWork, current, saveDraft, skip } from "../core/work.ts";
 vi.mock("react-dom/client", { spy: true });
 mockViewport();
 
-test("WR1–3 最后一项暂跳后继续画，写入失败保持暂跳，重试成功才更新任务及导出列表", async () => {
+test("WR1–3 副本保留暂跳或未写入的点对，重试成功才更新任务及导出列表", async () => {
   let work = consent(createWork(row("A").manifest));
+  const copies: (typeof work)[] = [];
   let failed = true;
   vi.stubGlobal("pano", {
     dirty: vi.fn(),
@@ -17,6 +18,10 @@ test("WR1–3 最后一项暂跳后继续画，写入失败保持暂跳，重试
       if (action === "list") return { ok: true, value: { items: [], folder: "" } };
       if (action === "skip") work = skip(work);
       if (action === "open" || action === "skip") return { ok: true, value: work };
+      if (action === "backup") {
+        copies.push(data ? saveDraft(work, work.selected, data) : work);
+        return { ok: true, value: "copy.panobackup" };
+      }
       if (action === "save") {
         if (failed) return { ok: false, error: "disk full" };
         work = saveDraft(work, work.selected, data);
@@ -37,6 +42,10 @@ test("WR1–3 最后一项暂跳后继续画，写入失败保持暂跳，重试
     await screen.findByRole("dialog", { name: "任务列表" });
     expect(task()).toContain("暂跳");
     click("关闭");
+    click("任务包选项");
+    click("另存恢复副本");
+    await screen.findByText(/恢复副本已保存/);
+    expect(current(copies[0]).skipped).toBe(true);
     const canvas = screen.getByTestId("panorama");
     fireEvent.load(canvas.querySelector("image")!);
     for (const clientY of [100, 300]) {
@@ -45,6 +54,10 @@ test("WR1–3 最后一项暂跳后继续画，写入失败保持暂跳，重试
       fireEvent.pointerUp(canvas, point);
     }
     await screen.findByText("保存失败");
+    click("另存恢复副本");
+    await screen.findByText(/恢复副本已保存/);
+    expect(current(copies[1]).draft!.drawing.ring.pairs).toHaveLength(1);
+    expect(current(copies[1]).skipped).toBe(false);
     click("任务列表");
     expect(task()).toContain("暂跳");
     click("关闭");

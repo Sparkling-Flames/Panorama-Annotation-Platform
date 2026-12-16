@@ -420,6 +420,7 @@ export function Study({ initialTask, project, rows, lang, t, exit, open, save, d
           t={t}
           close={close}
           original={original}
+          current={c}
           adjusted={revised}
           inspected={pins}
           submit={submit}

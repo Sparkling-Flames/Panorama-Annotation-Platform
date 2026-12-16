@@ -9,6 +9,17 @@ import { blank, room, measuredRoom, harness, button, click, pointer } from "../.
 
 mockViewport();
 
+test("ED7 俯视短墙的重叠热区选最近角，点编号仍选对应角", () => {
+  const first = addPair(blank, { u: 0.5, v: 0.25 }, 0.75);
+  harness(addPair(first, { u: 0.504, v: 0.25 }, 0.75));
+  const second = screen.getByTestId("plan").querySelectorAll(".pe-plan-point")[1];
+  // The first center (395.7, 28) also lies inside the second 11 px hit circle.
+  fireEvent.click(second.querySelector('[fill="transparent"]')!, { clientX: 396, clientY: 28 });
+  expect(button("选择第 1 个角").getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(second.querySelector("text")!);
+  expect(button("选择第 2 个角").getAttribute("aria-pressed")).toBe("true");
+});
+
 test("ED8 changing the perspective and returning to the panorama never edits observations", () => {
   const { save } = harness(room);
   click("透视图");

@@ -34,6 +34,7 @@ test("ED6 普通任务 · 零点 OOS 和保留一角的门洞报告分别交回"
   await b(w, "确认 OOS 定稿").click();
   await w.getByText("已定稿", { exact: true }).first().waitFor();
   await b(w, "下一项").click();
+  await b(w, "任务列表").filter({ hasText: "2 / 2" }).waitFor();
   await drawPairs(w, scenes.oblique.points.slice(0, 1));
   await b(w, "门洞").click();
   await b(w, "确认门洞定稿").click();

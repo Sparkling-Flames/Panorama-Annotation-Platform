@@ -43,8 +43,7 @@ export function handleProject({ action, data, paths = [], folder, backupRoot }: 
       report = active.feedback(data as FeedbackPlan, folder!);
       break;
     case "resend":
-      report = active.resend(String(data), folder!);
-      break;
+      return { saved: active.resend(String(data), folder!) };
     case "receive":
       report = active.receive(paths);
       break;
@@ -77,25 +76,15 @@ export function handleProject({ action, data, paths = [], folder, backupRoot }: 
     case "csv":
     case "json":
       active.export(paths[0], action, data as string | undefined);
-      report = paths[0];
-      break;
-    case "backup": {
-      const path = active.path;
-      active.close();
-      active = undefined;
-      try {
-        restoreCopy(path, paths[0]);
-        report = paths[0];
-      } finally {
-        active = ProjectFile.open(path);
-      }
-      break;
-    }
+      return { saved: paths[0] };
+    case "backup":
+      restoreCopy(active, paths[0]);
+      return { saved: paths[0] };
     default:
       throw Error("未知项目操作 / Invalid project operation");
   }
   let warning: string | undefined;
-  if (backupRoot && active.state !== before && action !== "backup") {
+  if (backupRoot && active.state !== before) {
     try {
       snapshot(active, backupRoot);
     } catch (error) {

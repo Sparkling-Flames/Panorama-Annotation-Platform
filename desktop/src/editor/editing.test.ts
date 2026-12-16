@@ -29,6 +29,14 @@ const triangle = add(add(add(blank, 0.99), 0.2), 0.6);
 const ids = (r: Ring) => r.pairs.map((p) => p.id);
 const connected = (r: Ring) => r.pairs.filter((p) => !p.gapAfter).length;
 
+test("ED3 rotating the corner strip keeps the same missing wall", () => {
+  const ring = add(triangle, 0.7);
+  const [a, b, , d] = ids(ring);
+  const open = toggleGap(closeRing(ring), d);
+  assert.deepEqual(movePairTo(open, a, 3), setStart(open, b));
+  assert.deepEqual(movePairTo(open, d, 0), setStart(open, d));
+});
+
 test("DR3/ED4 moving past both ends keeps the doorway intact", () => {
   const ring = closeRing(add(add(triangle, 0.7), 0.8));
   const [a, b, c, d, e] = ids(ring);

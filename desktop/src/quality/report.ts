@@ -36,18 +36,23 @@ function againstPeers(image: Row[], group: Comparison, input: Input) {
   };
 }
 
-export function assessImage(image: Row[], reviews?: Project["reviews"]) {
+// Let the file worker check its budget between full and leave-one-out comparisons.
+export function* assessImageSteps(image: Row[], reviews?: Project["reviews"]) {
   const byAssignment = new Map(image.map((r) => [r.task.id, r]));
-  return initialTargets(image, reviews).map((job) => {
+  const groups = [];
+  for (const job of initialTargets(image, reviews)) {
+    if (groups.length) yield;
     const { taskId, method, purpose, filter } = job;
     const issued = image.filter((r) => r.task.taskId === taskId);
     const group = compare(image, taskId, filter);
     const disputes = disputedWalls(group);
-    const people = group.inputs.map((input) => {
+    const people = [];
+    for (const input of group.inputs) {
+      yield;
       const { participantId, assignmentId, recordId, revisionId, shown, accepted } = input;
       const row = byAssignment.get(assignmentId)!;
       const rev = row.receipts.find((r) => r.recordId === recordId)!.revision;
-      return {
+      people.push({
         participantId,
         assignmentId,
         recordId,
@@ -58,9 +63,9 @@ export function assessImage(image: Row[], reviews?: Project["reviews"]) {
         blockedFits: rev.blockedFits,
         ...timing(rev, isReplay(row.manifest)),
         ...againstPeers(image, group, input),
-      };
-    });
-    return {
+      });
+    }
+    groups.push({
       taskId,
       assetId: group.assetId,
       target: targetLabel(job),
@@ -82,8 +87,16 @@ export function assessImage(image: Row[], reviews?: Project["reviews"]) {
         ([corners, votes]) => ({ corners, people: votes.length }),
       ).sort((a, b) => a.corners - b.corners),
       people,
-    };
-  });
+    });
+  }
+  return groups;
+}
+
+export function assessImage(image: Row[], reviews?: Project["reviews"]) {
+  const steps = assessImageSteps(image, reviews);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
 }
 export type QualityGroup = ReturnType<typeof assessImage>[number];
 

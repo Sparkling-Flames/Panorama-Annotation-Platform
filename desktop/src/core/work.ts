@@ -11,7 +11,7 @@ import type {
   WorkItem,
 } from "../contracts.ts";
 import { validateDraft, validateResult, validateRevision } from "../validation/index.ts";
-import { spaceContext } from "../validation/manifest.ts";
+import { responseContext } from "../validation/manifest.ts";
 import { checkPeerAxes, checkRooms } from "../validation/spaces.ts";
 import { discard, pending } from "./history.ts";
 
@@ -187,7 +187,7 @@ export function resultFor(work: Work): Result {
           assignmentId: j.id,
           taskId: j.taskId,
           assetId: j.media.id,
-          ...spaceContext(j),
+          ...responseContext(j, work.manifest),
           ...(item.feedbackOpenedAt ? { feedbackOpenedAt: item.feedbackOpenedAt } : {}),
           state: reportedState(item),
           revisions: item.revisions,

@@ -7,7 +7,7 @@ import type { Endpoint, Ring } from "../model.ts";
 import { ENGINE_VERSION, fit } from "../geometry/index.ts";
 import { ceiling } from "../geometry/level.ts";
 import { validateManifest, validateResult } from "../validation/index.ts";
-import { requirements, spaceContext } from "../validation/manifest.ts";
+import { requirements, responseContext } from "../validation/manifest.ts";
 import {
   consent,
   createWork,
@@ -133,7 +133,7 @@ function result(m: Manifest, ...groups: Revision[][]): Result {
         assignmentId: task.id,
         taskId: task.taskId,
         assetId: task.media.id,
-        ...spaceContext(task),
+        ...responseContext(task, m),
         state: groups[i]?.length ? "final" : "pending",
         revisions: groups[i] ?? [],
         ...(task.source ? { feedbackOpenedAt: at } : {}),
@@ -142,6 +142,28 @@ function result(m: Manifest, ...groups: Revision[][]): Result {
     validateManifest(m),
   );
 }
+
+test("WR4 新单房回件核验原条件，旧包重发保留原规则", () => {
+  const [pack] = issue(blank(), { ...plan, level: true });
+  const reply = (m: Manifest) => {
+    const w = consent(createWork(validateManifest(m)));
+    const draft = current(w).draft!;
+    const ring = revision(m.tasks[0], "first").ring;
+    const saved = saveDraft(w, w.selected, { ...draft, drawing: { ...draft.drawing, ring } });
+    return resultFor(finish(saved));
+  };
+  const altered = structuredClone(pack);
+  altered.tasks[0].purpose = "trial";
+  assert.throws(() => validateResult(reply(altered), pack), /policy/);
+  const legacy = { ...pack, requires: pack.requires.filter((x) => x !== "policy-1") };
+  const old = reply(legacy);
+  assert.equal(validateResult(old, legacy).items[0].policy, undefined);
+  assert.throws(() => validateResult(old, pack), /policy/);
+  const fresh = reply(pack);
+  assert.equal(fresh.items[0].policy?.level, true);
+  delete fresh.items[0].policy!.level;
+  assert.throws(() => validateResult(fresh, pack), /policy/);
+});
 
 test("ED9 paired depth stays out of manual packages and cannot be swapped across images", () => {
   const p = blank(),
@@ -229,7 +251,7 @@ test("EX2–3 per-person packages share tasks, preserve order, omit internal det
   );
   assert.equal(a.tasks[0].taskId, b.tasks[1].taskId);
   assert.notEqual(a.tasks[0].id, b.tasks[1].id);
-  assert.deepEqual(a.requires, ["single-room", "manhattan"]);
+  assert.deepEqual(a.requires, ["single-room", "manhattan", "policy-1"]);
   assert.doesNotMatch(JSON.stringify(a), /本机|W02/);
   assert.deepEqual(a.notice, b.notice);
 
@@ -243,7 +265,7 @@ test("EX2–3 per-person packages share tasks, preserve order, omit internal det
   assert.notEqual(other.batchId, a.batchId);
   const [manual] = issue(p, { ...plan, assist: false, notice: "新版告知" });
   assert.notEqual(manual.tasks[0].taskId, a.tasks[0].taskId);
-  assert.deepEqual(manual.requires, ["single-room"]);
+  assert.deepEqual(manual.requires, ["single-room", "policy-1"]);
   assert.notEqual(manual.notice.version, a.notice.version);
   assert.throws(() => issue(p, plan), /重发|resend/i);
 });
@@ -359,6 +381,10 @@ test("WR4 replaying a discarded branch must not transfer its revising state to t
     const checked = receive(receive(chosen, right).project, left).project;
     assert.equal(rows(checked)[0].selected?.recordId, key);
     assert.equal(checked.reported[task.id], "final");
+    const paused = { ...checked, disabled: [task.id] };
+    const replayed = receive(paused, left).project;
+    assert.equal(rows(replayed)[0].status, "disabled");
+    assert.deepEqual(replayed.reported, checked.reported);
   }
 });
 
@@ -502,7 +528,7 @@ test("WR5 feedback contains only the intended person's selected version and uses
   assert.equal(copy.tasks[0].assist, task.assist);
   assert.notEqual(copy.tasks[0].id, task.id);
   assert.equal(copy.tasks[0].source?.assignmentId, task.id);
-  assert.deepEqual(copy.requires, ["single-room", "manhattan", "feedback"]);
+  assert.deepEqual(copy.requires, ["single-room", "manhattan", "feedback", "policy-1"]);
   assert.doesNotMatch(JSON.stringify(copy), /W02|本机/);
   assert.throws(() => feedback(after, { recordId, feedback: " " }));
   assert.throws(() => feedback(after, { recordId: "other", feedback: "核对短墙" }));

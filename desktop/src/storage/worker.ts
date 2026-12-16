@@ -60,7 +60,17 @@ export class WorkFile {
     const main = join(home, key + ".panowork");
     const hasPrimary = existsSync(main);
     if (hasPrimary) {
-      const old = this.load(main);
+      let old: WorkFile;
+      try {
+        old = this.load(main);
+      } catch (err) {
+        if (!recoveryPath) throw err;
+        throw Error(
+          "无法打开本机工作文件。请点「切换目录」选择空目录，再从副本恢复。 / " +
+            "Cannot open the local work file. Use Change folder to select an empty folder, then restore the backup.",
+          { cause: err },
+        );
+      }
       try {
         sameSource(manifest, old.state.manifest);
         const unique = new Map(taskMedia(manifest).map((m) => [m.id, m.file]));

@@ -110,8 +110,12 @@ export function checkSelectedRooms(list: Row[], packageId?: string) {
   }
 }
 
-export function reportTarget(row: Row): Receipt | undefined {
-  return row.selected ?? uniqueTip(row.receipts);
+export function reportTarget(project: Project, row: Row): Receipt | undefined {
+  // Pausing hides the selection from comparison, not from its own progress reports.
+  const choice =
+    row.status === "disabled" && project.choices.findLast((c) => c.assignmentId === row.task.id);
+  const selected = choice ? selection(row.receipts, choice).selected : row.selected;
+  return selected ?? uniqueTip(row.receipts);
 }
 
 export function resolve(
@@ -138,7 +142,7 @@ export function resolve(
   const resolution = selection(row.receipts, choice);
   if (!resolution.selected) throw new Error(resolution.reason);
   const reported = { ...project.reported };
-  if (reportTarget(row)?.recordId !== recordId) delete reported[assignmentId];
+  if (reportTarget(project, row)?.recordId !== recordId) delete reported[assignmentId];
   row.selected = resolution.selected;
   checkSelectedRooms(list, row.manifest.packageId);
   return { ...project, reported, choices: [...project.choices, choice] };

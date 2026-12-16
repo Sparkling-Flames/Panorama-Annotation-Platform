@@ -153,8 +153,8 @@ export function movePairTo(r: Ring, id: string, to: number): Ring {
   const order = r.pairs.map((_, i) => i);
   order.splice(from, 1);
   order.splice(to, 0, from);
-  // A rotation of a doorway ring must carry its break past the seam too.
-  if (r.closure && order.length >= 3 && Math.abs(from - to) === order.length - 1)
+  // A rotation only changes the start, never which walls exist.
+  if (order.length >= 3 && Math.abs(from - to) === order.length - 1)
     return setStart(r, r.pairs[order[0]].id);
   const original = explicitPairs(r);
   const crossesGap = original.slice(Math.min(from, to), Math.max(from, to)).some((p) => p.gapAfter);

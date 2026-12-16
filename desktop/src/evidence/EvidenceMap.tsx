@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, Diamond, Layers2, Minus, Plus } from "lucide-react";
 import type { Comparison, Corner, Input } from "../consensus/types.ts";
 import type { Lang, Pair, UV } from "../model.ts";
@@ -355,7 +355,7 @@ function Scene(props: Props) {
     ? marks.find((m) => m.group?.id === group.id)
     : (marks[individualIndex] ?? marks[0]);
   const target = marker?.pair;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!target) return;
     if (props.focus?.member) {
       setOriginal(false);

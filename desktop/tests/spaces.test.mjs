@@ -26,7 +26,8 @@ const scenes = JSON.parse(
   ),
 );
 
-async function assign(owner, root, scene, mode, code) {
+async function createAndAssign(owner, root, scene, mode, code) {
+  await createProject(owner, join(root, "实景演练.panoproj"), "房间范围复核 · 脚本演练");
   const page = owner.page;
   const modal = await beginAllocation(owner, [scene.image], [code]);
   await b(modal, mode).click();
@@ -48,12 +49,6 @@ async function assign(owner, root, scene, mode, code) {
     scene.targets.map((s) => s.label),
   );
   return packs;
-}
-
-async function projectFor(root) {
-  const owner = await startApp("PanoProject", root, 1440, 900);
-  await createProject(owner, join(root, "实景演练.panoproj"), "房间范围复核 · 脚本演练");
-  return owner;
 }
 
 async function outline(page, points, opening = false) {
@@ -85,9 +80,9 @@ test("DR2–4 实景门槛先 B 后 A，两室联看、独立回件及项目复�
   const root = mkdtempSync(join(tmpdir(), "PanoDoor-"));
   let owner, worker;
   t.after(() => cleanup(root, owner, worker));
-  owner = await projectFor(root);
+  owner = await startApp("PanoProject", root, 1440, 900);
   const scene = scenes.doorway;
-  const [path] = await assign(owner, root, scene, "门洞分房", "DR-1");
+  const [path] = await createAndAssign(owner, root, scene, "门洞分房", "DR-1");
   worker = await startApp("PanoLabel", root, 1366, 768);
   await beginTask(worker, path);
   const w = worker.page;
@@ -172,9 +167,9 @@ test("DR1 同一实景三个候选，重叠范围逐圈作答，身份各异", {
   const root = mkdtempSync(join(tmpdir(), "PanoScope-"));
   let owner, worker;
   t.after(() => cleanup(root, owner, worker));
-  owner = await projectFor(root);
+  owner = await startApp("PanoProject", root, 1440, 900);
   const s = scenes.candidate;
-  const [path] = await assign(owner, root, s, "候选范围", "SC-1");
+  const [path] = await createAndAssign(owner, root, s, "候选范围", "SC-1");
   worker = await startApp("PanoLabel", root, 1366, 768);
   await beginTask(worker, path);
   const w = worker.page;

@@ -63,6 +63,7 @@ test(
     const offset = geometry.getByRole("button", { name: /最大点差/ });
     const initial = b(page, "初始点位");
     await initial.click();
+    assert.equal(await initial.getAttribute("aria-pressed"), "true");
     await offset.click();
     assert.equal(await initial.getAttribute("aria-pressed"), "false");
     const member = (await geometry.innerText()).match(/TEST-\d+/)[0];

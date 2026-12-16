@@ -1,7 +1,8 @@
 import { FORMAT, RELEASE } from "../contracts.ts";
-import type { Receipt } from "../contracts.ts";
+import type { Receipt, Row } from "../contracts.ts";
 import type { Project } from "./model.ts";
 import { rows } from "./rows.ts";
+import { pendingReviews } from "./targets.ts";
 import { methodOf, previewUsage } from "./method.ts";
 
 function version(receipt: Receipt) {
@@ -28,17 +29,17 @@ function version(receipt: Receipt) {
   };
 }
 
-function batchRows(project: Project, batchId?: string) {
-  if (batchId === undefined) return rows(project);
-  const packages = project.packages.filter((m) => m.batchId === batchId);
-  if (!packages.length) throw new Error("未找到所选批次 / Unknown batch");
-  return rows({ ...project, packages });
+function batchRows(all: Row[], batchId?: string) {
+  if (batchId === undefined) return all;
+  const batch = all.filter((r) => r.manifest.batchId === batchId);
+  if (!batch.length) throw new Error("未找到所选批次 / Unknown batch");
+  return batch;
 }
 
 /** One assignment per row. An explicit record ID distinguishes same-version collisions. */
 export function exportData(project: Project, batchId?: string) {
   const choices = Map.groupBy(project.choices, (c) => c.assignmentId);
-  const selected = batchRows(project, batchId);
+  const selected = batchRows(rows(project), batchId);
   return {
     format: "panorama-individual-responses",
     version: FORMAT,
@@ -97,8 +98,12 @@ export function progressCSV(project: Project, batchId?: string): string {
     "actual_space_key",
     "special_report",
     "oos_reason",
+    "pending_record_id",
+    "needs_review",
   ];
-  const selectedRows = batchRows(project, batchId);
+  const all = rows(project);
+  const selectedRows = batchRows(all, batchId);
+  const pending = pendingReviews(all, project.reviews);
   const records = selectedRows.map(({ manifest, task, receipts, selected, status, reason }) => [
     manifest.batchId,
     manifest.packageId,
@@ -127,6 +132,8 @@ export function progressCSV(project: Project, batchId?: string): string {
     selected?.revision.actualSpaceKey ?? "",
     selected?.revision.report?.kind ?? "",
     selected?.revision.report?.kind === "oos" ? selected.revision.report.reason : "",
+    pending.get(task.id) ?? "",
+    pending.has(task.id) ? "yes" : "no",
   ]);
   return (
     "\ufeff" + [header, ...records].map((line) => line.map(cell).join(",")).join("\r\n") + "\r\n"

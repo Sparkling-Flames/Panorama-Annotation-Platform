@@ -5,7 +5,7 @@ import { uniqueTip } from "../revisions.ts";
 import { checkPeerAxes, checkRooms, checkSpace } from "./spaces.ts";
 import { checkDrawing, checkOrigins, checkPreviews, checkRing } from "./drawing.ts";
 import { check, id, incompatible, shape, text, timestamp } from "./fields.ts";
-import { spaceContext, validateManifest } from "./manifest.ts";
+import { responseContext, validateManifest } from "./manifest.ts";
 
 export { validateManifest };
 
@@ -184,7 +184,7 @@ export function validateResult(value: unknown, manifest: Manifest): Result {
       "分配或素材不匹配 / Assignment or asset mismatch",
     );
     expected.delete(item.assignmentId);
-    const context = spaceContext(j);
+    const context = responseContext(j, manifest);
     for (const key of ["policy", "source"] as const) {
       const original = context[key],
         field = path + "." + key;

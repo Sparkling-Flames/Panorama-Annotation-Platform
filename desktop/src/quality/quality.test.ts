@@ -1,8 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { row } from "../../tests/rows.ts";
+import { imageProject, row } from "../../tests/rows.ts";
 import { floorIoU } from "../geometry/floor.ts";
 import { assessImage, summarizePeople } from "./report.ts";
+import { qualityExport, qualityStep } from "./scan.ts";
+
+test("RV10 同一张图逐人重算时能让出文件线程，恢复后不重算或漏人", (t) => {
+  const rich = [0, 0.125, 0.25, 0.5, 0.75];
+  const image = [row("A", rich), row("B", rich), row("C"), row("D")];
+  const project = imageProject(image);
+  let now = 0;
+  t.mock.method(performance, "now", () => (now += 121));
+  for (let i = 0; i < image.length; i++) {
+    assert.deepEqual(qualityStep(project), { done: 0, total: 1, groups: undefined });
+  }
+  assert.throws(() => qualityExport(project), /请先完成/);
+  const groups = assessImage(image);
+  assert.deepEqual(qualityStep(project), { done: 1, total: 1, groups });
+  assert.deepEqual(qualityExport(project).groups[0].people, groups[0].people);
+});
 
 test("RV10 凹形底面保留缺口，反向和仅共边不改变交面积", () => {
   const polygon = (...xz: number[][]) => xz.map(([x, z]) => ({ x, z }));
