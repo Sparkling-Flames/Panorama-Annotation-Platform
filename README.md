@@ -6,12 +6,12 @@ PanoLayout 是一款 Windows 离线工具，用于在 360° 室内全景图上�
 
 ## 下载
 
-[Windows x64 免安装版 v1.0.0](https://github.com/jw-Zhang04/Panorama-Annotation-Platform/releases/tag/v1.0.0)
+[Windows x64 免安装版 v1.1.0](https://github.com/jw-Zhang04/Panorama-Annotation-Platform/releases/tag/v1.1.0)
 
 | 程序 | 用途 | 操作手册 |
 | --- | --- | --- |
-| <img src="desktop/src/ui/icons/PanoLabel.svg" width="36" alt=""> [下载标注端](https://github.com/jw-Zhang04/Panorama-Annotation-Platform/releases/download/v1.0.0/PanoLabel-v1.0.0-win-x64.zip) | 领取个人任务，绘制墙角，交回结果 | [标注端说明](desktop/help/worker.txt) |
-| <img src="desktop/src/ui/icons/PanoProject.svg" width="36" alt=""> [下载管理端](https://github.com/jw-Zhang04/Panorama-Annotation-Platform/releases/download/v1.0.0/PanoProject-v1.0.0-win-x64.zip) | 分发任务，对照原图、个人稿与共识，复核定稿 | [管理端说明](desktop/help/project.txt) |
+| <img src="desktop/src/ui/icons/PanoLabel.svg" width="36" alt=""> [下载标注端](https://github.com/jw-Zhang04/Panorama-Annotation-Platform/releases/download/v1.1.0/PanoLabel-v1.1.0-win-x64.zip) | 领取个人任务，绘制墙角，交回结果 | [标注端说明](desktop/help/worker.txt) |
+| <img src="desktop/src/ui/icons/PanoProject.svg" width="36" alt=""> [下载管理端](https://github.com/jw-Zhang04/Panorama-Annotation-Platform/releases/download/v1.1.0/PanoProject-v1.1.0-win-x64.zip) | 分发任务，对照原图、个人稿与共识，复核定稿 | [管理端说明](desktop/help/project.txt) |
 
 程序未签名。请从发布页下载，全部解压后保留完整目录。升级前备份项目和进度，两端使用同一版本。表中手册随源码更新，下载版的操作说明见各自目录中的 `README.txt`。
 
